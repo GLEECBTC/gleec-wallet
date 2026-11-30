@@ -486,9 +486,7 @@ class CoinDetailsReceiveButton extends StatelessWidget {
   final BuildContext context;
 
   Future<void> _handleReceive(BuildContext context) async {
-    // Warn before the address picker rather than after a selection. The gate
-    // inside showPubkeyReceiveDialog still backs up its other call sites, and
-    // the per-session acknowledgement means asking here does not double-prompt.
+    // Warn before any receive address is shown, including in the picker.
     final mayReveal = await ensureSeedBackedUp(
       context,
       reason: SeedBackupGateReason.receiveAddress,
@@ -496,10 +494,11 @@ class CoinDetailsReceiveButton extends StatelessWidget {
     );
     if (!mayReveal || !context.mounted) return;
 
-    // Get coin addresses bloc from the parent widget
     final addressesBloc = context.read<CoinAddressesBloc>();
     final addressesState = addressesBloc.state;
     final addresses = addressesState.addresses;
+    if (addresses.isEmpty) return;
+
     final currentUser = context.read<AuthBloc>().state.currentUser;
     final walletType = currentUser?.wallet.config.type;
     final walletPubkeyHash = currentUser?.walletId.pubkeyHash;
@@ -522,6 +521,7 @@ class CoinDetailsReceiveButton extends StatelessWidget {
 
     final _ReceiveRailSelection? selected;
     if (gaslessReceiveEnabled && initialWalletId != null) {
+      // One wallet address can offer both Standard and GasFree destinations.
       selected = await _showGaslessReceiveRailSelector(
         context,
         sdk: sdk,
@@ -529,11 +529,13 @@ class CoinDetailsReceiveButton extends StatelessWidget {
         initialWalletId: initialWalletId,
       );
     } else {
-      final selectedAddress = await showAddressSearch(
-        context,
-        addresses: addresses,
-        assetNameLabel: coin.abbr,
-      );
+      final selectedAddress = addresses.length == 1
+          ? addresses.single
+          : await showAddressSearch(
+              context,
+              addresses: addresses,
+              assetNameLabel: coin.abbr,
+            );
       selected = selectedAddress == null
           ? null
           : _ReceiveRailSelection(
