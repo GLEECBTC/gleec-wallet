@@ -158,14 +158,11 @@ Future<void> _testCopyAddressButton(WidgetTester tester) async {
   await tester.tapAndPump(receiveButton);
   print('🔍 COPY ADDRESS: Tapped receive button');
 
-  // Use the actual address picker and gated receive route. This imported WIF
-  // test wallet uses the ordinary test-coin exemption in the product gate.
-  final addressChoice = find.textContaining('MARTY available');
-  await tester.pumpUntilVisible(addressChoice);
-  expect(addressChoice, findsOneWidget);
-  await tester.tapAndPump(addressChoice);
+  // The imported WIF wallet has one receive address. MARTY uses the test-coin
+  // backup exemption, so Receive opens the QR dialog directly.
   final dialog = find.byType(PubkeyReceiveDialog);
   await tester.pumpUntilVisible(dialog);
+  expect(find.textContaining('MARTY available'), findsNothing);
   expect(
     tester.widget<PubkeyReceiveDialog>(dialog).address.address,
     isNotEmpty,
