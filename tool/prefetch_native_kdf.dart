@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:komodo_wallet_build_transformer/apple_kdf_package.dart';
 import 'package:komodo_wallet_build_transformer/src/steps/fetch_defi_api_build_step.dart';
 import 'package:komodo_wallet_build_transformer/src/steps/models/api/api_artifact_provenance.dart';
 import 'package:komodo_wallet_build_transformer/src/steps/models/build_config.dart';
@@ -10,7 +11,7 @@ import 'package:path/path.dart' as path;
 
 /// Native configuration runs before Flutter's asset transformers on a clean
 /// checkout. Prepare the selected engine here, using the transformer's normal
-/// checksum, extraction and provenance rules, before CMake or CocoaPods runs.
+/// checksum, extraction and provenance rules, before native dependencies resolve.
 Future<void> main(List<String> arguments) async {
   if (arguments.length != 1 ||
       !nativeKdfTargets.containsKey(arguments.single)) {
@@ -32,12 +33,23 @@ Future<void> main(List<String> arguments) async {
         'Framework package is unavailable; run flutter pub get.',
       );
     }
-    await prefetchNativeKdf(
-      target: arguments.single,
-      frameworkDirectory: framework,
-      githubToken: Platform.environment['GITHUB_API_PUBLIC_READONLY_TOKEN'],
-    );
-    stdout.writeln('Verified native KDF preparation for ${arguments.single}.');
+    final target = arguments.single;
+    final githubToken =
+        Platform.environment['GITHUB_API_PUBLIC_READONLY_TOKEN'];
+    if (target == 'ios' || target == 'macos') {
+      await prepareAppleKdfPackage(
+        platform: target,
+        frameworkDirectory: framework,
+        githubToken: githubToken,
+      );
+    } else {
+      await prefetchNativeKdf(
+        target: target,
+        frameworkDirectory: framework,
+        githubToken: githubToken,
+      );
+    }
+    stdout.writeln('Verified native KDF preparation for $target.');
   } on Object catch (error) {
     stderr.writeln(describeNativeKdfPreparationFailure(error));
     exitCode = 1;
