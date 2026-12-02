@@ -294,7 +294,7 @@ async function main(){
     await page.send('WebAuthn.setAutomaticPresenceSimulation',{authenticatorId:virtual.authenticatorId,enabled:false});
     const registrations=await page.evaluate('__gleecReleaseProbe.metrics().registrations');
     await browser.click(page,'Set up local passkey');
-    await browser.fill(page,'Enter your password',restoreCredential);
+    await browser.fill(page,'Wallet password',restoreCredential);
     await browser.click(page,'Continue');
     await browser.wait(page,`__gleecReleaseProbe.metrics().registrations===${registrations+1}`,{label:'restore passkey ceremony started'});
     await page.evaluate('gleecWalletCredentials.cancel();true');
@@ -303,9 +303,10 @@ async function main(){
 
     await page.send('WebAuthn.setAutomaticPresenceSimulation',{authenticatorId:virtual.authenticatorId,enabled:true});
     await browser.click(page,'Try again');
-    await browser.fill(page,'Enter your password',restoreCredential);
+    await browser.fill(page,'Wallet password',restoreCredential);
     await browser.click(page,'Continue');
-    await browser.wait(page,buttonPresent('Seed Restore'),{timeout:60000,label:'phrase-restored wallet opened'});
+    await browser.wait(page,`(${buttonPresent('Seed Restore')})&&!document.querySelector('[role=dialog]')`,
+      {timeout:60000,label:'phrase-restored wallet opened and passkey prompt closed'});
     await browser.wait(page,`(${credentialsSummary}).then(value=>value.active===${vaultBeforeRestoreEnrollment.active+1})`,{label:'restored wallet passkey persisted'});
 
     const assertions=virtual.counts.asserted;
