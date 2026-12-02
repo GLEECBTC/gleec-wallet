@@ -1,0 +1,62 @@
+{
+  "status": "initial preview candidate; final release inputs pending",
+  "prepared_on": "2026-12-02",
+  "app": {
+    "version": "0.11.0+0",
+    "release_branch": "release-0.11.0",
+    "dev_source": "2fc929d27a5c46dce454d12d74dbab5ad2b5b3bd",
+    "previous_published_tag": "0.10.0",
+    "previous_main": "74aba090005868240bb90f63446e4223a2d766ad",
+    "lockfile_sha256": "bbe337e4c82e487009f090cd57664fc81745534c76dfe1445b9e417585c3ddde"
+  },
+  "sdk": {
+    "preview_commit": "9eddb263168c0e4e5de7d06d96558efc33dc345c",
+    "package_version": "0.9.0",
+    "final_main_pin": null
+  },
+  "kdf": {
+    "preview_branch": "charl-temp/solana-combined",
+    "preview_commit": "fd8249c904ae1c75d66fce1c1e361686f13d723c",
+    "official_release_commit": null,
+    "archive_sha256_allowlists": {
+      "web": [
+        "c0b40c4e771f4a21dbd7bbbf369e4cd64fa0c9694de5ac36151997055677a914"
+      ],
+      "ios": [
+        "235cc066ac0a88271ece56c5e8ba286d502ba2521fbc56e7818404183f540ea5"
+      ],
+      "macos": [
+        "f44104961a18b2b45feb5fb83d2e09cb3b2bd8c38592582448914887cccab62a"
+      ],
+      "android-armv7": [
+        "c3c23ff1d083f1714464a705f0f35e3c472e86806dd312fcb20f0dba0ad74db9"
+      ],
+      "android-aarch64": [
+        "d421e740fade65aab332963bece4fec6a964cb32f780e745fe28f7c005dbb2ef"
+      ],
+      "linux": [
+        "5151e94d7778890a1c6e78f0bfc364c13d507dd55187d5452aacd840bcdb35b7"
+      ],
+      "windows": [
+        "025a370624982f2af7b078ba9b6a8ed117ca827002a050c619415fcce6fcfd3e"
+      ]
+    }
+  },
+  "coins": {
+    "bundled_preview_commit": "cc8249e85e54467bc2684c2712857711eab55fd2",
+    "build_time_auto_update": false,
+    "runtime_updates_enabled": true,
+    "release_catalog_commit": null
+  },
+  "toolchain": {
+    "flutter": "3.50.0",
+    "dart": "3.14.0"
+  },
+  "release_profile": {
+    "lifi": "production",
+    "preview_legal_availability_bypass": false,
+    "existing_passkey_enrollment": false,
+    "wallet_move": false,
+    "passkey_backup": false
+  }
+}
