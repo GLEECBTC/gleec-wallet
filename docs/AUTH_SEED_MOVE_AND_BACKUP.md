@@ -1,7 +1,8 @@
 # Moving a wallet between devices, and passkey backups
 
 Two ways to get a wallet onto a new device without typing its recovery phrase.
-Both ship switched off.
+Phone-to-phone moves are available by default on iOS and Android. Passkey
+backup appears on eligible builds with a dedicated backup relying party.
 
 1. **Move to another phone** (`WALLET_MOVE_ENABLED`): two QR scans between the
    old and the new phone. No network, server or password manager is involved,
