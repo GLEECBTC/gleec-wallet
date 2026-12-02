@@ -37,6 +37,17 @@ Future<void> restoreWalletToTest(WidgetTester tester) async {
   final Finder walletsManagerWrapper = find.byKey(
     const Key('wallets-manager-wrapper'),
   );
+  final Finder walletTypeDropdown = find.byKey(
+    const Key('wallet-import-type-dropdown'),
+  );
+  final Finder legacyOption = find
+      .byWidgetPredicate(
+        (widget) =>
+            widget is DropdownMenuItem<WalletType> &&
+            widget.value == WalletType.iguana,
+        description: 'Legacy wallet type option',
+      )
+      .hitTestable();
   final Finder allowCustomSeedCheckbox = find.byKey(
     const Key('checkbox-custom-seed'),
   );
@@ -65,15 +76,14 @@ Future<void> restoreWalletToTest(WidgetTester tester) async {
   await tester.enterText(importSeedField, testSeed);
   await tester.pump();
 
-  // A custom seed is anything that is NOT a valid BIP39 mnemonic - a WIF key
-  // from `getFundedWif()` is exactly that. The app only renders the
-  // custom-seed toggle in that case (`_shouldShowCustomSeedToggle` in
-  // wallet_simple_import.dart), and without confirming it `_allowCustomSeed`
-  // stays false, seed validation fails, and the confirm button never enables.
+  // The WIF fixture needs Legacy derivation and explicit custom-seed consent.
+  // Import keeps the selected wallet type when the recovery phrase changes.
   final isCustomSeed = !validator.validateBip39(testSeed);
 
   if (isCustomSeed) {
-    print('🔍 RESTORE WALLET: Handling custom seed input');
+    print('🔍 RESTORE WALLET: Selecting Legacy for a custom seed');
+    await tester.tapAndPump(walletTypeDropdown);
+    await tester.tapAndPump(legacyOption);
     await tester.tapAndPump(allowCustomSeedCheckbox);
     await tester.enterText(customSeedDialogInput, confirmCustomSeedText);
     await tester.pumpNFrames(5);
@@ -102,5 +112,13 @@ Future<void> restoreWalletToTest(WidgetTester tester) async {
 
   print('🔍 RESTORE WALLET: Waiting for completion');
   await tester.pumpUntilDisappear(walletsManagerWrapper);
+  final skipPasskey = find.byKey(const Key('seed-restore-skip-passkey'));
+  if (await tester.pumpUntilFoundOrMissing(
+    skipPasskey,
+    timeout: const Duration(seconds: 3),
+    interval: const Duration(milliseconds: 100),
+  )) {
+    await tester.tapAndPump(skipPasskey);
+  }
   print('🔍 RESTORE WALLET: Wallet restoration completed');
 }
