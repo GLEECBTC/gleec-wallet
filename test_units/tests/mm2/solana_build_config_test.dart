@@ -61,11 +61,14 @@ void main() {
   );
 
   group('Solana production builds', () {
-    test('ordinary builds hold, send and receive Solana assets only', () {
+    test('ordinary builds enable wallet features and devnet trading', () {
       const config = SolanaBuildConfig();
       expect(config.mode, SolanaBuildMode.production);
       expect(config.validate, returnsNormally);
-      expect(config.capabilities, const SolanaCapabilities(enabled: true));
+      expect(
+        config.capabilities,
+        const SolanaCapabilities(enabled: true, devnetTradingEnabled: true),
+      );
       expect(config.requiredEngineCommit, production);
     });
 
@@ -75,25 +78,27 @@ void main() {
       expect(config.validate, returnsNormally);
       expect(config.capabilities, const SolanaCapabilities());
       expect(
-        const SolanaBuildConfig(
-          enabled: false,
-          devnetTradingEnabled: true,
-        ).validate,
+        const SolanaBuildConfig(enabled: false, splMaxEnabled: true).validate,
         throwsStateError,
       );
     });
 
-    test('SPL Max, Token-2022 and devnet trading stay off', () {
+    test('SPL Max and Token-2022 still require a candidate', () {
       for (final config in const [
         SolanaBuildConfig(splMaxEnabled: true),
         SolanaBuildConfig(token2022Enabled: true),
-        SolanaBuildConfig(devnetTradingEnabled: true),
       ]) {
         expect(config.mode, SolanaBuildMode.production);
         expect(config.validate, throwsStateError);
-        // Even unvalidated, production grants only the wallet operations.
-        expect(config.capabilities, const SolanaCapabilities(enabled: true));
+        expect(config.capabilities.splMaxEnabled, isFalse);
+        expect(config.capabilities.token2022Enabled, isFalse);
       }
+    });
+
+    test('devnet trading can be turned off in an ordinary build', () {
+      const config = SolanaBuildConfig(devnetTradingEnabled: false);
+      expect(config.validate, returnsNormally);
+      expect(config.capabilities, const SolanaCapabilities(enabled: true));
     });
 
     test(
@@ -255,6 +260,10 @@ void main() {
     test('unit runs use the compiled production default', () {
       // CI builds pass no Solana define, so this is what ships.
       expect(SolanaBuildConfig.environment.mode, SolanaBuildMode.production);
+      expect(
+        SolanaBuildConfig.environment.capabilities.devnetTradingEnabled,
+        isTrue,
+      );
     });
   });
 
