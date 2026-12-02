@@ -751,6 +751,48 @@ void main() {
         },
       );
 
+      test('retries a saved passkey after app metadata fails without registering again', () async {
+        final user = _user();
+        auth.users.add(user);
+        auth.activate(user);
+        await service.didAuthenticate(user, password: _password);
+        final key = WalletAccessRecord.credentialKeyFor(_entry);
+        storage.failOneWrite = (key, value) =>
+            key == _recordsKey && (value as Map)[_entry]['managed'] == true;
+
+        Future<void> enroll() =>
+            service.enrollPasskey(walletId: user.walletId, password: _password);
+
+        final storageFailed = throwsA(
+          isA<WalletAccessException>().having(
+            (error) => error.failure,
+            'failure',
+            WalletAccessFailure.storageFailed,
+          ),
+        );
+        await expectLater(enroll(), storageFailed);
+        expect((await storage.read(_recordsKey))[_entry]['managed'], isFalse);
+        expect(backend.infos[key]?.protection, CredentialProtection.passkey);
+        expect(backend.passkeyEnrollments, 1);
+        expect(
+          (await service.status()).protection,
+          CredentialProtection.password,
+        );
+
+        backend.values[key] = 'different-wallet-password';
+        await expectLater(enroll(), storageFailed);
+        expect(backend.passkeyEnrollments, 1);
+        expect((await service.status()).hasManagedCredential, isFalse);
+
+        backend.values[key] = _password;
+        await enroll();
+        expect(backend.passkeyEnrollments, 1);
+        expect(
+          (await service.status()).protection,
+          CredentialProtection.passkey,
+        );
+      });
+
       test('a late enrollment cannot unlock after manual lock', () async {
         final user = await install();
         final reached = Completer<void>();
@@ -2362,6 +2404,21 @@ void main() {
         expect(validated, 1);
       },
     );
+
+    test('sign-in retires only the matching seed restore journal', () async {
+      final user = _user();
+      auth.users.add(user);
+      auth.activate(user);
+      final key = 'wallet_access_seed_restore_v1:${user.walletId.name}';
+
+      await storage.write(key, 'another-entry');
+      await service.didAuthenticate(user, password: _password);
+      expect(await storage.read(key), 'another-entry');
+
+      await storage.write(key, WalletAccessService.entryId(user));
+      await service.didAuthenticate(user, password: _password);
+      expect(await service.hasPendingSeedRestore(user.walletId.name), isFalse);
+    });
 
     test(
       'seed restore waits for name validation and leaves collisions retryable',

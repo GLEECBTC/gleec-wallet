@@ -288,11 +288,12 @@ void testAuthBloc() {
   group('AuthBloc seed import', () {
     late _FakeAuth auth;
     late _FakeSdk sdk;
+    late _FakeWalletsRepository wallets;
 
     AuthBloc buildBloc() {
       final bloc = AuthBloc(
         sdk,
-        _FakeWalletsRepository(),
+        wallets,
         _FakeSettingsRepository(),
         _FakeTradingStatusService(),
       );
@@ -303,7 +304,24 @@ void testAuthBloc() {
     setUp(() {
       auth = _FakeAuth();
       sdk = _FakeSdk(auth);
+      wallets = _FakeWalletsRepository();
       WalletLoadTimeline.instance.reset();
+    });
+
+    test('a file import reports a collision with a legacy wallet', () async {
+      wallets.nameError = 'A legacy wallet uses this name';
+      var registrationStarted = false;
+      auth.onRegister = () async => registrationStarted = true;
+      final bloc = buildBloc();
+      final errored = bloc.stream.firstWhere((state) => state.isError);
+      bloc.add(
+        AuthImportRequested(wallet: _wallet(), password: 'pw', seed: 'a b c'),
+      );
+
+      final state = await errored.timeout(const Duration(seconds: 2));
+      expect(state.authError?.type, AuthExceptionType.walletAlreadyExists);
+      expect(state.authError?.message, wallets.nameError);
+      expect(registrationStarted, isFalse);
     });
 
     test('a name collision errors instead of silently signing in', () async {
@@ -1301,6 +1319,10 @@ class _FakeSdk implements KomodoDefiSdk {
 class _FakeWalletsRepository implements WalletsRepository {
   Future<void> Function(Wallet wallet, String password)? onDownload;
   final List<WalletId> downloadWalletIds = [];
+  String? nameError;
+
+  @override
+  Future<String?> validateWalletNameUniqueness(String name) async => nameError;
 
   @override
   Future<void> downloadEncryptedWallet(

@@ -279,8 +279,8 @@ void main() {
                   ..add(const LegalAgreementOpened()),
             child: WalletLogIn(
               wallet: _wallet,
-              initialQuickLogin: true,
-              onLogin: (_, _, _) {},
+              tryManagedUnlockOnOpen: true,
+              onLogin: (_, _) {},
               onCancel: () {},
             ),
           ),

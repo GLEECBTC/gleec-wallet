@@ -491,6 +491,7 @@ class AuthBloc extends Bloc<AuthBlocEvent, AuthBlocState> with TrezorAuthMixin {
     event.password,
     emit,
     seed: event.seed,
+    validateImportName: true,
     restoreSeed: event.fromRecoveryPhrase,
   );
 
@@ -499,6 +500,7 @@ class AuthBloc extends Bloc<AuthBlocEvent, AuthBlocState> with TrezorAuthMixin {
     String password,
     Emitter<AuthBlocState> emit, {
     String? seed,
+    bool validateImportName = false,
     bool restoreSeed = false,
   }) async {
     if (restoreSeed && _authOperation != null) return;
@@ -552,6 +554,17 @@ class AuthBloc extends Bloc<AuthBlocEvent, AuthBlocState> with TrezorAuthMixin {
               _walletsRepository.validateWalletNameUniqueness(wallet.name),
         );
       } else {
+        if (validateImportName) {
+          final nameError = await _walletsRepository
+              .validateWalletNameUniqueness(wallet.name);
+          if (!_ownsAuthOperation(operation, emit)) return;
+          if (nameError != null) {
+            throw AuthException(
+              nameError,
+              type: AuthExceptionType.walletAlreadyExists,
+            );
+          }
+        }
         user = await _kdfSdk.auth.register(
           password: password,
           walletName: wallet.name,
@@ -574,7 +587,7 @@ class AuthBloc extends Bloc<AuthBlocEvent, AuthBlocState> with TrezorAuthMixin {
       await _emitAuthFailure(
         emit: emit,
         errorMsg: restoreSeed
-            ? 'authSeedRestoreFailed'.tr()
+            ? LocaleKeys.authSeedRestoreFailed.tr()
             : 'Failed to create wallet ${wallet.name}',
         error: error,
         stackTrace: stackTrace,

@@ -209,7 +209,7 @@ class _IguanaWalletsManagerState extends State<IguanaWalletsManager> {
             onCancel: _cancel,
             onSwitchWallet: widget.onSwitchWallet,
             onRecover: widget.onRecover,
-            initialQuickLogin: widget.rememberMe,
+            tryManagedUnlockOnOpen: widget.rememberMe,
           );
       }
     }
@@ -343,9 +343,7 @@ class _IguanaWalletsManagerState extends State<IguanaWalletsManager> {
     );
   }
 
-  // The third argument echoes `initialQuickLogin`; the access service records
-  // the last opened wallet itself.
-  Future<void> _logInToWallet(String password, Wallet wallet, bool _) async {
+  Future<void> _logInToWallet(String password, Wallet wallet) async {
     // The sheet stays usable while a legacy wallet is prepared; a second
     // submit must not prepare it twice.
     if (_isLoading) return;

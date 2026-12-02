@@ -546,7 +546,6 @@ class WalletAccessService {
       throw const WalletAccessException(WalletAccessFailure.invalidResponse);
     }
     await _finishPasswordAuthentication(user, password, revision);
-    await _clearProvisioning(key, id);
     return user;
   });
 
@@ -1116,11 +1115,14 @@ class WalletAccessService {
       sessionIdentity: _sessionIdentity,
     );
     _completedProvisioning.add(entryId(user));
-    // Last-wallet and sign-out metadata are part of a creation's commit, so
-    // its resume journal is kept until here. Clearing it for every sign-in
-    // stops a later "create wallet" from resuming into a wallet already in
-    // use. A failed cleanup is retried and never turns success into an error.
+    // Last-wallet and sign-out metadata commit a newly created or restored
+    // wallet. Normal sign-in also retires a matching resume journal left by
+    // an interruption after the SDK saved the wallet.
     await _clearProvisioning(_pendingKey, entryId(user));
+    await _clearProvisioning(
+      _seedRestoreKey(user.walletId.name),
+      entryId(user),
+    );
   }
 
   /// For a sign-in the engine completed after the attempt's authorization
@@ -1479,21 +1481,40 @@ class WalletAccessService {
     // A passkey takes effect inside the vault before the record says so.
     // Recording the wallet first means a crash in between leaves an
     // envelope that deletion still finds.
-    if (prior == null && lock == _WalletLock.existingPasskey) {
+    if (prior == null && passkey) {
       await _saveRecord(record);
     }
     await _ensureUserCurrent(user, session, revision);
     ensureCurrent();
     switch (lock) {
       case _WalletLock.newPasskey:
-        await unlockCoordinator.runSystemPrompt(
-          () => _backend.enrollPasskey(
-            record.credentialKey,
-            password,
-            label: user.wallet.displayName,
-          ),
-          waitForForeground: true,
-        );
+        // A previous attempt can have verified and saved the envelope before
+        // app metadata was committed. Prove it again before adopting it.
+        final interrupted = prior != null && !prior.managed
+            ? await _backend.metadata(record.credentialKey)
+            : null;
+        ensureCurrent();
+        if (interrupted != null &&
+            interrupted.protection == CredentialProtection.passkey &&
+            interrupted.enrolled &&
+            interrupted.revision > 0) {
+          await _readManaged(
+            record,
+            reason: 'Finish passkey setup',
+            revision: revision,
+            waitForForeground: true,
+            expectedCredential: password,
+          );
+        } else {
+          await unlockCoordinator.runSystemPrompt(
+            () => _backend.enrollPasskey(
+              record.credentialKey,
+              password,
+              label: user.wallet.displayName,
+            ),
+            waitForForeground: true,
+          );
+        }
       case _WalletLock.existingPasskey:
         await _bindPasskey(record.credentialKey, password, user);
       case _WalletLock.device:

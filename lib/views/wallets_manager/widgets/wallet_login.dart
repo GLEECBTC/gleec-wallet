@@ -28,12 +28,12 @@ class WalletLogIn extends StatefulWidget {
     required this.onCancel,
     this.onSwitchWallet,
     this.onRecover,
-    this.initialQuickLogin = false,
+    this.tryManagedUnlockOnOpen = false,
     super.key,
   });
 
   final Wallet wallet;
-  final void Function(String, Wallet, bool) onLogin;
+  final void Function(String, Wallet) onLogin;
   final void Function() onCancel;
 
   /// Opens the wallet list. Leave null when the sheet was reached from that
@@ -43,8 +43,8 @@ class WalletLogIn extends StatefulWidget {
   final VoidCallback? onRecover;
 
   /// Whether this wallet was remembered, so its enrolled unlock may be offered
-  /// once without a tap. Handed back unchanged through [onLogin].
-  final bool initialQuickLogin;
+  /// once without a tap.
+  final bool tryManagedUnlockOnOpen;
 
   @override
   State<WalletLogIn> createState() => _WalletLogInState();
@@ -128,11 +128,7 @@ class _WalletLogInState extends State<WalletLogIn> {
       context.read<LegalAgreementBloc>().add(
         LegalAgreementSubmitted('wallet-login', snapshot: consentSnapshot),
       );
-      widget.onLogin(
-        _passwordController.text,
-        widget.wallet,
-        widget.initialQuickLogin,
-      );
+      widget.onLogin(_passwordController.text, widget.wallet);
     });
   }
 
@@ -195,7 +191,7 @@ class _WalletLogInState extends State<WalletLogIn> {
                   status?.hasManagedCredential == true && !unlockLost;
               if (managed && !_manualPassword) {
                 final generated = status!.generatedPassword;
-                if (widget.initialQuickLogin &&
+                if (widget.tryManagedUnlockOnOpen &&
                     !_automaticAttempted &&
                     legalStatus == LegalAgreementStatus.current) {
                   _automaticAttempted = true;

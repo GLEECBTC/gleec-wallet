@@ -203,7 +203,7 @@ class _WalletImportWrapperState extends State<WalletSimpleImport>
       if (nameTaken) {
         _showNameTaken();
       } else {
-        _importError = 'authSeedRestoreFailed'.tr();
+        _importError = LocaleKeys.authSeedRestoreFailed.tr();
       }
     });
   }

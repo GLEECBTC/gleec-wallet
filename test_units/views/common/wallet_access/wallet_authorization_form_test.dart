@@ -287,14 +287,14 @@ void main() {
       _Access? access, {
       VoidCallback? onSwitchWallet,
       VoidCallback? onCancel,
-      void Function(String, Wallet, bool)? onLogin,
+      void Function(String, Wallet)? onLogin,
       bool remembered = false,
     }) async {
       final harness = LegalFormHarness();
       final sheet = WalletLogIn(
         wallet: legalTestWallet(),
-        initialQuickLogin: remembered,
-        onLogin: onLogin ?? (_, _, _) {},
+        tryManagedUnlockOnOpen: remembered,
+        onLogin: onLogin ?? (_, _) {},
         onCancel: onCancel ?? () {},
         onSwitchWallet: onSwitchWallet,
         onRecover: () {},
@@ -385,15 +385,15 @@ void main() {
       );
     });
 
-    testWidgets('has no Quick Login switch and hands the flag back unchanged', (
+    testWidgets('submits the password once from a remembered wallet', (
       tester,
     ) async {
-      final remembered = <bool>[];
+      final submitted = <String>[];
       await pumpSheet(
         tester,
         null,
         remembered: true,
-        onLogin: (_, _, flag) => remembered.add(flag),
+        onLogin: (password, _) => submitted.add(password),
       );
       expect(find.byType(Switch), findsNothing);
       await tester.enterText(
@@ -403,7 +403,7 @@ void main() {
       await tester.tap(find.byKey(const Key('wallet-password-unlock')));
       await tester.pumpAndSettle();
       await tester.pump();
-      expect(remembered, [true]);
+      expect(submitted, [legalTestPassword]);
     });
 
     testWidgets('explains a missing saved unlock and leads with recovery', (

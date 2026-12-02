@@ -81,8 +81,8 @@ void main() {
           value: access,
           child: WalletLogIn(
             wallet: legalTestWallet(),
-            initialQuickLogin: remembered,
-            onLogin: (_, _, _) {},
+            tryManagedUnlockOnOpen: remembered,
+            onLogin: (_, _) {},
             onCancel: () {},
             onSwitchWallet: () {},
             onRecover: recover ? () => recoveries++ : null,

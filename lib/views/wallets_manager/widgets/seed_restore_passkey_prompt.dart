@@ -40,7 +40,7 @@ Future<void> offerSeedRestorePasskeySetup(
   final unlock = access.unlockCoordinator.state;
   if (!navigator.mounted ||
       !isCurrentWallet(navigator.context) ||
-      !unlock.hasWallet ||
+      unlock.walletEntryId != entryId ||
       !unlock.isForeground ||
       unlock.coversContent) {
     return;
@@ -52,23 +52,33 @@ Future<void> offerSeedRestorePasskeySetup(
     barrierDismissible: false,
     useRootNavigator: true,
     child: Builder(
-      builder: (context) => SeedRestorePasskeyPrompt(
-        onEnroll: () async {
-          if (!isCurrentWallet(context)) return false;
-          final password = await walletPasswordDialog(
-            context,
-            passwordOnly: true,
-          );
-          if (password == null ||
-              !context.mounted ||
-              !isCurrentWallet(context)) {
-            return false;
-          }
-          await access.enrollPasskey(walletId: walletId, password: password);
-          return true;
-        },
-        onClose: () => Navigator.of(context, rootNavigator: true).pop(),
-      ),
+      builder: (context) {
+        final route = ModalRoute.of(context);
+        return SeedRestorePasskeyPrompt(
+          onEnroll: () async {
+            if (!isCurrentWallet(context)) return false;
+            final password = await walletPasswordDialog(
+              context,
+              passwordOnly: true,
+            );
+            if (password == null ||
+                !context.mounted ||
+                !isCurrentWallet(context)) {
+              return false;
+            }
+            await access.enrollPasskey(walletId: walletId, password: password);
+            return true;
+          },
+          onClose: () {
+            if (route == null || !route.isActive) return;
+            if (route.isCurrent) {
+              navigator.pop();
+            } else {
+              navigator.removeRoute(route);
+            }
+          },
+        );
+      },
     ),
   );
 }
@@ -108,8 +118,8 @@ class _SeedRestorePasskeyPromptState extends State<SeedRestorePasskeyPrompt> {
           error.failure == WalletAccessFailure.canceled;
       setState(
         () => _error = canceled
-            ? 'authSeedRestorePasskeyCanceled'.tr()
-            : 'authProtectionFailed'.tr(),
+            ? LocaleKeys.authSeedRestorePasskeyCanceled.tr()
+            : LocaleKeys.authSeedRestorePasskeyFailed.tr(),
       );
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -129,14 +139,14 @@ class _SeedRestorePasskeyPromptState extends State<SeedRestorePasskeyPrompt> {
             Semantics(
               header: true,
               child: Text(
-                'authSeedRestoreComplete'.tr(),
+                LocaleKeys.authSeedRestoreComplete.tr(),
                 style: theme.textTheme.titleLarge,
                 textAlign: TextAlign.center,
               ),
             ),
             const SizedBox(height: 8),
             Text(
-              'authSeedRestorePasskeyDescription'.tr(),
+              LocaleKeys.authSeedRestorePasskeyDescription.tr(),
               textAlign: TextAlign.center,
             ),
             if (_error case final error?) ...[
@@ -152,7 +162,7 @@ class _SeedRestorePasskeyPromptState extends State<SeedRestorePasskeyPrompt> {
                   ? LocaleKeys.pleaseWait.tr()
                   : _error != null
                   ? LocaleKeys.tryAgain.tr()
-                  : 'authEnablePasskeyUnlock'.tr(),
+                  : LocaleKeys.authEnablePasskeyUnlock.tr(),
               onPressed: _busy ? null : _enroll,
             ),
             const SizedBox(height: 8),
@@ -163,7 +173,7 @@ class _SeedRestorePasskeyPromptState extends State<SeedRestorePasskeyPrompt> {
                 minimumSize: const Size(0, 48),
               ),
               onPressed: _busy ? null : widget.onClose,
-              child: Text('authSeedRestoreSkipPasskey'.tr()),
+              child: Text(LocaleKeys.authSeedRestoreSkipPasskey.tr()),
             ),
           ],
         ),
