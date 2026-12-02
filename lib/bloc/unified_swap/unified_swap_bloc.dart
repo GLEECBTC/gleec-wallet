@@ -196,6 +196,9 @@ class UnifiedSwapBloc extends Bloc<UnifiedSwapEvent, UnifiedSwapState> {
   /// re-pricing is abandoned rather than executed behind the user's back.
   int _startVersion = 0;
 
+  /// Pins the tapped offer while opening its review reads wallet and terms.
+  int? _reviewOpeningVersion;
+
   /// Ownership of the facts shown in the review, captured before its reads.
   /// This token is never submitted; each Start creates its own one-use token.
   SwapSubmission? _reviewSubmission;
