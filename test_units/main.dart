@@ -162,6 +162,8 @@ import 'views/wallets_manager/widgets/legacy_migration_compatibility_dialog_test
     as legacy_migration_compatibility_dialog_test;
 import 'views/wallets_manager/widgets/wallet_simple_import_test.dart'
     as wallet_simple_import_test;
+import 'views/wallets_manager/widgets/seed_restore_passkey_prompt_test.dart'
+    as seed_restore_passkey_prompt_test;
 
 // Suites that only expose `main()`, imported with a prefix so they can be
 // aggregated here. CI runs *only* this file
@@ -184,7 +186,8 @@ import 'services/initializer/legacy_app_settings_migration_service_test.dart'
 import 'shared/utils/formatters_test.dart' as formatters_test;
 import 'shared/widgets/connect_wallet_button_test.dart'
     as connect_wallet_button_test;
-import 'shared/widgets/quick_login_switch_test.dart' as quick_login_switch_test;
+import 'shared/widgets/remember_wallet_service_test.dart'
+    as remember_wallet_service_test;
 import 'shared/widgets/app_dialog_test.dart' as app_dialog_test;
 import 'shared/widgets/terms_consent_text_test.dart' as terms_consent_text_test;
 import 'tests/analytics/firebase_config_test.dart' as firebase_config_test;
@@ -781,6 +784,7 @@ void main() {
   legacy_migration_cleanup_plate_test.main();
   legacy_migration_compatibility_dialog_test.main();
   wallet_simple_import_test.main();
+  seed_restore_passkey_prompt_test.main();
   group('App update:', () {
     testUpdateVersionCompare();
     testUpdateDownloadUri();
@@ -938,7 +942,7 @@ void main() {
   );
   legacy_app_settings_migration_service_test.main();
   formatters_test.main();
-  quick_login_switch_test.main();
+  remember_wallet_service_test.main();
   connect_wallet_button_test.main();
   app_dialog_test.main();
   analytics_test.main();

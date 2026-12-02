@@ -114,11 +114,13 @@ class AuthImportRequested extends AuthBlocEvent {
     required this.wallet,
     required this.password,
     required this.seed,
+    this.fromRecoveryPhrase = false,
   });
 
   final Wallet wallet;
   final String password;
   final String seed;
+  final bool fromRecoveryPhrase;
 }
 
 class AuthLegacyMigrationRequested extends AuthBlocEvent {

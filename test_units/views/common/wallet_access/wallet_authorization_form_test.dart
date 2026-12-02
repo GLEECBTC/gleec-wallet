@@ -18,7 +18,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:web_dex/bloc/auth_bloc/auth_bloc.dart';
 import 'package:web_dex/model/wallet.dart';
 import 'package:web_dex/services/wallet_access/wallet_access_service.dart';
-import 'package:web_dex/shared/widgets/quick_login_switch.dart';
 import 'package:web_dex/views/common/wallet_access/wallet_access_feedback.dart';
 import 'package:web_dex/views/common/wallet_password_dialog/password_dialog_content.dart';
 import 'package:web_dex/views/settings/widgets/security_settings/private_key_settings/private_key_export_password_dialog.dart';
@@ -396,7 +395,6 @@ void main() {
         remembered: true,
         onLogin: (_, _, flag) => remembered.add(flag),
       );
-      expect(find.byType(QuickLoginSwitch), findsNothing);
       expect(find.byType(Switch), findsNothing);
       await tester.enterText(
         find.byKey(const Key('create-password-field')),

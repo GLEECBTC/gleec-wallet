@@ -289,11 +289,34 @@ async function main(){
     await browser.fill(page,'Wallet password',restoreCredential);
     await browser.fill(page,'Confirm password',restoreCredential);
     await browser.click(page,'Import');
+    await browser.wait(page,buttonPresent('Set up local passkey'),{timeout:60000,label:'seed restore passkey setup'});
+    const vaultBeforeRestoreEnrollment=await page.evaluate(credentialsSummary);
+    await page.send('WebAuthn.setAutomaticPresenceSimulation',{authenticatorId:virtual.authenticatorId,enabled:false});
+    const registrations=await page.evaluate('__gleecReleaseProbe.metrics().registrations');
+    await browser.click(page,'Set up local passkey');
+    await browser.fill(page,'Enter your password',restoreCredential);
+    await browser.click(page,'Continue');
+    await browser.wait(page,`__gleecReleaseProbe.metrics().registrations===${registrations+1}`,{label:'restore passkey ceremony started'});
+    await page.evaluate('gleecWalletCredentials.cancel();true');
+    await browser.wait(page,buttonPresent('Try again'),{label:'restore passkey retry after cancellation'});
+    assert.deepEqual(await page.evaluate(credentialsSummary),vaultBeforeRestoreEnrollment);
+
+    await page.send('WebAuthn.setAutomaticPresenceSimulation',{authenticatorId:virtual.authenticatorId,enabled:true});
+    await browser.click(page,'Try again');
+    await browser.fill(page,'Enter your password',restoreCredential);
+    await browser.click(page,'Continue');
     await browser.wait(page,buttonPresent('Seed Restore'),{timeout:60000,label:'phrase-restored wallet opened'});
+    await browser.wait(page,`(${credentialsSummary}).then(value=>value.active===${vaultBeforeRestoreEnrollment.active+1})`,{label:'restored wallet passkey persisted'});
+
+    const assertions=virtual.counts.asserted;
+    await browser.navigate(page);await browser.semantics(page);
+    await browser.wait(page,buttonPresent('Seed Restore'),{timeout:60000,label:'restored wallet cold passkey sign-in'});
+    assert.equal(virtual.counts.asserted,assertions+1);
     const seedIdentity=await page.evaluate(publicIdentity);
     assert.equal(seedIdentity.identity,originalIdentity.identity);
     assert.notEqual(seedIdentity.entryId,originalIdentity.entryId);
-    evidence.seedRestoration={verifiedIdentityMatches:true,separateEntry:true,hdOptionsPreserved:true};
+    evidence.seedRestoration={verifiedIdentityMatches:true,separateEntry:true,hdOptionsPreserved:true,
+      passkeyOfferedInImport:true,cancellationPreservedPasswordAccess:true,passkeyColdReturn:true};
     console.log('PASS: separate seed-restored wallet preserves verified identity and derivation options');
 
     await signOut(browser,page);await openImport(browser,page);

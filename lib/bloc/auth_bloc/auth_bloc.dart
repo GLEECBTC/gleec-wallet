@@ -486,14 +486,22 @@ class AuthBloc extends Bloc<AuthBlocEvent, AuthBlocState> with TrezorAuthMixin {
   Future<void> _onImport(
     AuthImportRequested event,
     Emitter<AuthBlocState> emit,
-  ) => _createWallet(event.wallet, event.password, emit, seed: event.seed);
+  ) => _createWallet(
+    event.wallet,
+    event.password,
+    emit,
+    seed: event.seed,
+    restoreSeed: event.fromRecoveryPhrase,
+  );
 
   Future<void> _createWallet(
     Wallet wallet,
     String password,
     Emitter<AuthBlocState> emit, {
     String? seed,
+    bool restoreSeed = false,
   }) async {
+    if (restoreSeed && _authOperation != null) return;
     final operation = _beginAuthOperation();
     final accessAttempt = _walletAccess?.captureAuthenticationAttempt();
     try {
@@ -513,35 +521,51 @@ class AuthBloc extends Bloc<AuthBlocEvent, AuthBlocState> with TrezorAuthMixin {
       final walletType = seed == null
           ? WalletType.hdwallet
           : wallet.config.type;
-      final user = await _kdfSdk.auth.register(
-        password: password,
-        walletName: wallet.name,
-        mnemonic: seed == null ? null : Mnemonic.plaintext(seed),
-        options: AuthOptions(
-          derivationMethod: walletType == WalletType.hdwallet
-              ? DerivationMethod.hdWallet
-              : DerivationMethod.iguana,
-          allowWeakPassword: weakPasswordsAllowed,
-        ),
-        initialMetadata: _initialWalletMetadata(
-          walletType: walletType,
-          provenance: seed == null
-              ? WalletProvenance.generated
-              : WalletProvenance.imported,
-          createdAt: DateTime.now(),
-          hasBackup: seed != null && wallet.config.hasBackup,
-          recoveryEvidence: seed != null && wallet.config.hasBackup
-              ? RecoveryEvidence.phraseSupplied
-              : RecoveryEvidence.none,
-          activatedCoins: activatedCoins,
-        ),
+      final options = AuthOptions(
+        derivationMethod: walletType == WalletType.hdwallet
+            ? DerivationMethod.hdWallet
+            : DerivationMethod.iguana,
+        allowWeakPassword: weakPasswordsAllowed,
       );
-      if (!_ownsAuthOperation(operation, emit)) return;
-      await _attachSignedInSession(
-        user,
-        attempt: accessAttempt,
-        password: password,
+      final initialMetadata = _initialWalletMetadata(
+        walletType: walletType,
+        provenance: seed == null
+            ? WalletProvenance.generated
+            : WalletProvenance.imported,
+        createdAt: DateTime.now(),
+        hasBackup: seed != null && wallet.config.hasBackup,
+        recoveryEvidence: seed != null && wallet.config.hasBackup
+            ? RecoveryEvidence.phraseSupplied
+            : RecoveryEvidence.none,
+        activatedCoins: activatedCoins,
       );
+      final access = _walletAccess;
+      final KdfUser user;
+      if (restoreSeed && seed != null && access != null) {
+        user = await access.restoreSeed(
+          walletName: wallet.name,
+          seed: seed,
+          password: password,
+          options: options,
+          initialMetadata: initialMetadata,
+          validateName: () =>
+              _walletsRepository.validateWalletNameUniqueness(wallet.name),
+        );
+      } else {
+        user = await _kdfSdk.auth.register(
+          password: password,
+          walletName: wallet.name,
+          mnemonic: seed == null ? null : Mnemonic.plaintext(seed),
+          options: options,
+          initialMetadata: initialMetadata,
+        );
+        if (!_ownsAuthOperation(operation, emit)) return;
+        await _attachSignedInSession(
+          user,
+          attempt: accessAttempt,
+          password: password,
+        );
+      }
       if (!_ownsAuthOperation(operation, emit)) return;
       _emitLoggedInState(emit, user);
       _listenToAuthStateChanges();
@@ -549,7 +573,9 @@ class AuthBloc extends Bloc<AuthBlocEvent, AuthBlocState> with TrezorAuthMixin {
       if (!_ownsAuthOperation(operation, emit)) return;
       await _emitAuthFailure(
         emit: emit,
-        errorMsg: 'Failed to create wallet ${wallet.name}',
+        errorMsg: restoreSeed
+            ? 'authSeedRestoreFailed'.tr()
+            : 'Failed to create wallet ${wallet.name}',
         error: error,
         stackTrace: stackTrace,
         flow: seed == null ? AuthFlow.register : AuthFlow.restore,

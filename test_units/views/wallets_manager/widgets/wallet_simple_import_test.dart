@@ -257,7 +257,7 @@ void main() {
     await tester.pump();
     await tester.pump();
     final semantics = tester.ensureSemantics();
-    expect(find.text('authImportFailed'.tr()), findsOneWidget);
+    expect(find.text('authSeedRestoreFailed'.tr()), findsOneWidget);
     expect(
       tester.getSemantics(importError),
       containsSemantics(isLiveRegion: true),
@@ -350,5 +350,63 @@ void main() {
     await tester.pump();
     expect(find.text('authImportFailed'.tr()), findsOneWidget);
     expect(find.text('engine detail'), findsNothing);
+  });
+  testWidgets('entering a phrase word by word keeps HD selected', (
+    tester,
+  ) async {
+    final (_, imports, _) = await pumpImport(tester);
+    final seedField = find.byKey(const Key('import-seed-field'));
+    final derivation = find.byType(WalletImportTypeDropdown);
+    await tester.enterText(
+      find.byKey(const Key('name-wallet-field')),
+      'Typed Restore',
+    );
+    await tester.enterText(
+      seedField,
+      legalTestSeed.substring(0, legalTestSeed.lastIndexOf(' ') + 2),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<WalletImportTypeDropdown>(derivation).selectedType,
+      WalletType.hdwallet,
+    );
+    expect(enabled(tester), isFalse);
+    await tester.enterText(seedField, '  $legalTestSeed  ');
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<WalletImportTypeDropdown>(derivation).selectedType,
+      WalletType.hdwallet,
+    );
+    expect(enabled(tester), isTrue);
+    expect(imports, isEmpty);
+  });
+
+  testWidgets('known Legacy wallet keeps Legacy for a valid BIP39 phrase', (
+    tester,
+  ) async {
+    final harness = LegalFormHarness();
+    await harness.pump(
+      tester,
+      WalletSimpleImport(
+        initialWalletType: WalletType.iguana,
+        onImport: ({
+          required name,
+          required password,
+          required walletConfig,
+        }) {},
+        onUploadFiles: ({required fileName, required fileData}) {},
+        onCancel: () {},
+      ),
+      size: const Size(1200, 1200),
+    );
+    await tester.enterText(
+      find.byKey(const Key('import-seed-field')),
+      legalTestSeed,
+    );
+    await tester.pumpAndSettle();
+    final selected = tester.widget<DropdownButtonFormField<WalletType>>(
+      find.byKey(const Key('wallet-import-type-dropdown')),
+    );
+    expect(selected.initialValue, WalletType.iguana);
   });
 }

@@ -99,6 +99,8 @@ class WalletAccessService {
   );
   static const _recordsKey = 'wallet_access_records_v1';
   static const _pendingKey = 'wallet_access_pending_v1';
+  static String _seedRestoreKey(String name) =>
+      'wallet_access_seed_restore_v1:$name';
   static const _lastKey = 'wallet_access_last_v1';
   static const _signedOutKey = 'wallet_access_signed_out_v1';
   static const _graceKey = 'wallet_access_grace_seconds_v1';
@@ -360,7 +362,7 @@ class WalletAccessService {
   }) => _runAccessOperation((revision) async {
     var pending = await _storage.read(_pendingKey);
     if (pending is String && _completedProvisioning.contains(pending)) {
-      if (!await _clearCompletedProvisioning(pending)) {
+      if (!await _clearProvisioning(_pendingKey, pending)) {
         throw const WalletAccessException(WalletAccessFailure.storageFailed);
       }
       pending = null;
@@ -490,12 +492,70 @@ class WalletAccessService {
     }
   }
 
-  Future<bool> _clearCompletedProvisioning(String id) async {
+  Future<bool> hasPendingSeedRestore(String walletName) async =>
+      await _storage.read(_seedRestoreKey(walletName)) is String;
+
+  /// Journal only the identity so retries can supply the phrase and password
+  /// again. The SDK proves both against the wallet it reserved for this ID.
+  Future<KdfUser> restoreSeed({
+    required String walletName,
+    required String seed,
+    required String password,
+    required AuthOptions options,
+    required Map<String, dynamic> initialMetadata,
+    required Future<String?> Function() validateName,
+  }) => _runAccessOperation((revision) async {
+    final key = _seedRestoreKey(walletName);
+    final pending = await _storage.read(key);
+    if (pending != null && pending is! String) {
+      throw const WalletAccessException(WalletAccessFailure.invalidResponse);
+    }
+    final id = pending as String? ?? const Uuid().v4();
+    if (pending == null) {
+      final nameError = await validateName();
+      if (nameError != null) {
+        throw AuthException(
+          nameError,
+          type: AuthExceptionType.walletAlreadyExists,
+        );
+      }
+      _ensureRevision(revision);
+      await _writeChecked(key, id);
+    }
+    _ensureRevision(revision);
+
+    final KdfUser user;
     try {
-      final pending = await _storage.read(_pendingKey);
+      user = await _sdk.auth.register(
+        walletName: walletName,
+        password: password,
+        mnemonic: Mnemonic.plaintext(seed),
+        options: options,
+        initialMetadata: initialMetadata,
+        provisioningId: id,
+      );
+    } on AuthException catch (error) {
+      if (error.type == AuthExceptionType.walletAlreadyExists &&
+          error.details?['canRetryWithDifferentName'] == true) {
+        await _clearProvisioning(key, id);
+      }
+      rethrow;
+    }
+    _ensureRevision(revision);
+    if (entryId(user) != id || !user.walletId.hasFullIdentity) {
+      throw const WalletAccessException(WalletAccessFailure.invalidResponse);
+    }
+    await _finishPasswordAuthentication(user, password, revision);
+    await _clearProvisioning(key, id);
+    return user;
+  });
+
+  Future<bool> _clearProvisioning(String key, String id) async {
+    try {
+      final pending = await _storage.read(key);
       if (pending != id) return pending == null;
-      await _storage.delete(_pendingKey);
-      return await _storage.read(_pendingKey) == null;
+      await _storage.delete(key);
+      return await _storage.read(key) == null;
     } on Object {
       // The wallet is already committed; retain/retry this non-secret cleanup.
       return false;
@@ -984,29 +1044,35 @@ class WalletAccessService {
       throw const WalletAccessException(WalletAccessFailure.invalidResponse);
     }
     final revision = expectedAttempt as _AccessRevision? ?? _captureRevision();
-    return withWalletAccessLock(() async {
-      _ensureRevision(revision);
-      final session = await _sdk.auth.captureSessionContext();
-      await _ensureUserCurrent(user, session, revision);
-      if (password == null && !user.wallet.isHW) {
-        throw const WalletAccessException(
-          WalletAccessFailure.missingCredential,
-        );
-      }
-      if (password != null) {
-        await _sdk.auth.verifyPassword(
-          password: password,
-          expectedWalletId: user.walletId,
-          expectedSession: session,
-        );
-        await _ensureUserCurrent(user, session, revision);
-      }
-      await _didAuthenticate(
-        user,
-        expectedRevision: revision,
-        passwordVerified: password != null,
+    return withWalletAccessLock(
+      () => _finishPasswordAuthentication(user, password, revision),
+    );
+  }
+
+  Future<void> _finishPasswordAuthentication(
+    KdfUser user,
+    String? password,
+    _AccessRevision revision,
+  ) async {
+    _ensureRevision(revision);
+    final session = await _sdk.auth.captureSessionContext();
+    await _ensureUserCurrent(user, session, revision);
+    if (password == null && !user.wallet.isHW) {
+      throw const WalletAccessException(WalletAccessFailure.missingCredential);
+    }
+    if (password != null) {
+      await _sdk.auth.verifyPassword(
+        password: password,
+        expectedWalletId: user.walletId,
+        expectedSession: session,
       );
-    });
+      await _ensureUserCurrent(user, session, revision);
+    }
+    await _didAuthenticate(
+      user,
+      expectedRevision: revision,
+      passwordVerified: password != null,
+    );
   }
 
   Future<void> _didAuthenticate(
@@ -1054,7 +1120,7 @@ class WalletAccessService {
     // its resume journal is kept until here. Clearing it for every sign-in
     // stops a later "create wallet" from resuming into a wallet already in
     // use. A failed cleanup is retried and never turns success into an error.
-    await _clearCompletedProvisioning(entryId(user));
+    await _clearProvisioning(_pendingKey, entryId(user));
   }
 
   /// For a sign-in the engine completed after the attempt's authorization
@@ -1593,6 +1659,9 @@ class WalletAccessService {
     _revision++;
     unlockCoordinator.protectionChanged();
     _changes.add(null);
+    if (preparedId != null) {
+      await _clearProvisioning(_seedRestoreKey(walletId.name), preparedId);
+    }
     final records = await _records();
     for (final record in records.values) {
       if (record.walletName == walletId.name &&
