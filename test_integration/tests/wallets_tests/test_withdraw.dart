@@ -83,7 +83,10 @@ Future<Finder> _activateMarty(WidgetTester tester) async {
 
   final Finder coinsList = find.byKeyName('wallet-page-scroll-view');
   final Finder martyCoinItem = find.byKeyName('coins-manager-list-item-marty');
-  final Finder martyCoinActive = find.byKeyName('coin-list-item-marty');
+  // The sliver can build a row below the visible browser viewport.
+  final Finder martyCoinActive = find
+      .byKeyName('coin-list-item-marty')
+      .hitTestable();
   final Finder coinBalance = find.byKeyName('coin-details-balance');
 
   await addAsset(tester, asset: martyCoinItem, search: 'marty');
@@ -103,7 +106,7 @@ Future<Finder> _activateMarty(WidgetTester tester) async {
   }
   print('🔍 ACTIVATE MARTY: Scrolled to coin');
 
-  await tester.tapAndPump(martyCoinActive);
+  await tester.tap(martyCoinActive);
   print('🔍 ACTIVATE MARTY: Tapped on coin');
 
   // Background indicators can keep animating after the details route opens.
