@@ -229,19 +229,19 @@ device; do not perform this round on a personal device containing real wallets.
 ### 6. Native reuse of a web passkey — signed builds
 
 Run [the reuse acceptance round](AUTH_PASSKEY_REUSE.md#acceptance-round) on
-builds with `WALLET_EXISTING_PASSKEY_ENABLED=true`. It first needs the
-production (or staging) `apple-app-site-association` and `assetlinks.json`
-described there; production served neither on 2026-11-18.
+eligible Windows and Linux builds, where enrollment defaults on. For Apple
+and Android, enable `WALLET_EXISTING_PASSKEY_ENABLED=true` after configuring
+the signed app and the site association files described there.
 
 ### 7. Moving a wallet between phones, and passkey backups
 
 Run [the move and backup acceptance round](AUTH_SEED_MOVE_AND_BACKUP.md#acceptance-round).
 
-- **Move to another phone** needs only builds with `WALLET_MOVE_ENABLED=true`.
-- **Passkey backups** also need the dedicated backup domain, its entitlement
-  and association files, and the Google OAuth clients for Drive, all listed in
-  [rollout and setup](AUTH_SEED_MOVE_AND_BACKUP.md#rollout-and-setup). None of
-  these existed on 2026-11-19.
+- **Move to another phone** is enabled by default on compatible iOS and
+  Android builds. Verify transfer and recovery on signed devices.
+- **Passkey backups** need a dedicated backup domain and its entitlement and
+  association files. Google Drive also needs the OAuth clients described in
+  [rollout and setup](AUTH_SEED_MOVE_AND_BACKUP.md#rollout-and-setup).
 
 ## Evidence to return
 

@@ -1,7 +1,6 @@
 import 'package:web_dex/services/wallet_access/platform/passkey/passkey_credential_backend.dart';
 
-/// Rollout switches for moving a wallet between devices and for passkey
-/// backups. Everything is off unless a build turns it on.
+/// Build settings for wallet moves and passkey backups.
 final class WalletTransferConfig {
   const WalletTransferConfig({
     this.moveEnabled = false,
@@ -12,8 +11,14 @@ final class WalletTransferConfig {
   });
 
   static const fromEnvironment = WalletTransferConfig(
-    moveEnabled: bool.fromEnvironment('WALLET_MOVE_ENABLED'),
-    passkeyBackupEnabled: bool.fromEnvironment('WALLET_PASSKEY_BACKUP_ENABLED'),
+    moveEnabled: bool.fromEnvironment(
+      'WALLET_MOVE_ENABLED',
+      defaultValue: true,
+    ),
+    passkeyBackupEnabled: bool.fromEnvironment(
+      'WALLET_PASSKEY_BACKUP_ENABLED',
+      defaultValue: true,
+    ),
     backupRpId: String.fromEnvironment('WALLET_BACKUP_RP_ID'),
     googleDriveEnabled: bool.fromEnvironment(
       'WALLET_BACKUP_GOOGLE_DRIVE_ENABLED',

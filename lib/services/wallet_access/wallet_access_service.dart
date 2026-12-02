@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart';
 import 'package:komodo_defi_sdk/komodo_defi_sdk.dart';
 import 'package:komodo_defi_types/komodo_defi_type_utils.dart';
 import 'package:komodo_defi_types/komodo_defi_types.dart';
@@ -39,10 +40,11 @@ class WalletAccessService {
     CredentialBackend? backend,
     WalletUnlockCoordinator? unlockCoordinator,
     Duration Function()? monotonicNow,
-    bool existingPasskeyEnrollment = existingPasskeyEnrollmentEnabled,
+    bool? existingPasskeyEnrollment,
   }) : _sdk = sdk,
        _storage = storage,
-       _existingPasskeyEnrollment = existingPasskeyEnrollment,
+       _existingPasskeyEnrollment =
+           existingPasskeyEnrollment ?? existingPasskeyEnrollmentEnabled,
        _backend = backend ?? createCredentialBackend(),
        _monotonicNow = monotonicNow ?? _createMonotonicClock(),
        unlockCoordinator = unlockCoordinator ?? WalletUnlockCoordinator() {
@@ -80,12 +82,18 @@ class WalletAccessService {
     defaultValue: true,
   );
 
-  /// Native apps bind a passkey the user already holds for the web wallet.
-  /// Off until the site's association files and signed builds are verified;
-  /// wallets already bound keep unlocking with it either way.
-  static const existingPasskeyEnrollmentEnabled = bool.fromEnvironment(
-    'WALLET_EXISTING_PASSKEY_ENABLED',
-  );
+  /// Linux and Windows can reuse passkeys without app/site association.
+  /// Android and Apple builds opt in after provisioning that association.
+  static bool get existingPasskeyEnrollmentEnabled {
+    const flag = 'WALLET_EXISTING_PASSKEY_ENABLED';
+    if (const bool.hasEnvironment(flag)) {
+      return const bool.fromEnvironment(flag);
+    }
+    return !kIsWeb &&
+        (defaultTargetPlatform == TargetPlatform.linux ||
+            defaultTargetPlatform == TargetPlatform.windows);
+  }
+
   static const immediateLockRequired = bool.fromEnvironment(
     'WALLET_IMMEDIATE_LOCK_REQUIRED',
   );

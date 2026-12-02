@@ -1,7 +1,8 @@
 # Moving a wallet between devices, and passkey backups
 
 Two ways to get a wallet onto a new device without typing its recovery phrase.
-Both ship switched off.
+Phone-to-phone moves are available by default on iOS and Android. Passkey
+backup appears on eligible builds with a dedicated backup relying party.
 
 1. **Move to another phone** (`WALLET_MOVE_ENABLED`): two QR scans between the
    old and the new phone. No network, server or password manager is involved,
@@ -198,8 +199,8 @@ acceptance round passes.
 
 | Define | Default | Meaning |
 | --- | --- | --- |
-| `WALLET_MOVE_ENABLED` | false | Shows both halves of the move (iOS and Android). |
-| `WALLET_PASSKEY_BACKUP_ENABLED` | false | Enables passkey backups. |
+| `WALLET_MOVE_ENABLED` | true | Shows both halves of the move (iOS and Android). |
+| `WALLET_PASSKEY_BACKUP_ENABLED` | true | Enables passkey backups when a dedicated relying party is configured. |
 | `WALLET_BACKUP_RP_ID` | empty | The backup relying party. Empty or disallowed disables backups. |
 | `WALLET_BACKUP_GOOGLE_DRIVE_ENABLED` | false | Offers Google Drive as a store. |
 | `WALLET_BACKUP_GOOGLE_IOS_CLIENT_ID` | empty | iOS/macOS OAuth client for Drive's app-data folder. |
