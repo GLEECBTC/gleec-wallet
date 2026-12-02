@@ -10,12 +10,12 @@ enum SolanaBuildMode {
   disabled,
 
   /// The default. SOL and classic SPL tokens are wallet assets on the engine
-  /// this build pins; SPL Max, Token-2022 and devnet trading stay off.
+  /// this build pins. Verified devnet assets can trade on the order book.
   production,
 
   /// An isolated preview bound to an exact engine, catalog snapshot, storage
-  /// namespace and browser origin. Only a candidate may turn on SPL Max,
-  /// Token-2022 or devnet trading.
+  /// namespace and browser origin. Only a candidate may turn on SPL Max or
+  /// Token-2022.
   candidate,
 }
 
@@ -26,7 +26,7 @@ class SolanaBuildConfig {
     this.enabled = true,
     this.splMaxEnabled = false,
     this.token2022Enabled = false,
-    this.devnetTradingEnabled = false,
+    this.devnetTradingEnabled = true,
     this.engineCommit = '',
     this.coinsCommit = '',
     this.catalogSha256 = '',
@@ -38,7 +38,10 @@ class SolanaBuildConfig {
     enabled: bool.fromEnvironment('SOLANA_ENABLED', defaultValue: true),
     splMaxEnabled: bool.fromEnvironment('SOLANA_SPL_MAX_ENABLED'),
     token2022Enabled: bool.fromEnvironment('SOLANA_TOKEN_2022_ENABLED'),
-    devnetTradingEnabled: bool.fromEnvironment('SOLANA_DEVNET_TRADING_ENABLED'),
+    devnetTradingEnabled: bool.fromEnvironment(
+      'SOLANA_DEVNET_TRADING_ENABLED',
+      defaultValue: true,
+    ),
     engineCommit: String.fromEnvironment('SOLANA_KDF_COMMIT'),
     coinsCommit: String.fromEnvironment('SOLANA_COINS_COMMIT'),
     catalogSha256: String.fromEnvironment('SOLANA_CATALOG_SHA256'),
@@ -121,11 +124,14 @@ class SolanaBuildConfig {
     return commit;
   }
 
-  /// Production grants only the wallet operations, even if [validate] is
-  /// skipped.
+  /// Production permits wallet operations and devnet trading. Experimental
+  /// withdrawals still require a candidate.
   SolanaCapabilities get capabilities => switch (mode) {
     SolanaBuildMode.disabled => const SolanaCapabilities(),
-    SolanaBuildMode.production => const SolanaCapabilities(enabled: true),
+    SolanaBuildMode.production => SolanaCapabilities(
+      enabled: true,
+      devnetTradingEnabled: devnetTradingEnabled,
+    ),
     SolanaBuildMode.candidate => SolanaCapabilities(
       enabled: true,
       splMaxEnabled: splMaxEnabled,
@@ -135,18 +141,16 @@ class SolanaBuildConfig {
   };
 
   void validate() {
-    final experimental =
-        splMaxEnabled || token2022Enabled || devnetTradingEnabled;
+    final experimentalWithdrawals = splMaxEnabled || token2022Enabled;
     switch (mode) {
       case SolanaBuildMode.disabled:
-        if (experimental) {
+        if (experimentalWithdrawals) {
           throw StateError('Solana operations require SOLANA_ENABLED.');
         }
       case SolanaBuildMode.production:
-        if (experimental) {
+        if (experimentalWithdrawals) {
           throw StateError(
-            'SPL Max, Token-2022 and devnet trading need a Solana candidate '
-            'build.',
+            'SPL Max and Token-2022 need a Solana candidate build.',
           );
         }
       case SolanaBuildMode.candidate:

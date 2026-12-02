@@ -7,7 +7,9 @@ SOL and USDC on Solana. Eligible Bitcoin and TRON assets join LI.FI swaps.
 ## 🚀 New Features
 
 - **Create and unlock a wallet in fewer steps** ([@CharlVS], [#3612](https://github.com/GLEECBTC/gleec-wallet/pull/3612), [#3637](https://github.com/GLEECBTC/gleec-wallet/pull/3637)) — Create a wallet without choosing a name or password first. Protect it using device unlock or a browser passkey where supported. The wallet offers to reopen the last wallet you used, with at most one automatic prompt. You can still sign out, switch wallets or restore from your recovery phrase.
-- **Solana wallet support** ([@CharlVS], [#3611](https://github.com/GLEECBTC/gleec-wallet/pull/3611), [#3655](https://github.com/GLEECBTC/gleec-wallet/pull/3655)) — Hold, receive and send SOL and USDC on Solana. Availability depends on the asset catalog. Exact-amount sends show the SOL fee before confirmation.
+- **Solana wallet support and Devnet swaps** ([@CharlVS], [#3655](https://github.com/GLEECBTC/gleec-wallet/pull/3655), [#3660](https://github.com/GLEECBTC/gleec-wallet/pull/3660)) — Hold, receive and send SOL and USDC on Solana. Exact-amount sends show the SOL fee before confirmation. Turn on **Show test coins** to try manual order-book swaps with eligible Solana Devnet assets.
+- **Move a wallet between phones** ([@CharlVS], [#3624](https://github.com/GLEECBTC/gleec-wallet/pull/3624), [#3660](https://github.com/GLEECBTC/gleec-wallet/pull/3660)) — Transfer a wallet between iOS and Android using two QR scans and the displayed check code. Configured builds can also offer encrypted passkey backup.
+- **Reuse a web passkey on eligible Windows and Linux devices** ([@CharlVS], [#3622](https://github.com/GLEECBTC/gleec-wallet/pull/3622), [#3623](https://github.com/GLEECBTC/gleec-wallet/pull/3623), [#3660](https://github.com/GLEECBTC/gleec-wallet/pull/3660)) — Link a supported existing web passkey to unlock the local wallet, including eligible FIDO2 security keys on Linux.
 - **Bitcoin and TRON routes in Swap** ([@CharlVS], [#3654](https://github.com/GLEECBTC/gleec-wallet/pull/3654)) — Compare eligible LI.FI routes for BTC, BTC SegWit, TRX and supported TRC-20 tokens. Review shows the funding requirements and tells you when the pay asset requires a wallet that signs locally.
 
 ## 🎨 UI/UX Improvements
@@ -37,7 +39,7 @@ SOL and USDC on Solana. Eligible Bitcoin and TRON assets join LI.FI swaps.
 
 ## Compatibility and Known Limits
 
-- Solana supports wallet operations for classic assets. Mainnet trading, SPL Send Max, Token-2022 and Trezor support remain unavailable. Recent Solana history can be incomplete when the engine reaches a transaction format it cannot read.
+- Solana supports wallet operations for classic assets. Mainnet trading, mixed-network Solana trading, Solana market-maker automation, SPL Send Max, Token-2022 and Trezor support remain unavailable. Recent Solana history can be incomplete when the engine reaches a transaction format it cannot read.
 - Order-book Activity and History can show the gross received amount while the receipt shows the amount after fees. [#3656](https://github.com/GLEECBTC/gleec-wallet/issues/3656)
 
 [Full changelog](https://github.com/GLEECBTC/gleec-wallet/compare/0.10.0...0.11.0)

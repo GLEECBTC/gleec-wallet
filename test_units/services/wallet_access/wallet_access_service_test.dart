@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:komodo_defi_local_auth/komodo_defi_local_auth.dart';
 import 'package:komodo_defi_local_auth/src/auth/auth_session.dart';
@@ -592,6 +593,18 @@ class _NoPendingTransfers extends Fake
 }
 
 void main() {
+  test('existing web passkey enrollment defaults to Windows and Linux', () {
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    for (final platform in TargetPlatform.values) {
+      debugDefaultTargetPlatformOverride = platform;
+      expect(
+        WalletAccessService.existingPasskeyEnrollmentEnabled,
+        platform == TargetPlatform.windows || platform == TargetPlatform.linux,
+        reason: platform.name,
+      );
+    }
+  });
+
   _managedImportCases();
   _passkeyReuseCases();
   _unattendedReturnCases();

@@ -143,10 +143,11 @@ security key they carry hmac-secret and an empty allow-list finds them.
 
 ## Rollout
 
-- `WALLET_EXISTING_PASSKEY_ENABLED` defaults to **false**. It gates new
-  bindings and "choose another passkey" on native builds. Readers, unlock,
-  rotation, the way back to device unlock and deletion work whatever its value.
-  Any rollback build must keep them.
+- Linux and Windows offer new bindings and "choose another passkey" when the
+  native backend supports them. Android and Apple builds can set
+  `WALLET_EXISTING_PASSKEY_ENABLED=true` once the app/site association is
+  provisioned. Any build can set the flag to `false` to stop new enrollment.
+  Existing passkeys can still unlock, rotate, and switch to device unlock.
 - `WALLET_PASSKEY_RP_ID` (default `dex.gleec.com`) lets a test build bind
   passkeys made on a staging host that serves its own association files. The
   app's entitlements must name the same host. Envelopes record their relying

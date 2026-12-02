@@ -11,17 +11,23 @@ test waits for its own swap UUID to appear in History.
 - [x] Set the app version to `0.11.0+0` and prepare the [release notes](RELEASE_0.11.0.md).
 - [x] Record the SDK, KDF, bundled coins, lockfile and toolchain used for this
   preview in the [input manifest](RELEASE_0.11.0_INPUTS.json).
-- [x] Keep `WALLET_EXISTING_PASSKEY_ENABLED`, `WALLET_MOVE_ENABLED` and
-  `WALLET_PASSKEY_BACKUP_ENABLED` at their default `false`. Signed-platform and
-  domain/provider checks for later enablement are in [the authentication release gates](AUTH_RELEASE_GATES.md).
-- [ ] Record the initial draft PR head, hosted Flutter units, code guidelines,
-  Chrome and Safari, web preview identity and mobile/desktop build jobs on the PR.
-  PR #3657's checks qualify that dev change only. [Wallet #3657](https://github.com/GLEECBTC/gleec-wallet/pull/3657)
+- [x] Qualify the initial draft with the protected-branch preview and code
+  guideline checks. [Wallet staging #3658](https://github.com/GLEECBTC/gleec-wallet/pull/3658)
+- [x] Carry [wallet #3660](https://github.com/GLEECBTC/gleec-wallet/pull/3660)
+  and the [SDK 0.10.0 RC](https://github.com/GLEECBTC/komodo-defi-sdk-flutter/pull/464)
+  containing the published Solana catalog. Refresh only the wallet lockfile's
+  SDK path-package versions for this preview pin.
+- [ ] Record current-head unit, code guideline, Chrome/Safari, mobile and
+  desktop build checks and deployed preview identity on [wallet RC #3659](https://github.com/GLEECBTC/gleec-wallet/pull/3659).
+- [ ] Verify manual Devnet swaps and recovery, iOS/Android phone moves, and
+  eligible Windows/Linux passkey reuse. Passkey backup still needs a configured
+  backup domain and signed app association, with separate OAuth setup for Drive.
+  [Authentication release gates](AUTH_RELEASE_GATES.md)
 
 The initial RC uses `charl-temp/solana-combined` at `fd8249c9` for preview. The
 [KDF release guard](../.github/workflows/kdf-pin-releasable.yml) is expected to
-fail on that pin, and remains required for promotion. Wallet SDK ancestry can
-pass because the preview SDK pin is on SDK `dev`.
+fail on that pin, and remains required for promotion. The current preview SDK
+pin is on the long-lived SDK `release-0.10.0` branch.
 
 ## Official input freeze
 
@@ -30,11 +36,12 @@ pass because the preview SDK pin is on SDK `dev`.
   Bitcoin/TRON LI.FI behavior. Verify the official source revision and build,
   all seven archive hashes and contents, and matching engine markers on each
   platform. [KDF #35](https://github.com/GLEECBTC/kdf-internal/pull/35) · [KDF #49](https://github.com/GLEECBTC/kdf-internal/pull/49)
-- [ ] Confirm the generated production catalog contains `SOL` and `USDC-SOL`,
-  with the intended wallet-only and network metadata. Pin the verified catalog
-  in the SDK, record file and icon hashes, and test with updates both available
-  and offline on first start. The initial candidate still bundles `cc8249e8`.
-  [Solana catalog integration](SOLANA_INTEGRATION.md) · [Coins #2103](https://github.com/GLEECBTC/coins/pull/2103)
+- [x] Carry the published catalog `b4e3fbfb`, with wallet-only SOL and
+  USDC-SOL, plus the testnet assets TESTSOL, TESTUSDC-TESTSOL and MARTY.
+  The preview manifest records the generated file hashes. [SDK #463](https://github.com/GLEECBTC/komodo-defi-sdk-flutter/pull/463)
+- [ ] Verify the packaged and served catalog and icons with the official
+  engine, including wallet startup offline and with updates available.
+  [Solana catalog integration](SOLANA_INTEGRATION.md)
 - [ ] Update both SDK engine manifests, requalify the SDK and promote it first
   under [Gitflow](GITFLOW_BRANCHING.md). Read back the published SDK tag and
   main commit, squash the app repin into `dev`, and carry that accepted change

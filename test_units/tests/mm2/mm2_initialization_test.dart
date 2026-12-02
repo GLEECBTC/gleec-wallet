@@ -224,11 +224,11 @@ void main() {
       expect(sdk.client.methods, isEmpty);
     });
 
-    test('a production build is refused before the SDK exists', () {
+    test('experimental withdrawals are refused before the SDK exists', () {
       expect(
         () => MM2(
           sdk: _ConfigOnlySdk(),
-          solana: const SolanaBuildConfig(devnetTradingEnabled: true),
+          solana: const SolanaBuildConfig(splMaxEnabled: true),
         ),
         throwsStateError,
       );
@@ -306,7 +306,7 @@ void main() {
       MM2(solana: const SolanaBuildConfig());
       expect(
         passed?.solanaCapabilities,
-        const SolanaCapabilities(enabled: true),
+        const SolanaCapabilities(enabled: true, devnetTradingEnabled: true),
       );
       expect(passed?.assetsAutoUpdate, isTrue);
       expect(passed?.assetsStorageNamespace, isNull);

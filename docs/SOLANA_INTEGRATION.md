@@ -10,7 +10,7 @@ Solana support is developed alongside the upstream fixes. The integration recogn
 - SOL uses nine decimal places; token precision comes from trusted metadata. Withdrawal uses normal `withdraw`, a review, a rebuilt signed transaction, and `send_raw_transaction`. The confirmation coordinator compares all review-relevant values before immediate broadcast. Ambiguous outcomes remain pending/uncertain and must not cause automatic resubmission.
 - `SolanaFeeInfo` carries `fee_amount`, `rent_amount` and `total_amount`. Its currency resolves through the SOL platform because KDF omits `coin`; devnet token fees remain `TESTSOL`. Rent is an account-creation deposit, separate from token amount and network fee. Indexed history may omit memo/status and report no rent breakdown; do not infer those from a withdrawal preview.
 - `orderbook`/`best_orders` retain their existing method names with the v2 envelope. `buy`/`sell`/`setprice` use the existing execution path; KDF chooses the Solana v1 swap protocol. Required funding must include every `trade_preimage.total_fees.required_balance` currency, including SOL on the receiving side. Present conservative requirements without inventing an exact refundable-rent split. KDF confirmation value `1` means finalized for Solana.
-- Mainnet and mixed-network new trades are blocked. Curated devnet atomic swaps require explicit opt-in. Solana market maker automation remains disabled until the engine can enforce funding and policy for each generated order. Restrictions on starting trades do not remove cancellation or recovery. Shielded offers and authoritative own-order IDs remain usable for self-trade prevention. Solana routed swaps, external/hardware wallets, multiple HD addresses and arbitrary mint-only discovery are outside the current engine contract.
+- Mainnet and mixed-network new trades are blocked. Curated devnet atomic swaps are enabled by default when the catalog marks the assets tradable. Solana market maker automation remains disabled until the engine can enforce funding and policy for each generated order. Restrictions on starting trades do not remove cancellation or recovery. Shielded offers and authoritative own-order IDs remain usable for self-trade prevention. Solana routed swaps, external/hardware wallets, multiple HD addresses and arbitrary mint-only discovery are outside the current engine contract.
 
 ## Build modes
 
@@ -18,11 +18,11 @@ Solana support is developed alongside the upstream fixes. The integration recogn
 
 | Mode | Selected by | What users get | Catalog and storage | Engine check at startup |
 |---|---|---|---|---|
-| Production | the default | SOL and classic SPL tokens as wallet assets: hold, send, receive and history. SPL Max, Token-2022 and devnet trading are refused at startup. | The SDK's updatable catalog and default storage. | The running KDF must be the one the build packaged: the SDK's `api_commit_hash`. |
+| Production | the default | SOL and classic SPL wallet operations, plus manual atomic trading for eligible devnet pairs. SPL Max and Token-2022 require a candidate. | The SDK's updatable catalog and default storage. | The running KDF must be the one the build packaged: the SDK's `api_commit_hash`. |
 | Candidate | any of `SOLANA_KDF_COMMIT`, `SOLANA_COINS_COMMIT`, `SOLANA_CATALOG_SHA256`, `SOLANA_PREVIEW_ORIGIN`, or a `solana-preview-` `KDF_COINS_STORAGE_NAMESPACE` | As production, plus whichever experimental flags the profile allows and the engine's defect record permits. | A frozen snapshot bound to its SHA-256, an isolated namespace and a dedicated browser origin. | The running KDF must report `SOLANA_KDF_COMMIT`. |
 | Disabled | `SOLANA_ENABLED=false` | No Solana assets or operations. | Default. | None. |
 
-An incomplete candidate profile fails validation; it never runs as a production build. Production needs no define, the same way the LI.FI production profile is the compiled default.
+An incomplete candidate profile fails validation. Standard builds need no define for devnet trading. Use `SOLANA_DEVNET_TRADING_ENABLED=false` to turn it off. Enable **Show test coins** in Settings to see the test assets in the swap picker.
 
 Mainnet trading stays blocked in every mode. The trading policy refuses mainnet and mixed-network Solana pairs, and KDF keeps mainnet Solana wallet-only in release builds whatever the coins file says. Devnet coins can still be held and sent in production.
 
@@ -87,7 +87,7 @@ python3 tool/solana_candidate.py \
   --preview-origin http://localhost:18471
 ```
 
-The example commit placeholders must be replaced; short hashes are refused. Existing output files are never overwritten. `SOLANA_ENABLED` is true in the generated candidate profile. SPL Max and Token-2022 remain false pending their engine fixes and acceptance evidence. Devnet atomic trading defaults to false; explicitly enable it only with the reviewed devnet swap snapshot for development acceptance rounds. Release enablement still requires native/browser swap and recovery evidence. The profile also pins `SOLANA_KDF_COMMIT`, `SOLANA_COINS_COMMIT`, `SOLANA_CATALOG_SHA256`, and the non-default `KDF_COINS_STORAGE_NAMESPACE=solana-preview-<snapshot-prefix>`.
+The example commit placeholders must be replaced; short hashes are refused. Existing output files are never overwritten. `SOLANA_ENABLED` is true in the generated candidate profile. SPL Max and Token-2022 remain false pending their engine fixes and acceptance evidence. The generator explicitly sets `SOLANA_DEVNET_TRADING_ENABLED=false` for an isolated wallet-only candidate. For an isolated swap round, set it to `true` and use the reviewed swap snapshot. Native and browser swap and recovery acceptance is still pending. The profile also pins `SOLANA_KDF_COMMIT`, `SOLANA_COINS_COMMIT`, `SOLANA_CATALOG_SHA256`, and the non-default `KDF_COINS_STORAGE_NAMESPACE=solana-preview-<snapshot-prefix>`.
 
 For the interactive preview, use a dedicated checkout/worktree and copy the exact candidate catalog only into that checkout's standard bundled catalog location. The app does not offer an alternative catalog-path define. Candidate WASM/mobile artifacts must likewise exist only in the isolated preview checkout/build output; do not edit the production manifest to get a preview running. Pass `--dart-define-from-file=.solana/preview-defines.json` when running that checkout.
 
