@@ -39,15 +39,22 @@ extension _UnifiedSwapReview on UnifiedSwapBloc {
         (state.selectedQuote?.isSameOfferAs(tapped) ?? false) &&
         state.view == UnifiedSwapView.form;
     final routed = tapped.source == SwapLiquiditySource.routed;
-    final snapshot = routed ? await _terms.loadSnapshot() : null;
-    if (!current()) return;
-    final termsRequired =
-        routed &&
-        !await _terms.hasAccepted(
-          snapshot: snapshot,
-          walletKey: reviewedIn.walletKey,
-        );
-    if (!current()) return;
+    final LegalConsentSnapshot? snapshot;
+    final bool termsRequired;
+    _reviewOpeningVersion = version;
+    try {
+      snapshot = routed ? await _terms.loadSnapshot() : null;
+      if (!current()) return;
+      termsRequired =
+          routed &&
+          !await _terms.hasAccepted(
+            snapshot: snapshot,
+            walletKey: reviewedIn.walletKey,
+          );
+      if (!current()) return;
+    } finally {
+      if (_reviewOpeningVersion == version) _reviewOpeningVersion = null;
+    }
     final quote = state.selectedQuote!;
     _reviewSubmission = reviewedIn;
     // Freeze the selected snapshot and ignore form requests already in flight.
@@ -150,8 +157,19 @@ extension _UnifiedSwapReview on UnifiedSwapBloc {
     final gone =
         review?.status == SwapReviewStatus.revalidationFailed &&
         review?.revalidationRecovery == SwapRevalidationRecovery.backToForm;
-    emit(state.copyWith(view: UnifiedSwapView.form, clearReview: true));
-    final quote = state.selectedQuote;
+    final quotes = state.quotes;
+    final quote = quotes == null ? null : _selectFrom(quotes);
+    emit(
+      _validated(
+        state.copyWith(
+          view: UnifiedSwapView.form,
+          clearReview: true,
+          selectedId: quote?.id,
+          clearSelectedId: quote == null,
+        ),
+      ),
+    );
+    _requestMissingFunding();
     if (gone || (quote != null && quote.isExpiredAt(_now()))) {
       add(const UnifiedSwapEvaluationRequested());
     } else {

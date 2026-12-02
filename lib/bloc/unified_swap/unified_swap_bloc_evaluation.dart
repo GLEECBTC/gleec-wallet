@@ -145,15 +145,13 @@ extension _UnifiedSwapEvaluation on UnifiedSwapBloc {
       return;
     }
 
-    // Once shown, an offer stays selected while another source/pricing read
-    // arrives. A later better offer is an explicit choice, never a switch.
     final previous = state.selectedId;
-    final keep = previous != null && result.byId(previous) != null;
+    final stillOffered = previous != null && result.byId(previous) != null;
     // Max clears the old quotes while retaining an explicit option choice.
     // A faster competing source must not erase that still-pending choice.
     if (state.manuallySelected &&
         previous != null &&
-        !keep &&
+        !stillOffered &&
         !update.sourcesComplete) {
       return;
     }
@@ -162,7 +160,7 @@ extension _UnifiedSwapEvaluation on UnifiedSwapBloc {
     // and until it expires if that source fails: as when every source does,
     // a failed refresh never hands the choice to another kind of swap.
     final selectedBefore = state.selectedQuote;
-    if (quiet && !keep && selectedBefore != null) {
+    if (quiet && !stillOffered && selectedBefore != null) {
       final status = update.sources[selectedBefore.source];
       if (status == SwapQuoteSourceStatus.pending) return;
       if (status == SwapQuoteSourceStatus.unavailable &&
@@ -172,7 +170,7 @@ extension _UnifiedSwapEvaluation on UnifiedSwapBloc {
         return;
       }
     }
-    final selected = keep ? result.byId(previous) : result.preselected;
+    final selected = _selectFrom(result);
     final maximum = request.maxSource == null
         ? null
         : result.options
@@ -205,7 +203,7 @@ extension _UnifiedSwapEvaluation on UnifiedSwapBloc {
           quotes: result,
           selectedId: selected?.id,
           clearSelectedId: selected == null,
-          manuallySelected: keep && state.manuallySelected,
+          manuallySelected: stillOffered && state.manuallySelected,
           clearFailure: true,
           failures: result.failures,
           clearRateLimit: result.failures.rateLimit == null,
@@ -217,6 +215,18 @@ extension _UnifiedSwapEvaluation on UnifiedSwapBloc {
     if (result.failures.rateLimit case final limit?) {
       _pauseForRateLimit(emit, limit);
     }
+  }
+
+  /// Follow the best ranked quote until an option is chosen or tapped for review.
+  SwapQuote? _selectFrom(UnifiedSwapQuotes quotes) {
+    final previous = state.selectedId;
+    if (previous != null &&
+        (state.manuallySelected ||
+            state.maxRequested ||
+            _reviewOpeningVersion == _startVersion)) {
+      return quotes.byId(previous) ?? quotes.preselected;
+    }
+    return quotes.preselected;
   }
 
   void _failEvaluation(
@@ -347,21 +357,32 @@ extension _UnifiedSwapEvaluation on UnifiedSwapBloc {
         ))
           quote,
     ];
+    if (added.isEmpty) {
+      emit(state.copyWith(checkingAlternatives: false));
+      return;
+    }
     _evaluationAlternatives = [..._evaluationAlternatives, ...added];
+    final ranked = UnifiedSwapRepository.rank(
+      [...current.options, ...added],
+      current.failures,
+      comparisonComplete: current.comparisonComplete,
+    );
+    final selected = _selectFrom(ranked);
+    final selectionChanged = selected?.id != state.selectedId;
     emit(
       _validated(
         state.copyWith(
           checkingAlternatives: false,
-          quotes: added.isEmpty
-              ? current
-              : UnifiedSwapRepository.rank(
-                  [...current.options, ...added],
-                  current.failures,
-                  comparisonComplete: current.comparisonComplete,
-                ),
+          quotes: ranked,
+          selectedId: selected?.id,
+          clearSelectedId: selected == null,
         ),
       ),
     );
+    if (selectionChanged) {
+      _requestMissingFunding();
+      _armTimers(selected);
+    }
   }
 
   void _onAlternativesDismissed(
