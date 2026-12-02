@@ -2,6 +2,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:web_dex/services/wallet_transfer/wallet_transfer_config.dart';
 
 void main() {
+  test('build defaults enable wallet moves and configured passkey backups', () {
+    const config = WalletTransferConfig.fromEnvironment;
+    expect(config.moveEnabled, isTrue);
+    expect(config.passkeyBackupEnabled, isTrue);
+    expect(config.passkeyBackupConfigured, isFalse);
+  });
+
   group('backup relying party', () {
     test('is never reachable from the web wallet or its domain', () {
       for (final rpId in [
@@ -72,7 +79,7 @@ void main() {
       expect(
         const WalletTransferConfig().moveEnabled,
         isFalse,
-        reason: 'everything is off unless a build turns it on',
+        reason: 'a directly constructed config has no features enabled',
       );
     });
   });

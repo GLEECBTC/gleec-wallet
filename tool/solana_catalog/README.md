@@ -1,7 +1,8 @@
 # Solana preview catalogs
 
 [Coins PR #2103](https://github.com/GLEECBTC/coins/pull/2103) adds native SOL and classic USDC on mainnet and devnet. All four Solana source
-registry entries remain `wallet_only: true`. Token-2022 is represented by protocol
+registry entries are included in the published catalog. Mainnet is wallet-only,
+and the two devnet entries are tradable. Token-2022 is represented by protocol
 metadata validation but has no public catalog entry while KDF transfer/rent fixes
 are pending. Mainnet uses `SOL` and `USDC-SOL`; devnet uses `TESTSOL` and
 `TESTUSDC-TESTSOL`. Devnet pricing prefixes are separate from mainnet, and catalog

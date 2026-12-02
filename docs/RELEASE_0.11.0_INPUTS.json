@@ -1,18 +1,21 @@
 {
-  "status": "initial preview candidate; final release inputs pending",
+  "status": "preview candidate with the published Solana catalog and wallet defaults; official KDF and final SDK pin pending",
   "prepared_on": "2026-12-02",
   "app": {
     "version": "0.11.0+0",
     "release_branch": "release-0.11.0",
-    "dev_source": "2fc929d27a5c46dce454d12d74dbab5ad2b5b3bd",
+    "dev_source": "2f7d6b4a06be7258c70ed23128270cf13c9e9f6f",
     "previous_published_tag": "0.10.0",
     "previous_main": "74aba090005868240bb90f63446e4223a2d766ad",
-    "lockfile_sha256": "bbe337e4c82e487009f090cd57664fc81745534c76dfe1445b9e417585c3ddde"
+    "lockfile_sha256": "eac565cd3729c15543b666eb72d714d4c38a0f478ce4837643da16545ef1c3d8",
+    "initial_dev_source": "2fc929d27a5c46dce454d12d74dbab5ad2b5b3bd",
+    "initial_rc_commit": "4a4f66f52631493f7e30ad5b3234f649686061fc"
   },
   "sdk": {
-    "preview_commit": "9eddb263168c0e4e5de7d06d96558efc33dc345c",
-    "package_version": "0.9.0",
-    "final_main_pin": null
+    "preview_commit": "7ce18886c6e7d86b431c3bf47c58667c0a349962",
+    "package_version": "0.10.0",
+    "final_main_pin": null,
+    "initial_preview_commit": "9eddb263168c0e4e5de7d06d96558efc33dc345c"
   },
   "kdf": {
     "preview_branch": "charl-temp/solana-combined",
@@ -43,10 +46,15 @@
     }
   },
   "coins": {
-    "bundled_preview_commit": "cc8249e85e54467bc2684c2712857711eab55fd2",
+    "bundled_preview_commit": "b4e3fbfb0d3071a3045ef6bd7d45af6569d5955e",
     "build_time_auto_update": false,
     "runtime_updates_enabled": true,
-    "release_catalog_commit": null
+    "release_catalog_commit": null,
+    "generated_file_sha256": {
+      "coins_config.json": "9bb8cdb2dd54641d7919d55d0d092b085277f41c7db6b43b2cb0fc16c56b6e61",
+      "coins.json": "7f54e8bc314fe608f3716c375f03d0ac8b73b763e2d9ab3e340bfb445b4e7d73",
+      "seed_nodes.json": "9ea280c53a6c37fe2915fe98b874c7509ee5295dc791db6a501bc15608789ebe"
+    }
   },
   "toolchain": {
     "flutter": "3.50.0",
@@ -55,8 +63,24 @@
   "release_profile": {
     "lifi": "production",
     "preview_legal_availability_bypass": false,
-    "existing_passkey_enrollment": false,
-    "wallet_move": false,
-    "passkey_backup": false
+    "existing_passkey_enrollment": {
+      "default_platforms": [
+        "linux",
+        "windows"
+      ],
+      "requires_eligible_backend": true
+    },
+    "wallet_move": {
+      "default_platforms": [
+        "android",
+        "ios"
+      ]
+    },
+    "passkey_backup": {
+      "enabled_by_default": true,
+      "requires_configured_relying_party": true,
+      "google_drive_default": false
+    },
+    "solana_devnet_trading": true
   }
 }
