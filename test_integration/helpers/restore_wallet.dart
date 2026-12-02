@@ -12,16 +12,23 @@ import '../common/widget_tester_pump_extension.dart';
 import 'connect_wallet.dart';
 import 'get_funded_wif.dart';
 
-Future<void> restoreWalletToTest(WidgetTester tester) async {
+Future<void> restoreWalletToTest(WidgetTester tester) => restoreWalletWithSeed(
+  tester,
+  seed: getFundedWif(),
+  walletName: 'my-wallet',
+  password: 'Y7!m9pQ2rV4#sT6z',
+);
+
+Future<void> restoreWalletWithSeed(
+  WidgetTester tester, {
+  required String seed,
+  required String walletName,
+  required String password,
+}) async {
   print('🔍 RESTORE WALLET: Starting wallet restoration test');
 
   final validator = MnemonicValidator();
   await validator.init();
-
-  // Restores wallet to be used in following tests
-  final String testSeed = getFundedWif();
-  const String walletName = 'my-wallet';
-  const String password = 'Y7!m9pQ2rV4#sT6z';
   final Finder importWalletButton = find.byKey(
     const Key('import-wallet-button'),
   );
@@ -73,12 +80,12 @@ Future<void> restoreWalletToTest(WidgetTester tester) async {
   print('🔍 RESTORE WALLET: Entering wallet details');
   await tester.tapAndPump(nameField);
   await tester.enterText(nameField, walletName);
-  await tester.enterText(importSeedField, testSeed);
+  await tester.enterText(importSeedField, seed);
   await tester.pump();
 
   // The WIF fixture needs Legacy derivation and explicit custom-seed consent.
   // Import keeps the selected wallet type when the recovery phrase changes.
-  final isCustomSeed = !validator.validateBip39(testSeed);
+  final isCustomSeed = !validator.validateBip39(seed);
 
   if (isCustomSeed) {
     print('🔍 RESTORE WALLET: Selecting Legacy for a custom seed');
