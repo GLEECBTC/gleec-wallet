@@ -1,7 +1,5 @@
 // ignore_for_file: avoid_print
 
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -92,21 +90,17 @@ Future<Finder> _activateMarty(WidgetTester tester) async {
   print('🔍 ACTIVATE MARTY: Asset added');
 
   try {
-    await tester.pumpUntilVisible(
+    await tester.dragUntilVisibleWithin(
       martyCoinActive,
-      timeout: const Duration(seconds: 30),
+      coinsList,
+      const Offset(0, -50),
+      description: 'the activated MARTY row in the wallet',
+      timeout: const Duration(seconds: 60),
     );
-  } on TimeoutException {
+  } on TestFailure {
     await printMartyActivationDiagnostics(tester.element(coinsList));
     rethrow;
   }
-  print('🔍 ACTIVATE MARTY: Waited for coin to become visible');
-
-  await tester.dragUntilVisible(
-    martyCoinActive,
-    coinsList,
-    const Offset(0, -50),
-  );
   print('🔍 ACTIVATE MARTY: Scrolled to coin');
 
   await tester.tapAndPump(martyCoinActive);
