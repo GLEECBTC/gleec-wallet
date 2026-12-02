@@ -59,6 +59,18 @@ void main() {
     expect(h.routed.requests, hasLength(2));
   });
 
+  swapBlocTest('a better option found in Compare takes over by default', (h) {
+    offerAsked(h, fastMinimum: '2995');
+    final bloc = h.open();
+    expect(bloc.state.selectedId, 'cheapest');
+
+    bloc.add(const UnifiedSwapAlternativesRequested());
+    h.settle();
+
+    expect(bloc.state.selectedId, 'fastest');
+    expect(bloc.state.manuallySelected, isFalse);
+  });
+
   swapBlocTest(
     'a late source preserves the separately fetched and selected fastest route',
     (h) {

@@ -10,29 +10,27 @@ import 'swap_bloc_fakes.dart';
 import 'swap_test_fixtures.dart';
 
 void main() {
-  swapBlocTest('first quote is usable while another source is outstanding', (
-    h,
-  ) {
-    final slower = h.atomic.gate = Completer<void>();
+  swapBlocTest('the best quote takes over when a slower source arrives', (h) {
+    final slower = h.routed.gate = Completer<void>();
     h.atomic.results = [
       SwapQuoteAvailable(
         quoteOf(
-          id: 'better-later',
+          id: 'book-first',
           source: SwapLiquiditySource.atomic,
-          expected: '3200',
-          guaranteed: '3190',
+          expected: '2900',
+          guaranteed: '2880',
         ),
       ),
     ];
     final bloc = h.open();
-    expect(bloc.state.selectedId, 'routed-1');
+    expect(bloc.state.selectedId, 'book-first');
     expect(bloc.state.quotesPending, isTrue);
     expect(bloc.state.canReview, isTrue);
     expect(bloc.state.quotes!.canClaimBestNetReturn, isFalse);
     slower.complete();
     h.settle();
     expect(bloc.state.selectedId, 'routed-1');
-    expect(bloc.state.quotes!.byId('better-later'), isNotNull);
+    expect(bloc.state.quotes!.byId('book-first'), isNotNull);
     expect(bloc.state.quotesPending, isFalse);
     expect(bloc.state.pricingPending, isFalse);
   });
@@ -109,6 +107,11 @@ void main() {
         bloc.state.review!.quote.guaranteedReceive,
         tapped.guaranteedReceive,
       );
+
+      bloc.add(const UnifiedSwapReviewClosed());
+      h.settle();
+      expect(bloc.state.view, UnifiedSwapView.form);
+      expect(bloc.state.selectedId, 'later');
     });
 
     swapBlocTest('never opens on terms priced since the tap', (h) {
