@@ -1,5 +1,5 @@
 {
-  "status": "preview candidate with the published Solana catalog and wallet defaults; official KDF and final SDK pin pending",
+  "status": "Preview candidate with the published Solana catalog, wallet defaults and SwiftPM Apple builds. The official KDF and final SDK pin are pending.",
   "prepared_on": "2026-12-02",
   "app": {
     "version": "0.11.0+0",
@@ -12,7 +12,7 @@
     "initial_rc_commit": "4a4f66f52631493f7e30ad5b3234f649686061fc"
   },
   "sdk": {
-    "preview_commit": "7ce18886c6e7d86b431c3bf47c58667c0a349962",
+    "preview_commit": "5455d88f1c678cfd4edecb08d8e15097a7f8db4d",
     "package_version": "0.10.0",
     "final_main_pin": null,
     "initial_preview_commit": "9eddb263168c0e4e5de7d06d96558efc33dc345c"

@@ -142,6 +142,21 @@ jobs:
           TRON_GASLESS_SERVICE_PROVIDER: ${{ env.TRON_GASLESS_MAINNET_SERVICE_PROVIDER }}
           TRON_GASLESS_REQUIRED_NETWORK: "tron"
 
+      - name: Verify embedded macOS KDF library
+        if: ${{ matrix.platform == 'macos' }}
+        shell: bash
+        run: |
+          apps=(build/macos/Build/Products/Release/*.app)
+          test "${#apps[@]}" -eq 1
+          library="${apps[0]}/Contents/Frameworks/libkdflib.dylib"
+          xcrun lipo -archs "$library"
+          for arch in arm64 x86_64; do
+            exports="$(xcrun nm -arch "$arch" -gjU "$library")"
+            for symbol in mm2_main mm2_main_status mm2_stop; do
+              grep -Fx "_$symbol" <<< "$exports"
+            done
+          done
+
       - name: Verify Linux runtime dependencies
         if: ${{ matrix.platform == 'linux' }}
         shell: bash
