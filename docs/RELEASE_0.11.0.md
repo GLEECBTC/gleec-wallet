@@ -104,6 +104,7 @@ encrypted wallet files use stronger protection.
 
 - **Flutter 3.50 and Dart 3.14** ([@CharlVS], [#3615](https://github.com/GLEECBTC/gleec-wallet/pull/3615), [#3628](https://github.com/GLEECBTC/gleec-wallet/pull/3628)) — The app and its bundled SDK build with Flutter 3.50.0 and Dart 3.14.0. Android builds use AGP 9.3.1, Gradle 9.5.0, Kotlin 2.4.20 and JDK 21. Docker builds install the Flutter version pinned for the project.
 - **Linux builds need libfido2 headers** ([@CharlVS], [#3623](https://github.com/GLEECBTC/gleec-wallet/pull/3623)) — Install `libfido2-dev` before `flutter build linux`. The bundle loads libfido2 only when it's used and gains no new runtime dependency. The release check refuses a bundle built without the headers.
+- **Swift Package Manager for Apple builds** — iOS and macOS package the wallet engine using checksum-verified XCFrameworks. CocoaPods still handles plugins that require it. [@CharlVS] · [#3666](https://github.com/GLEECBTC/gleec-wallet/pull/3666) · [SDK#469](https://github.com/GLEECBTC/komodo-defi-sdk-flutter/pull/469)
 
 ## Compatibility and Known Limits
 

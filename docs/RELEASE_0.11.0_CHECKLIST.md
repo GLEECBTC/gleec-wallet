@@ -17,6 +17,9 @@ test waits for its own swap UUID to appear in History.
   and the [SDK 0.10.0 RC](https://github.com/GLEECBTC/komodo-defi-sdk-flutter/pull/464)
   containing the published Solana catalog. Refresh only the wallet lockfile's
   SDK path-package versions for this preview pin.
+- [ ] Verify the SwiftPM builds on the candidate. Check the iOS device exports
+  and the bundled KDF library on both macOS architectures.
+  [Wallet #3666](https://github.com/GLEECBTC/gleec-wallet/pull/3666) · [SDK #469](https://github.com/GLEECBTC/komodo-defi-sdk-flutter/pull/469)
 - [ ] Record current-head unit, code guideline, Chrome/Safari, mobile and
   desktop build checks and deployed preview identity on [wallet RC #3659](https://github.com/GLEECBTC/gleec-wallet/pull/3659).
 - [ ] Verify manual Devnet swaps and recovery, iOS/Android phone moves, and

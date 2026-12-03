@@ -243,8 +243,8 @@ runs:
         flutter pub get --enforce-lockfile
 
         # Native configure runs before Flutter asset transformers. On a clean
-        # runner, fetch and verify the selected pinned library first so CMake /
-        # CocoaPods can enforce their existing artifact guards.
+        # runner, verify the pinned library and prepare the Apple XCFramework
+        # before Flutter resolves Swift packages or CMake configures.
         native_kdf_target=""
         case "$BUILD_CMD" in
           "flutter build windows"*) native_kdf_target=windows ;;
