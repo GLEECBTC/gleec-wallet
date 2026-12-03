@@ -42,21 +42,9 @@ runs:
 
     # Device builds need the installed iPhoneOS SDK, not a simulator runtime.
     # Downloading a runtime can fail when the runner's CoreSimulator is unavailable.
-    - name: Install iOS dependencies
-      id: install_deps
+    - name: Verify iPhoneOS SDK
       shell: bash
-      run: |
-        xcodebuild -sdk iphoneos -version SDKVersion
-        flutter pub get --enforce-lockfile
-
-        export GITHUB_API_PUBLIC_READONLY_TOKEN="${{ github.token }}"
-        # The first bundle run may update transformer-managed inputs and exit
-        # non-zero. Re-running picks up those updates, matching CI asset builds.
-        flutter build bundle --release --no-pub >/dev/null 2>&1 || true
-        flutter build bundle --release --no-pub
-
-        cd ios
-        pod install
+      run: xcodebuild -sdk iphoneos -version SDKVersion
 
     - name: Import iOS certificates
       id: import_certs
