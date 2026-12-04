@@ -224,11 +224,10 @@ class _WindowCloseHandlerState extends State<WindowCloseHandler>
   @override
   void dispose() {
     // Clean up based on platform
-    if (_pluginClosesWindow) {
-      // Desktop platforms: Remove flutter_window_close handler
+    if (_usesWindowsExit || _pluginClosesWindow) {
       FlutterWindowClose.setWindowShouldCloseHandler(null);
-    } else if (!kIsWeb) {
-      // Mobile platforms: Remove lifecycle observer
+    }
+    if (!kIsWeb && !_pluginClosesWindow) {
       WidgetsBinding.instance.removeObserver(this);
     }
 

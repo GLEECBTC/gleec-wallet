@@ -72,7 +72,7 @@ void main() {
       expect(find.byType(AlertDialog), findsNothing);
     }, variant: windows);
 
-    testWidgets('forwards additional-window closes through Flutter exit', (
+    testWidgets('forwards additional-window closes only while mounted', (
       tester,
     ) async {
       final messenger = tester.binding.defaultBinaryMessenger;
@@ -88,17 +88,24 @@ void main() {
         },
       );
 
-      await messenger.handlePlatformMessage(
+      Future<void> notifyClose() => messenger.handlePlatformMessage(
         'flutter_window_close_notification',
         const StandardMethodCodec().encodeMethodCall(
           const MethodCall('onWindowClose'),
         ),
         (_) {},
       );
-      await tester.pump();
 
+      await notifyClose();
+      await tester.pump();
       expect(exitRequests, [AppExitType.cancelable]);
       expect(pluginCalls, isNot(contains('destroyWindow')));
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await notifyClose();
+      await tester.pump();
+      expect(exitRequests, [AppExitType.cancelable]);
+      expect(pluginCalls, contains('destroyWindow'));
     }, variant: windows);
   });
 }
