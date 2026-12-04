@@ -77,7 +77,9 @@ async function openImport(browser,page){
 }
 
 async function newDownload(browser,before,{suffix}){
-  for(let attempt=0;attempt<150;attempt++){
+  // Encryption and the browser download can take longer on hosted runners.
+  const deadline=performance.now()+60000;
+  while(performance.now()<deadline){
     // Chrome can write temporary files, including downloads.html, alongside
     // the requested download. Wait for the expected file type.
     const filename=fs.readdirSync(browser.downloads).find(name=>
