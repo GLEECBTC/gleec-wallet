@@ -541,12 +541,16 @@ class WalletAccessService {
       }
       rethrow;
     }
-    _ensureRevision(revision);
-    if (entryId(user) != id || !user.walletId.hasFullIdentity) {
-      throw const WalletAccessException(WalletAccessFailure.invalidResponse);
-    }
-    await _finishPasswordAuthentication(user, password, revision);
-    return user;
+    return _settleEngineSignIn(user, revision, () async {
+      if (entryId(user) != id ||
+          !user.walletId.hasFullIdentity ||
+          user.walletId.authOptions.derivationMethod !=
+              options.derivationMethod) {
+        throw const WalletAccessException(WalletAccessFailure.invalidResponse);
+      }
+      await _finishPasswordAuthentication(user, password, revision);
+      return true;
+    });
   });
 
   Future<bool> _clearProvisioning(String key, String id) async {

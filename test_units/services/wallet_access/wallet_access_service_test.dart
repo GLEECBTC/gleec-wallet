@@ -2378,6 +2378,8 @@ void main() {
         final entryId = await storage.read(pendingKey);
         expect(entryId, auth.registrations.single.id);
         expect(auth.users, hasLength(1));
+        expect(auth.active, isNull);
+        expect(auth.signOuts, 1);
         expect(await service.hasPendingSeedRestore(walletName), isTrue);
         expect(jsonEncode(storage.values), isNot(contains(seed)));
         expect(jsonEncode(storage.values), isNot(contains(_password)));
@@ -2402,6 +2404,38 @@ void main() {
         expect(await storage.read(pendingKey), isNull);
         expect(await restarted.hasPendingSeedRestore(walletName), isFalse);
         expect(validated, 1);
+      },
+    );
+
+    test(
+      'seed restore closes an engine session with the wrong derivation',
+      () async {
+        const walletName = 'Restored Wallet';
+        auth.engineOptions = const AuthOptions(
+          derivationMethod: DerivationMethod.iguana,
+        );
+
+        await expectLater(
+          service.restoreSeed(
+            walletName: walletName,
+            seed: 'synthetic-recovery-phrase',
+            password: _password,
+            options: _options,
+            initialMetadata: const {},
+            validateName: () async => null,
+          ),
+          throwsA(
+            isA<WalletAccessException>().having(
+              (error) => error.failure,
+              'failure',
+              WalletAccessFailure.invalidResponse,
+            ),
+          ),
+        );
+
+        expect(auth.active, isNull);
+        expect(auth.signOuts, 1);
+        expect(await service.hasPendingSeedRestore(walletName), isTrue);
       },
     );
 
