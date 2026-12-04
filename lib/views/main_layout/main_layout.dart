@@ -26,7 +26,7 @@ import 'package:web_dex/shared/utils/window/window.dart';
 import 'package:web_dex/views/common/main_menu/main_menu_bar_mobile.dart';
 import 'package:web_dex/model/main_menu_value.dart';
 import 'package:web_dex/shared/swap/swap_services.dart';
-import 'package:web_dex/shared/widgets/quick_login_switch.dart';
+import 'package:web_dex/shared/widgets/remember_wallet_service.dart';
 import 'package:web_dex/views/swap/notices/swap_notices.dart';
 import 'package:web_dex/views/common/wallet_access/wallet_entry_boundary.dart';
 
@@ -73,7 +73,7 @@ class _MainLayoutState extends State<MainLayout> {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (mounted) {
         try {
-          await QuickLoginSwitch.maybeShowRememberedWallet(context);
+          await RememberWalletService.maybeShowRememberedWallet(context);
         } catch (e) {
           // If showing the remembered wallet dialog fails, we continue normally
           // The error has already been logged by RememberWalletService
@@ -108,7 +108,7 @@ class _MainLayoutState extends State<MainLayout> {
       listener: (context, state) {
         // Route after login completes (works for both software and hardware wallets)
         if (state.mode == AuthorizeMode.logIn) {
-          QuickLoginSwitch.trackUserLoggedIn();
+          RememberWalletService.trackUserLoggedIn();
           unawaited(_requestStoragePersistence());
           if (context.read<SwapServices?>()?.signInFromSwap ?? false) return;
           routingState.selectedMenu = MainMenuValue.wallet;
@@ -117,9 +117,9 @@ class _MainLayoutState extends State<MainLayout> {
 
         // Route after logout completes
         if (state.mode == AuthorizeMode.noLogin &&
-            QuickLoginSwitch.hasBeenLoggedInThisSession) {
+            RememberWalletService.hasBeenLoggedInThisSession) {
           routingState.resetOnLogOut();
-          QuickLoginSwitch.resetOnLogout();
+          RememberWalletService.resetOnLogout();
           routingState.selectedMenu = MainMenuValue.wallet;
         }
       },

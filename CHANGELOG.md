@@ -78,6 +78,8 @@ encrypted wallet files use stronger protection.
 ## 🐛 Bug Fixes
 
 - **Typed recovery phrases keep their wallet type** ([@CharlVS], [#3645](https://github.com/GLEECBTC/gleec-wallet/pull/3645)) — In 0.10.0, typing a recovery phrase into Import could switch the wallet type to Legacy while the last word was still incomplete. It stayed there, which restored different addresses. The type now stays multi-address (HD) once the phrase is valid, unless you choose Legacy. Wallets that already open as Legacy keep doing so.
+  - When recovering a known wallet, the app preselects its wallet type. If a restore stops partway through, retry with the same wallet name, recovery phrase, password and type.
+  - After a recovery-phrase restore in a supported browser, you can set up passkey unlock or keep using your password.
 - **Swap quotes and Max** ([@CharlVS], [#3638](https://github.com/GLEECBTC/gleec-wallet/pull/3638), [#3652](https://github.com/GLEECBTC/gleec-wallet/pull/3652)) — Quotes, amounts and swap starts stay with the wallet that requested them. A pair or amount isn't carried over to another wallet. Estimates from each source appear as they arrive instead of waiting for the slowest.
   - Max no longer fails while it waits on an order book that doesn't answer. It uses the LI.FI amount instead, and a failed Max gives every source's reason.
   - Screen readers announce an applied Max once, not again on every price refresh.

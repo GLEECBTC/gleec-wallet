@@ -7,11 +7,12 @@ import 'package:web_dex/views/wallets_manager/widgets/wallet_simple_import.dart'
 
 class WalletImportWrapper extends StatefulWidget {
   const WalletImportWrapper({
-    Key? key,
+    super.key,
     required this.onImport,
     required this.onCancel,
     this.onImportTypeChanged,
-  }) : super(key: key);
+    this.initialWalletType = WalletType.hdwallet,
+  });
 
   final void Function({
     required String name,
@@ -20,6 +21,7 @@ class WalletImportWrapper extends StatefulWidget {
   })
   onImport;
   final void Function() onCancel;
+  final WalletType initialWalletType;
 
   /// Notifies the parent which import branch is on screen, so the onboarding
   /// funnel can distinguish a typed seed from an encrypted-file import.
@@ -47,6 +49,7 @@ class _WalletImportWrapperState extends State<WalletImportWrapper> {
     return WalletSimpleImport(
       onImport: widget.onImport,
       onUploadFiles: _onUploadFiles,
+      initialWalletType: widget.initialWalletType,
       onCancel: _onCancel,
       onMoveFromDevice: () => _show(WalletImportTypes.moveFromDevice),
       onRestoreFromPasskey: () => _show(WalletImportTypes.passkeyBackup),

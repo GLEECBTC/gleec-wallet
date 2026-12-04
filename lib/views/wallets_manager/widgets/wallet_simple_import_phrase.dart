@@ -8,7 +8,7 @@ mixin _RecoveryPhraseEntry on State<WalletSimpleImport> {
   bool _isSeedHidden = true;
   bool _allowCustomSeed = false;
   bool _legacyModeSelected = false;
-  bool get _isHdMode => !_legacyModeSelected && _isHdCompatibleWithCurrentSeed;
+  bool get _isHdMode => !_legacyModeSelected;
   List<String> _bip39Words = const [];
   List<String> _seedWordSuggestions = const [];
   int _activeWordStart = -1;
@@ -157,16 +157,19 @@ mixin _RecoveryPhraseEntry on State<WalletSimpleImport> {
     );
   }
 
+  String _normalizedPhrase(String seed) =>
+      seed.trim().replaceAll(RegExp(r'\s+'), ' ');
+
   String? _validateSeed(String? seed) {
-    if (_allowCustomSeed) {
-      return null;
-    }
+    final raw = seed ?? '';
+    if (raw.trim().isEmpty) return LocaleKeys.walletCreationEmptySeedError.tr();
+    if (_allowCustomSeed) return null;
 
     final maybeFailedReason = context
         .read<KomodoDefiSdk>()
         .mnemonicValidator
         .validateMnemonic(
-          seed ?? '',
+          _isHdMode ? _normalizedPhrase(raw) : raw,
           minWordCount: 12,
           maxWordCount: 24,
           isHd: _isHdMode,
@@ -208,7 +211,7 @@ mixin _RecoveryPhraseEntry on State<WalletSimpleImport> {
   }
 
   bool get _isHdCompatibleWithCurrentSeed {
-    final seed = _seedController.text.trim().toLowerCase();
+    final seed = _normalizedPhrase(_seedController.text);
     if (seed.isEmpty) return true;
 
     final words = seed.split(RegExp(r'\s+')).where((word) => word.isNotEmpty);

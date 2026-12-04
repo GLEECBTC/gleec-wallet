@@ -18,7 +18,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:web_dex/bloc/auth_bloc/auth_bloc.dart';
 import 'package:web_dex/model/wallet.dart';
 import 'package:web_dex/services/wallet_access/wallet_access_service.dart';
-import 'package:web_dex/shared/widgets/quick_login_switch.dart';
 import 'package:web_dex/views/common/wallet_access/wallet_access_feedback.dart';
 import 'package:web_dex/views/common/wallet_password_dialog/password_dialog_content.dart';
 import 'package:web_dex/views/settings/widgets/security_settings/private_key_settings/private_key_export_password_dialog.dart';
@@ -288,14 +287,14 @@ void main() {
       _Access? access, {
       VoidCallback? onSwitchWallet,
       VoidCallback? onCancel,
-      void Function(String, Wallet, bool)? onLogin,
+      void Function(String, Wallet)? onLogin,
       bool remembered = false,
     }) async {
       final harness = LegalFormHarness();
       final sheet = WalletLogIn(
         wallet: legalTestWallet(),
-        initialQuickLogin: remembered,
-        onLogin: onLogin ?? (_, _, _) {},
+        tryManagedUnlockOnOpen: remembered,
+        onLogin: onLogin ?? (_, _) {},
         onCancel: onCancel ?? () {},
         onSwitchWallet: onSwitchWallet,
         onRecover: () {},
@@ -386,17 +385,16 @@ void main() {
       );
     });
 
-    testWidgets('has no Quick Login switch and hands the flag back unchanged', (
+    testWidgets('submits the password once from a remembered wallet', (
       tester,
     ) async {
-      final remembered = <bool>[];
+      final submitted = <String>[];
       await pumpSheet(
         tester,
         null,
         remembered: true,
-        onLogin: (_, _, flag) => remembered.add(flag),
+        onLogin: (password, _) => submitted.add(password),
       );
-      expect(find.byType(QuickLoginSwitch), findsNothing);
       expect(find.byType(Switch), findsNothing);
       await tester.enterText(
         find.byKey(const Key('create-password-field')),
@@ -405,7 +403,7 @@ void main() {
       await tester.tap(find.byKey(const Key('wallet-password-unlock')));
       await tester.pumpAndSettle();
       await tester.pump();
-      expect(remembered, [true]);
+      expect(submitted, [legalTestPassword]);
     });
 
     testWidgets('explains a missing saved unlock and leads with recovery', (

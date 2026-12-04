@@ -17,6 +17,7 @@ import 'package:web_dex/blocs/wallets_repository.dart';
 import 'package:web_dex/generated/codegen_loader.g.dart';
 import 'package:web_dex/model/wallet.dart';
 import 'package:web_dex/services/file_loader/file_loader.dart';
+import 'package:web_dex/services/wallet_access/wallet_access_service.dart';
 import 'package:web_dex/shared/utils/utils.dart';
 import 'package:web_dex/shared/widgets/disclaimer/terms_consent_text.dart';
 import 'package:web_dex/shared/widgets/password_visibility_control.dart';
@@ -35,6 +36,7 @@ class WalletSimpleImport extends StatefulWidget {
     required this.onUploadFiles,
     required this.onCancel,
     this.fileLoader,
+    this.initialWalletType = WalletType.hdwallet,
     this.onMoveFromDevice,
     this.onRestoreFromPasskey,
     super.key,
@@ -54,6 +56,7 @@ class WalletSimpleImport extends StatefulWidget {
 
   /// Picks the encrypted wallet file. Defaults to the platform's picker.
   final FileLoader? fileLoader;
+  final WalletType initialWalletType;
 
   /// The no-typing ways in; each row shows only where it can work.
   final VoidCallback? onMoveFromDevice;
@@ -179,7 +182,7 @@ class _WalletImportWrapperState extends State<WalletSimpleImport>
                     ],
                     const SizedBox(height: 20),
                     UiUnderlineTextButton(
-                      onPressed: _onCancel,
+                      onPressed: _inProgress ? null : _onCancel,
                       text: isFirstStep
                           ? LocaleKeys.cancel.tr()
                           : LocaleKeys.back.tr(),
@@ -200,7 +203,7 @@ class _WalletImportWrapperState extends State<WalletSimpleImport>
       if (nameTaken) {
         _showNameTaken();
       } else {
-        _importError = 'authImportFailed'.tr();
+        _importError = LocaleKeys.authSeedRestoreFailed.tr();
       }
     });
   }
@@ -217,6 +220,7 @@ class _WalletImportWrapperState extends State<WalletSimpleImport>
   @override
   void initState() {
     super.initState();
+    _legacyModeSelected = widget.initialWalletType == WalletType.iguana;
     WidgetsBinding.instance.addObserver(this);
     _nameController.addListener(_onNameChanged);
     _seedController.addListener(_onSeedChanged);
@@ -391,21 +395,29 @@ class _WalletImportWrapperState extends State<WalletSimpleImport>
     if (!(_formKey.currentState?.validate() ?? false) || !_isStepValid) {
       return;
     }
-    final repo = context.read<WalletsRepository>();
-
     if (_step == WalletSimpleImportSteps.nameAndSeed) {
       // Checked here, while the name field is still on screen to correct.
       final name = _nameController.text;
+      final repo = context.read<WalletsRepository>();
+      final access = context.read<WalletAccessService?>();
       _checkingName = true;
       final bool taken;
       try {
-        taken = await repo.validateWalletNameUniqueness(name) != null;
+        final resuming = await access?.hasPendingSeedRestore(name) ?? false;
+        taken =
+            !resuming && await repo.validateWalletNameUniqueness(name) != null;
+      } catch (_) {
+        if (mounted && name == _nameController.text) {
+          setState(() => _importError = 'authImportFailed'.tr());
+        }
+        return;
       } finally {
         _checkingName = false;
       }
       if (!mounted ||
           name != _nameController.text ||
-          _step != WalletSimpleImportSteps.nameAndSeed) {
+          _step != WalletSimpleImportSteps.nameAndSeed ||
+          !_isStepValid) {
         return;
       }
       setState(() {
@@ -436,7 +448,9 @@ class _WalletImportWrapperState extends State<WalletSimpleImport>
       // phrase than the confirmation quiz asks for. File import is the case
       // that must not claim this - see `wallet_import_by_file.dart`.
       hasBackup: true,
-      seedPhrase: _seedController.text,
+      seedPhrase: _isHdMode
+          ? _normalizedPhrase(_seedController.text)
+          : _seedController.text,
     );
 
     setState(() {
@@ -444,32 +458,13 @@ class _WalletImportWrapperState extends State<WalletSimpleImport>
       _importError = null;
     });
 
-    // The name may have been taken since the first step (another tab).
-    final taken =
-        await repo.validateWalletNameUniqueness(_nameController.text) != null;
-    if (taken) {
-      if (mounted) {
-        setState(() {
-          _inProgress = false;
-          _showNameTaken();
-        });
-      }
-      return;
-    }
-
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !context.read<LegalAgreementBloc>().canComplete) return;
-      context.read<LegalAgreementBloc>().add(
-        LegalAgreementSubmitted(
-          'wallet-import-seed',
-          snapshot: consentSnapshot,
-        ),
-      );
-      widget.onImport(
-        name: _nameController.text.trim(),
-        password: _passwordController.text,
-        walletConfig: config,
-      );
-    });
+    context.read<LegalAgreementBloc>().add(
+      LegalAgreementSubmitted('wallet-import-seed', snapshot: consentSnapshot),
+    );
+    widget.onImport(
+      name: _nameController.text.trim(),
+      password: _passwordController.text,
+      walletConfig: config,
+    );
   }
 }

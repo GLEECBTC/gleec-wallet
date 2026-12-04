@@ -32,6 +32,10 @@ final class WalletProtectionState extends Equatable {
   final WalletProtectionAction? completed;
   final WalletProtectionAction? activeAction;
 
+  bool get canUpgradePassword =>
+      status?.protection == CredentialProtection.password &&
+      (canCreatePasskey || canEnableDevice);
+
   bool get canCreatePasskey =>
       capabilities?.available == true &&
       capabilities?.passkeyCandidate == true &&
