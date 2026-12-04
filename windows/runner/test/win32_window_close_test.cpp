@@ -3,6 +3,7 @@
 #include <flutter_windows.h>
 
 #include <cstdio>
+#include <optional>
 
 // DPI is the only Flutter API used by Win32Window. The test drives real Win32
 // windows and messages with a fixed DPI and does not start a Flutter engine.
@@ -38,10 +39,17 @@ class TestWindow : public Win32Window {
   }
 };
 
-bool TakeQuitMessage() {
+std::optional<WPARAM> TakeQuitMessage() {
   MSG message{};
-  return PeekMessage(&message, nullptr, WM_QUIT, WM_QUIT, PM_REMOVE) &&
-         message.message == WM_QUIT && message.wParam == 0;
+  // PostQuitMessage produces WM_QUIT after pending window messages are read.
+  while (PeekMessage(&message, nullptr, 0, 0, PM_REMOVE)) {
+    if (message.message == WM_QUIT) {
+      return message.wParam;
+    }
+    TranslateMessage(&message);
+    DispatchMessage(&message);
+  }
+  return std::nullopt;
 }
 
 bool CloseLeavesWindowsAliveUntilRunnerTeardown() {
@@ -50,7 +58,7 @@ bool CloseLeavesWindowsAliveUntilRunnerTeardown() {
   window.SetQuitOnClose(true);
 
   SendMessage(window.parent, WM_CLOSE, 0, 0);
-  if (!TakeQuitMessage() || window.destroy_calls != 0 ||
+  if (TakeQuitMessage() != WPARAM{0} || window.destroy_calls != 0 ||
       !IsWindow(window.parent) || !IsWindow(window.child)) {
     return false;
   }
@@ -67,7 +75,9 @@ bool ExternalDestroyTearsDownOnce() {
   if (!window.Create(L"Runner destroy test", {0, 0}, {100, 100})) return false;
   window.SetQuitOnClose(true);
 
-  if (!DestroyWindow(window.parent) || !TakeQuitMessage()) return false;
+  if (!DestroyWindow(window.parent) || TakeQuitMessage() != WPARAM{0}) {
+    return false;
+  }
   window.Destroy();
   return window.destroy_calls == 1 && window.windows_alive_at_teardown &&
          !IsWindow(window.parent) && !IsWindow(window.child);
