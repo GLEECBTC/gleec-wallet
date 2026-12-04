@@ -52,20 +52,6 @@ runs:
         sudo xcode-select --switch /Applications/Xcode.app/Contents/Developer
         sudo xcodebuild -license accept
 
-    - name: Install macOS build dependencies
-      id: install_deps
-      shell: bash
-      run: |
-        flutter pub get --enforce-lockfile
-
-        export GITHUB_API_PUBLIC_READONLY_TOKEN="${{ github.token }}"
-        # CocoaPods needs the verified native library, not a bundle warm-up.
-        # The shared build action handles transformer-driven coin updates.
-        dart run tool/prefetch_native_kdf.dart macos
-
-        cd macos
-        pod install
-
     - name: Import macOS certificates
       id: import_certs
       if: inputs.p12-file-base64 != '' && github.event_name != 'pull_request'

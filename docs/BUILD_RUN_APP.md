@@ -29,7 +29,9 @@ As an example, for the mobile platforms:
 flutter build apk
 # Android app bundle:
 flutter build appbundle
-# iOS IPA:
+# iOS device build:
+flutter pub get
+dart run tool/prefetch_native_kdf.dart ios
 flutter build ios
 ```
 
@@ -197,15 +199,17 @@ In order to build for macOS, you need to use a macOS host.
 
 Prerequisites (macOS): Ensure Ruby 3.0+ and CocoaPods 1.15+ are installed. See [Ruby setup](#ruby-setup) and [CocoaPods installation](#cocoapods-installation).
 
-Before you begin:
-
- 1. Open `macos/Runner.xcworkspace` in XCode
- 2. Set Product -> Destination -> Destination Architectures to 'Show Both'
+Prepare the pinned KDF Swift package before the first build and after updating
+its pin. CocoaPods handles plugins that still require it.
 
 ```bash
 flutter clean
 flutter pub get
+dart run tool/prefetch_native_kdf.dart macos
 ```
+
+In Xcode, open `macos/Runner.xcworkspace` and set Product > Destination >
+Destination Architectures to Show Both for a universal build.
 
 Debug mode
 
@@ -417,17 +421,24 @@ Physical iPhone or iPad required, simulators are not yet supported.
 
 Prerequisites (macOS): Ensure Ruby 3.0+ and CocoaPods 1.15+ are installed. See [Ruby setup](#ruby-setup) and [CocoaPods installation](#cocoapods-installation).
 
-1. `flutter clean`
-2. `flutter pub get`
-3. Connect your device to your Mac with a USB cable
-4. Ensure Flutter is aware of your device by running `flutter devices`
-5. Copy your device ID
-6. Run in debug mode with `flutter run -d <device-id>`
-7. Follow the instructions in the error message (if any)
+Prepare the pinned KDF Swift package before the first build and after updating
+its pin. CocoaPods handles plugins that still require it.
+
+```bash
+flutter clean
+flutter pub get
+dart run tool/prefetch_native_kdf.dart ios
+```
+
+1. Connect your device to your Mac with a USB cable
+2. Ensure Flutter is aware of your device by running `flutter devices`
+3. Copy your device ID
+4. Run in debug mode with `flutter run -d <device-id>`
+5. Follow the instructions in the error message (if any)
    In many cases it's worth trying to run the app from XCode first, then run `flutter run -d <device-id>` again
     - Open `ios/Runner.xcworkspace` in XCode
     - Product -> Run
-8. Follow the instructions on your device to trust the developer
+6. Follow the instructions on your device to trust the developer
 
 Run in release mode:
 
