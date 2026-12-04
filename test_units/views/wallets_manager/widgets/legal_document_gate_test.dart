@@ -59,7 +59,7 @@ Widget _form(String form, VoidCallback submitted, {String? fileContent}) =>
       ),
       'login' => WalletLogIn(
         wallet: legalTestWallet(),
-        onLogin: (_, _, _) => submitted(),
+        onLogin: (_, _) => submitted(),
         onCancel: () {},
       ),
       _ => HwDialogWalletSelect(onSelect: (_) => submitted()),
@@ -284,7 +284,7 @@ void main() {
           tester,
           WalletLogIn(
             wallet: legalTestWallet(),
-            onLogin: (_, _, _) => loggedIn++,
+            onLogin: (_, _) => loggedIn++,
             onCancel: () {},
           ),
         );

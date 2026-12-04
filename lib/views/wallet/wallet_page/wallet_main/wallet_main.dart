@@ -723,7 +723,9 @@ class _WalletSetupReminder extends StatelessWidget {
           };
           return WalletSetupCard(
             hasRecoveryPhrase: wallet.config.hasRecoveryPhrase,
-            hasDeviceProtection: state.status?.requiresAuthentication ?? false,
+            hasDeviceProtection:
+                state.status?.requiresAuthentication == true &&
+                !state.canUpgradePassword,
             // Straight to the phrase, not to the list it is offered in.
             onBackup: () => openSecuritySettings(
               entry: SecuritySettingsEntry.recoveryPhrase,

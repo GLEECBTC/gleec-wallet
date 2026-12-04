@@ -81,7 +81,7 @@ void main() {
                 value: access,
                 child: WalletLogIn(
                   wallet: legalTestWallet(),
-                  onLogin: (_, _, _) {},
+                  onLogin: (_, _) {},
                   onCancel: () {},
                   onSwitchWallet: () {},
                   onRecover: () {},
@@ -265,7 +265,7 @@ void main() {
             value: access,
             child: WalletLogIn(
               wallet: legalTestWallet(),
-              onLogin: (_, _, _) {},
+              onLogin: (_, _) {},
               onCancel: () {},
             ),
           ),

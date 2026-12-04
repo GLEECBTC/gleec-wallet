@@ -751,6 +751,48 @@ void main() {
         },
       );
 
+      test('retries a saved passkey after app metadata fails without registering again', () async {
+        final user = _user();
+        auth.users.add(user);
+        auth.activate(user);
+        await service.didAuthenticate(user, password: _password);
+        final key = WalletAccessRecord.credentialKeyFor(_entry);
+        storage.failOneWrite = (key, value) =>
+            key == _recordsKey && (value as Map)[_entry]['managed'] == true;
+
+        Future<void> enroll() =>
+            service.enrollPasskey(walletId: user.walletId, password: _password);
+
+        final storageFailed = throwsA(
+          isA<WalletAccessException>().having(
+            (error) => error.failure,
+            'failure',
+            WalletAccessFailure.storageFailed,
+          ),
+        );
+        await expectLater(enroll(), storageFailed);
+        expect((await storage.read(_recordsKey))[_entry]['managed'], isFalse);
+        expect(backend.infos[key]?.protection, CredentialProtection.passkey);
+        expect(backend.passkeyEnrollments, 1);
+        expect(
+          (await service.status()).protection,
+          CredentialProtection.password,
+        );
+
+        backend.values[key] = 'different-wallet-password';
+        await expectLater(enroll(), storageFailed);
+        expect(backend.passkeyEnrollments, 1);
+        expect((await service.status()).hasManagedCredential, isFalse);
+
+        backend.values[key] = _password;
+        await enroll();
+        expect(backend.passkeyEnrollments, 1);
+        expect(
+          (await service.status()).protection,
+          CredentialProtection.passkey,
+        );
+      });
+
       test('a late enrollment cannot unlock after manual lock', () async {
         final user = await install();
         final reached = Completer<void>();
@@ -2301,6 +2343,154 @@ void main() {
       expect(auth.registrations.map((e) => e.password).toSet(), hasLength(1));
       expect(backend.writes, 1);
     });
+    test(
+      'seed restore resumes the same entry after last-wallet write fails',
+      () async {
+        const walletName = 'Restored Wallet';
+        const seed = 'synthetic-recovery-phrase';
+        const pendingKey = 'wallet_access_seed_restore_v1:$walletName';
+        var validated = 0;
+
+        Future<KdfUser> restore(WalletAccessService current) =>
+            current.restoreSeed(
+              walletName: walletName,
+              seed: seed,
+              password: _password,
+              options: _options,
+              initialMetadata: const {'recovery_evidence': 'phraseSupplied'},
+              validateName: () async {
+                validated++;
+                return null;
+              },
+            );
+
+        storage.failWrite = 'wallet_access_last_v1';
+        await expectLater(
+          restore(service),
+          throwsA(
+            isA<WalletAccessException>().having(
+              (error) => error.failure,
+              'failure',
+              WalletAccessFailure.storageFailed,
+            ),
+          ),
+        );
+        final entryId = await storage.read(pendingKey);
+        expect(entryId, auth.registrations.single.id);
+        expect(auth.users, hasLength(1));
+        expect(auth.active, isNull);
+        expect(auth.signOuts, 1);
+        expect(await service.hasPendingSeedRestore(walletName), isTrue);
+        expect(jsonEncode(storage.values), isNot(contains(seed)));
+        expect(jsonEncode(storage.values), isNot(contains(_password)));
+
+        storage.failWrite = null;
+        final restarted = WalletAccessService(
+          sdk: sdk,
+          storage: storage,
+          backend: backend,
+          unlockCoordinator: WalletUnlockCoordinator(
+            operationGate: WalletOperationGate(),
+          ),
+        );
+        addTearDown(restarted.dispose);
+        final user = await restore(restarted);
+        expect(WalletAccessService.entryId(user), entryId);
+        expect(auth.registrations.map((attempt) => attempt.id), [
+          entryId,
+          entryId,
+        ]);
+        expect(auth.users, hasLength(1));
+        expect(await storage.read(pendingKey), isNull);
+        expect(await restarted.hasPendingSeedRestore(walletName), isFalse);
+        expect(validated, 1);
+      },
+    );
+
+    test(
+      'seed restore closes an engine session with the wrong derivation',
+      () async {
+        const walletName = 'Restored Wallet';
+        auth.engineOptions = const AuthOptions(
+          derivationMethod: DerivationMethod.iguana,
+        );
+
+        await expectLater(
+          service.restoreSeed(
+            walletName: walletName,
+            seed: 'synthetic-recovery-phrase',
+            password: _password,
+            options: _options,
+            initialMetadata: const {},
+            validateName: () async => null,
+          ),
+          throwsA(
+            isA<WalletAccessException>().having(
+              (error) => error.failure,
+              'failure',
+              WalletAccessFailure.invalidResponse,
+            ),
+          ),
+        );
+
+        expect(auth.active, isNull);
+        expect(auth.signOuts, 1);
+        expect(await service.hasPendingSeedRestore(walletName), isTrue);
+      },
+    );
+
+    test('sign-in retires only the matching seed restore journal', () async {
+      final user = _user();
+      auth.users.add(user);
+      auth.activate(user);
+      final key = 'wallet_access_seed_restore_v1:${user.walletId.name}';
+
+      await storage.write(key, 'another-entry');
+      await service.didAuthenticate(user, password: _password);
+      expect(await storage.read(key), 'another-entry');
+
+      await storage.write(key, WalletAccessService.entryId(user));
+      await service.didAuthenticate(user, password: _password);
+      expect(await service.hasPendingSeedRestore(user.walletId.name), isFalse);
+    });
+
+    test(
+      'seed restore waits for name validation and leaves collisions retryable',
+      () async {
+        final validation = Completer<String?>();
+        final reached = Completer<void>();
+        final result = service.restoreSeed(
+          walletName: 'Existing Wallet',
+          seed: 'synthetic-recovery-phrase',
+          password: _password,
+          options: _options,
+          initialMetadata: const {},
+          validateName: () {
+            reached.complete();
+            return validation.future;
+          },
+        );
+        await reached.future;
+        expect(auth.registrations, isEmpty);
+        validation.complete('Wallet name exists');
+        await expectLater(
+          result,
+          throwsA(
+            isA<AuthException>().having(
+              (error) => error.type,
+              'type',
+              AuthExceptionType.walletAlreadyExists,
+            ),
+          ),
+        );
+        expect(
+          await storage.read('wallet_access_seed_restore_v1:Existing Wallet'),
+          isNull,
+        );
+        expect(auth.registrations, isEmpty);
+      },
+    );
+
     for (final key in [
       'wallet_access_last_v1',
       'wallet_access_signed_out_v1',

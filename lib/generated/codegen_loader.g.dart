@@ -206,9 +206,6 @@ abstract class LocaleKeys {
   static const renameWalletDescription = 'renameWalletDescription';
   static const renameWalletConfirm = 'renameWalletConfirm';
   static const incorrectPassword = 'incorrectPassword';
-  static const oneClickLogin = 'oneClickLogin';
-  static const quickLoginTooltip = 'quickLoginTooltip';
-  static const quickLoginSubtitle = 'quickLoginSubtitle';
   static const importSeedEnterSeedPhraseHint = 'importSeedEnterSeedPhraseHint';
   static const passphraseCheckingTitle = 'passphraseCheckingTitle';
   static const passphraseCheckingDescription = 'passphraseCheckingDescription';
@@ -2134,6 +2131,14 @@ abstract class LocaleKeys {
   static const authCredentialCleanupFailed = 'authCredentialCleanupFailed';
   static const authCredentialCleanupInProgress =
       'authCredentialCleanupInProgress';
+  static const authSeedRestoreFailed = 'authSeedRestoreFailed';
+  static const authSeedRestoreComplete = 'authSeedRestoreComplete';
+  static const authSeedRestorePasskeyDescription =
+      'authSeedRestorePasskeyDescription';
+  static const authSeedRestorePasskeyFailed = 'authSeedRestorePasskeyFailed';
+  static const authSeedRestorePasskeyCanceled =
+      'authSeedRestorePasskeyCanceled';
+  static const authSeedRestoreSkipPasskey = 'authSeedRestoreSkipPasskey';
   static const authImportFailed = 'authImportFailed';
   static const authImportFileNotOpened = 'authImportFileNotOpened';
   static const authImportFileOpening = 'authImportFileOpening';

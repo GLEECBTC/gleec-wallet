@@ -185,7 +185,7 @@ void main() {
           tester,
           WalletLogIn(
             wallet: legalTestWallet(),
-            onLogin: (_, _, _) => loggedIn++,
+            onLogin: (_, _) => loggedIn++,
             onCancel: () {},
           ),
         );

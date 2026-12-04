@@ -16,6 +16,7 @@ class WalletsManager extends StatelessWidget {
     this.onSwitchWallet,
     this.onRecover,
     this.rememberMe = false,
+    this.recoveryWalletType,
     this.initialAction = WalletsManagerAction.none,
     this.initialWalletAction = WalletsManagerExistWalletAction.logIn,
     this.confirmCreation = false,
@@ -28,6 +29,7 @@ class WalletsManager extends StatelessWidget {
   final VoidCallback? onSwitchWallet;
   final VoidCallback? onRecover;
   final bool rememberMe;
+  final WalletType? recoveryWalletType;
 
   /// Which form the iguana branch should open on. Defaults to none so existing
   /// callers - and `wallets_manager_test` - compile unchanged.
@@ -50,6 +52,7 @@ class WalletsManager extends StatelessWidget {
           onRecover: onRecover,
           initialWallet: selectedWallet,
           rememberMe: rememberMe,
+          recoveryWalletType: recoveryWalletType,
           initialAction: initialAction,
           initialWalletAction: initialWalletAction,
           confirmCreation: confirmCreation,
