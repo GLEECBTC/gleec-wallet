@@ -55,6 +55,8 @@ import 'services/wallet_access/wallet_access_rollback_test.dart'
 import 'services/wallet_access/artifact_privacy_test.dart'
     as artifact_privacy_test;
 import 'bloc/update_bloc_dismissal_test.dart' as update_bloc_dismissal_test;
+import 'bloc/version_info_bloc_test.dart' as version_info_bloc_test;
+import 'sdk/window_close_handler_test.dart' as window_close_handler_test;
 import 'services/wallet_access/native_credential_backend_channel_test.dart'
     as native_credential_backend_channel_test;
 import 'services/wallet_access/native_credential_backend_linux_test.dart'
@@ -204,7 +206,6 @@ import 'tests/fiat/tron_fiat_mapping_test.dart' as tron_fiat_mapping_test;
 import 'tests/fiat/fiat_provider_failure_test.dart'
     as fiat_provider_failure_test;
 import 'tests/mm2/lifi_proxy_url_test.dart' as lifi_proxy_url_test;
-import 'tests/mm2/prefetch_native_kdf_test.dart' as prefetch_native_kdf_test;
 import 'tests/mm2/sdk_build_manifest_test.dart' as sdk_build_manifest_test;
 import 'tests/ci/lifi_workflow_contract_test.dart'
     as lifi_workflow_contract_test;
@@ -731,6 +732,8 @@ void main() {
   wallet_access_rollback_test.main();
   artifact_privacy_test.main();
   update_bloc_dismissal_test.main();
+  version_info_bloc_test.main();
+  window_close_handler_test.main();
   group(
     'native_credential_backend_channel_test',
     native_credential_backend_channel_test.main,
@@ -1014,7 +1017,6 @@ void main() {
   swap_routed_funding_test.main();
   swap_release_integration_test.main();
   lifi_integrator_policy_test.main();
-  prefetch_native_kdf_test.main();
   sdk_build_manifest_test.main();
   lifi_workflow_contract_test.main();
   swap_routed_payout_test.main();

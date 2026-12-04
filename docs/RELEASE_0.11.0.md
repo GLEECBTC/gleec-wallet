@@ -29,7 +29,7 @@ encrypted wallet files use stronger protection.
   - A send is checked again just before you confirm. If anything changed, you review the new details first.
   - If the app can't tell whether a send reached the network, it keeps the send pending and shows its signature with an explorer link. It never resends on its own.
   - In a multi-address (HD) wallet, the Solana address matches the first account Phantom shows for the same recovery phrase. Private-key export includes it.
-  - To try manual order-book swaps with eligible Solana Devnet assets, turn on **Show test coins** in Settings. Mainnet SOL and USDC-SOL remain wallet-only.
+  - With **Enable Test Coins** on in Settings, as it is by default, you can try manual order-book swaps with eligible Solana Devnet assets. Mainnet SOL and USDC-SOL remain wallet-only.
 - **Bitcoin and TRON routes in Swap** ([@CharlVS], [#3654](https://github.com/GLEECBTC/gleec-wallet/pull/3654)) — LI.FI routes now include BTC, BTC SegWit, TRX and TRC-20 tokens, as pay or receive assets. The engine sets which pairs qualify, the Max amount and the funding needed. Review names the Bitcoin and TRON steps of a route.
   - Paying with Bitcoin or TRON needs a wallet that signs on this device. Review explains this to hardware-wallet users and suggests another pay asset.
   - A TRON transfer that fails on-chain shows as reverted. A Bitcoin payment that hasn't confirmed yet shows as "may still confirm", and asks you to wait.

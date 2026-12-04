@@ -3,6 +3,8 @@
 #include <dwmapi.h>
 #include <flutter_windows.h>
 
+#include <utility>
+
 #include "resource.h"
 
 namespace {
@@ -141,12 +143,17 @@ bool Win32Window::Create(const std::wstring& title,
       nullptr, nullptr, GetModuleHandle(nullptr), this);
 
   if (!window) {
+    window_handle_ = nullptr;
     return false;
   }
 
   UpdateTheme(window);
 
-  return OnCreate();
+  if (!OnCreate()) {
+    Destroy();
+    return false;
+  }
+  return true;
 }
 
 bool Win32Window::Show() {
@@ -166,6 +173,8 @@ LRESULT CALLBACK Win32Window::WndProc(HWND const window,
     auto that = static_cast<Win32Window*>(window_struct->lpCreateParams);
     EnableFullDpiSupportIfAvailable(window);
     that->window_handle_ = window;
+  } else if (message == WM_NCDESTROY) {
+    SetWindowLongPtr(window, GWLP_USERDATA, 0);
   } else if (Win32Window* that = GetThisFromHandle(window)) {
     return that->MessageHandler(window, message, wparam, lparam);
   }
@@ -179,11 +188,25 @@ Win32Window::MessageHandler(HWND hwnd,
                             WPARAM const wparam,
                             LPARAM const lparam) noexcept {
   switch (message) {
-    case WM_DESTROY:
-      window_handle_ = nullptr;
-      Destroy();
+    case WM_CLOSE:
       if (quit_on_close_) {
+        // The runner owns Flutter teardown. Leave the parent and child alive
+        // until the message loop unwinds and destroys the controller.
         PostQuitMessage(0);
+        return 0;
+      }
+      break;
+
+    case WM_DESTROY:
+      // An external DestroyWindow can still destroy the native window first.
+      // Destroy() clears this handle before destroying the window itself.
+      if (window_handle_ == hwnd) {
+        window_handle_ = nullptr;
+        child_content_ = nullptr;
+        OnDestroy();
+        if (quit_on_close_) {
+          PostQuitMessage(0);
+        }
       }
       return 0;
 
@@ -218,15 +241,14 @@ Win32Window::MessageHandler(HWND hwnd,
       return 0;
   }
 
-  return DefWindowProc(window_handle_, message, wparam, lparam);
+  return DefWindowProc(hwnd, message, wparam, lparam);
 }
 
 void Win32Window::Destroy() {
-  OnDestroy();
-
-  if (window_handle_) {
-    DestroyWindow(window_handle_);
-    window_handle_ = nullptr;
+  if (HWND window = std::exchange(window_handle_, nullptr)) {
+    child_content_ = nullptr;
+    OnDestroy();
+    DestroyWindow(window);
   }
   if (g_active_window_count == 0) {
     WindowClassRegistrar::GetInstance()->UnregisterWindowClass();
@@ -250,7 +272,7 @@ void Win32Window::SetChildContent(HWND content) {
 }
 
 RECT Win32Window::GetClientArea() {
-  RECT frame;
+  RECT frame{};
   GetClientRect(window_handle_, &frame);
   return frame;
 }

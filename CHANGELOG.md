@@ -29,7 +29,7 @@ encrypted wallet files use stronger protection.
   - A send is checked again just before you confirm. If anything changed, you review the new details first.
   - If the app can't tell whether a send reached the network, it keeps the send pending and shows its signature with an explorer link. It never resends on its own.
   - In a multi-address (HD) wallet, the Solana address matches the first account Phantom shows for the same recovery phrase. Private-key export includes it.
-  - To try manual order-book swaps with eligible Solana Devnet assets, turn on **Show test coins** in Settings. Mainnet SOL and USDC-SOL remain wallet-only.
+  - With **Enable Test Coins** on in Settings, as it is by default, you can try manual order-book swaps with eligible Solana Devnet assets. Mainnet SOL and USDC-SOL remain wallet-only.
 - **Bitcoin and TRON routes in Swap** ([@CharlVS], [#3654](https://github.com/GLEECBTC/gleec-wallet/pull/3654)) — LI.FI routes now include BTC, BTC SegWit, TRX and TRC-20 tokens, as pay or receive assets. The engine sets which pairs qualify, the Max amount and the funding needed. Review names the Bitcoin and TRON steps of a route.
   - Paying with Bitcoin or TRON needs a wallet that signs on this device. Review explains this to hardware-wallet users and suggests another pay asset.
   - A TRON transfer that fails on-chain shows as reverted. A Bitcoin payment that hasn't confirmed yet shows as "may still confirm", and asks you to wait.
@@ -106,6 +106,7 @@ encrypted wallet files use stronger protection.
 
 - **Flutter 3.50 and Dart 3.14** ([@CharlVS], [#3615](https://github.com/GLEECBTC/gleec-wallet/pull/3615), [#3628](https://github.com/GLEECBTC/gleec-wallet/pull/3628)) — The app and its bundled SDK build with Flutter 3.50.0 and Dart 3.14.0. Android builds use AGP 9.3.1, Gradle 9.5.0, Kotlin 2.4.20 and JDK 21. Docker builds install the Flutter version pinned for the project.
 - **Linux builds need libfido2 headers** ([@CharlVS], [#3623](https://github.com/GLEECBTC/gleec-wallet/pull/3623)) — Install `libfido2-dev` before `flutter build linux`. The bundle loads libfido2 only when it's used and gains no new runtime dependency. The release check refuses a bundle built without the headers.
+- **Swift Package Manager for Apple builds** — iOS and macOS package the wallet engine using checksum-verified XCFrameworks. CocoaPods still handles plugins that require it. [@CharlVS] · [#3666](https://github.com/GLEECBTC/gleec-wallet/pull/3666) · [SDK#469](https://github.com/GLEECBTC/komodo-defi-sdk-flutter/pull/469)
 
 ## Compatibility and Known Limits
 

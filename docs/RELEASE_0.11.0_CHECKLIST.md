@@ -17,11 +17,15 @@ test waits for its own swap UUID to appear in History.
   and the [SDK 0.10.0 RC](https://github.com/GLEECBTC/komodo-defi-sdk-flutter/pull/464)
   containing the published Solana catalog. Refresh only the wallet lockfile's
   SDK path-package versions for this preview pin.
-- [ ] Verify the SwiftPM builds on the candidate. Check the iOS device exports
-  and the bundled KDF library on both macOS architectures.
-  [Wallet #3666](https://github.com/GLEECBTC/gleec-wallet/pull/3666) · [SDK #469](https://github.com/GLEECBTC/komodo-defi-sdk-flutter/pull/469)
-- [ ] Record current-head unit, code guideline, Chrome/Safari, mobile and
-  desktop build checks and deployed preview identity on [wallet RC #3659](https://github.com/GLEECBTC/gleec-wallet/pull/3659).
+- [x] Verify SwiftPM packaging on preview head `6f8d0efd`. The iOS device
+  binary exported the KDF entry points. The macOS library matched CI byte
+  for byte and passed 8/8 lifecycle checks on arm64 and 8/8 on x86_64.
+  [SwiftPM carry](https://github.com/GLEECBTC/gleec-wallet/pull/3668) · [RC evidence](https://github.com/GLEECBTC/gleec-wallet/pull/3659#issuecomment-7405086672)
+- [x] Record exact-head CI and preview identity for `6f8d0efd`. Unit,
+  guideline, browser, mobile, desktop and both replay checks passed. The
+  recorded browser preview ran six acceptance suites and matched the app,
+  SDK and KDF configuration in the build provenance.
+  [RC checks](https://github.com/GLEECBTC/gleec-wallet/pull/3659/checks) · [RC evidence](https://github.com/GLEECBTC/gleec-wallet/pull/3659#issuecomment-7405086672)
 - [ ] Verify manual Devnet swaps and recovery, iOS/Android phone moves, and
   eligible Windows/Linux passkey reuse. Passkey backup still needs a configured
   backup domain and signed app association, with separate OAuth setup for Drive.
@@ -32,6 +36,22 @@ The initial RC uses `charl-temp/solana-combined` at `fd8249c9` for preview. The
 fail on that pin, and remains required for promotion. The current preview SDK
 pin is on the long-lived SDK `release-0.10.0` branch.
 
+## Wallet code lock
+
+- [ ] Carry the reviewed Windows runner and WebView2 shutdown fixes. Record
+  the accepted dev and release commits in [Wallet RC #3659](https://github.com/GLEECBTC/gleec-wallet/pull/3659).
+- [ ] Carry the Settings fix that reports the bundled and active coin
+  catalogs separately. [Wallet #3670](https://github.com/GLEECBTC/gleec-wallet/pull/3670)
+- [ ] Record the exact Wallet commit, tree, merge-preview identity and
+  completed checks on the RC PR as the Opsec review baseline. Run the
+  Wallet checks on the frozen preview inputs.
+- On the tested Windows 11 x64 RTX 5090 host, the runner and WebView2 changes
+  passed both close cases with the KDF DLL unloaded. Loading the preview
+  DLL still produced `0xC0000409` in all four close cases. Fresh startup with
+  P2P off reached RPC in 0/10 attempts. A loopback peer reached RPC 10/10
+  and the disposable wallet reopened with the same identity.
+  [Windows test record](AUTH_WINDOWS_VALIDATION.md) · [KDF #51](https://github.com/GLEECBTC/kdf-internal/issues/51)
+
 ## Official input freeze
 
 - [ ] Qualify the official equivalent KDF release after Bitcoin/TRON routes
@@ -39,6 +59,11 @@ pin is on the long-lived SDK `release-0.10.0` branch.
   Bitcoin/TRON LI.FI behavior. Verify the official source revision and build,
   all seven archive hashes and contents, and matching engine markers on each
   platform. [KDF #35](https://github.com/GLEECBTC/kdf-internal/pull/35) · [KDF #49](https://github.com/GLEECBTC/kdf-internal/pull/49)
+- [ ] On the official Windows x64 DLL, rerun fresh startup with P2P off and
+  with a loopback peer, wallet reopen, and all six isolated Wallet close cases.
+  Start the full Wallet UI from a different working directory and check DLL
+  loading, wallet startup and normal close on the NVIDIA host.
+  [Windows test record](AUTH_WINDOWS_VALIDATION.md) · [KDF #51](https://github.com/GLEECBTC/kdf-internal/issues/51)
 - [x] Carry the published catalog `b4e3fbfb`, with wallet-only SOL and
   USDC-SOL, plus the testnet assets TESTSOL, TESTUSDC-TESTSOL and MARTY.
   The preview manifest records the generated file hashes. [SDK #463](https://github.com/GLEECBTC/komodo-defi-sdk-flutter/pull/463)
@@ -75,6 +100,7 @@ pin is on the long-lived SDK `release-0.10.0` branch.
   [Authentication release gates](AUTH_RELEASE_GATES.md) · [Signing](SIGN_RELEASE.md)
 - [ ] Record signed packages, detached signatures and signed `SHA256SUMS` for
   the distribution set. For store artifacts, verify signing identity and
-  build-number continuity with the last submitted artifact. The release owner
-  promotes the approved branch via a merge commit and tags the verified main
-  SHA before distribution.
+  build-number continuity with the last submitted artifact. Set the store
+  build numbers with `--build-number` when packaging the signed AAB and IPA.
+  The release owner promotes the approved branch via a merge commit and tags
+  the verified main SHA before distribution.
