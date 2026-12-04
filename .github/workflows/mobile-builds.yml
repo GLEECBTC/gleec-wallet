@@ -107,6 +107,15 @@ jobs:
           TRON_GASLESS_SERVICE_PROVIDER: ${{ env.TRON_GASLESS_MAINNET_SERVICE_PROVIDER }}
           TRON_GASLESS_REQUIRED_NETWORK: "tron"
 
+      - name: Verify iOS KDF exports
+        if: ${{ matrix.platform == 'iOS' }}
+        shell: bash
+        run: |
+          exports="$(xcrun nm -gjU build/ios/iphoneos/Runner.app/Runner)"
+          for symbol in mm2_main mm2_main_status mm2_stop mm2_test; do
+            grep -Fx "_$symbol" <<< "$exports"
+          done
+
       - name: Verify Android native runtime coverage
         if: ${{ matrix.platform == 'Android' }}
         run: |
