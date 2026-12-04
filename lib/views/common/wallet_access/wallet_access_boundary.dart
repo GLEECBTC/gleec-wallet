@@ -44,6 +44,7 @@ class _WalletAccessBoundaryState extends State<WalletAccessBoundary>
   bool _usePassword = false;
   bool _confirmExit = false;
   bool _recover = false;
+  WalletType? _recoveryWalletType;
   bool _waitingForSignOut = false;
   Object? _previousSignOutError;
   int? _automaticGeneration;
@@ -296,6 +297,9 @@ class _WalletAccessBoundaryState extends State<WalletAccessBoundary>
     setState(() {
       _password.clear();
       _recover = recover;
+      _recoveryWalletType = recover
+          ? context.read<AuthBloc>().state.currentUser?.wallet.config.type
+          : null;
       _confirmExit = true;
       _error = null;
     });
@@ -315,6 +319,7 @@ class _WalletAccessBoundaryState extends State<WalletAccessBoundary>
         initialAction: _recover
             ? WalletsManagerAction.import
             : WalletsManagerAction.none,
+        recoveryWalletType: _recoveryWalletType,
         onCancel: close,
         onSuccess: (_) => close(),
       ),

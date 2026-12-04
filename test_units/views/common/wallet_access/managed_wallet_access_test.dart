@@ -338,8 +338,8 @@ void main() {
             value: legal,
             child: WalletLogIn(
               wallet: legalTestWallet(),
-              initialQuickLogin: true,
-              onLogin: (_, _, _) {},
+              tryManagedUnlockOnOpen: true,
+              onLogin: (_, _) {},
               onCancel: () {},
             ),
           ),
@@ -374,8 +374,8 @@ void main() {
             value: access,
             child: WalletLogIn(
               wallet: legalTestWallet(),
-              initialQuickLogin: true,
-              onLogin: (_, _, _) {},
+              tryManagedUnlockOnOpen: true,
+              onLogin: (_, _) {},
               onCancel: () {},
               onSwitchWallet: () {},
               onRecover: () {},
@@ -420,8 +420,8 @@ void main() {
           value: _Access(),
           child: WalletLogIn(
             wallet: legalTestWallet(),
-            initialQuickLogin: true,
-            onLogin: (_, _, _) {},
+            tryManagedUnlockOnOpen: true,
+            onLogin: (_, _) {},
             onCancel: () {},
           ),
         ),
@@ -525,60 +525,65 @@ void main() {
       });
     }
 
-    testWidgets('barrier dismissal revokes authorization during exit animation', (
-      tester,
-    ) async {
-      final harness = LegalFormHarness();
-      final authorization = Completer<void>();
-      final access = _Access()..authorizationDelay = authorization.future;
-      addTearDown(access.unlockCoordinator.dispose);
-      // ignore: invalid_use_of_visible_for_testing_member, invalid_use_of_protected_member
-      harness.auth.emit(AuthBlocState.loggedIn(_user()));
-      var callbacks = 0;
-      var cancellations = 0;
-      final completions = <bool>[];
-      await harness.pump(
-        tester,
-        Builder(
-          builder: (context) => TextButton(
-            onPressed: () => showDialog<void>(
-              context: context,
-              builder: (_) => RepositoryProvider<WalletAccessService>.value(
-                value: access,
-                child: BlocProvider<AuthBloc>.value(
-                  value: harness.auth,
-                  child: Dialog(
-                    child: PasswordDialogContentWithLoading(
-                      onPasswordValidated: (_) async {
-                        callbacks++;
-                        return true;
-                      },
-                      onComplete: completions.add,
-                      onCancel: () => cancellations++,
+    testWidgets(
+      'barrier dismissal revokes authorization during exit animation',
+      (tester) async {
+        final harness = LegalFormHarness();
+        final authorization = Completer<void>();
+        final access = _Access()..authorizationDelay = authorization.future;
+        addTearDown(access.unlockCoordinator.dispose);
+        // ignore: invalid_use_of_visible_for_testing_member, invalid_use_of_protected_member
+        harness.auth.emit(AuthBlocState.loggedIn(_user()));
+        var callbacks = 0;
+        var cancellations = 0;
+        final completions = <bool>[];
+        await harness.pump(
+          tester,
+          Builder(
+            builder: (context) => TextButton(
+              onPressed: () => showDialog<void>(
+                context: context,
+                builder: (_) => RepositoryProvider<WalletAccessService>.value(
+                  value: access,
+                  child: BlocProvider<AuthBloc>.value(
+                    value: harness.auth,
+                    child: Dialog(
+                      child: PasswordDialogContentWithLoading(
+                        onPasswordValidated: (_) async {
+                          callbacks++;
+                          return true;
+                        },
+                        onComplete: completions.add,
+                        onCancel: () => cancellations++,
+                      ),
                     ),
                   ),
                 ),
               ),
+              child: const Text('Open authorization'),
             ),
-            child: const Text('Open authorization'),
           ),
-        ),
-      );
-      await tester.tap(find.text('Open authorization'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('continueText'.tr()));
-      await tester.pump();
-      await tester.tapAt(const Offset(1, 1));
-      // Do not settle the closing transition: the widget remains mounted.
-      authorization.complete();
-      await tester.pump();
-      expect(callbacks, 0);
-      expect(completions, isEmpty);
-      expect(cancellations, 0, reason: 'Dismissal must not pop another route');
-      await tester.pumpAndSettle();
-      expect(find.text('Open authorization'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    });
+        );
+        await tester.tap(find.text('Open authorization'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('continueText'.tr()));
+        await tester.pump();
+        await tester.tapAt(const Offset(1, 1));
+        // Do not settle the closing transition: the widget remains mounted.
+        authorization.complete();
+        await tester.pump();
+        expect(callbacks, 0);
+        expect(completions, isEmpty);
+        expect(
+          cancellations,
+          0,
+          reason: 'Dismissal must not pop another route',
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Open authorization'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
 
     testWidgets('cancel revokes a pending authorization before route disposal', (
       tester,

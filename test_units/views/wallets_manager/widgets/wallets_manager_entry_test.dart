@@ -734,11 +734,11 @@ void main() {
 
         // Before the engine is asked, the manager names its own work beside
         // the sheet; a repeated submit prepares nothing twice.
-        sheet.onLogin('synthetic-password', wallet, false);
+        sheet.onLogin('synthetic-password', wallet);
         await tester.pump();
         expect(preparing, findsOneWidget);
         expect(find.byType(CircularProgressIndicator), findsOneWidget);
-        sheet.onLogin('synthetic-password', wallet, false);
+        sheet.onLogin('synthetic-password', wallet);
         await tester.pump();
         expect(wallets.legacyPreparations, 1);
 

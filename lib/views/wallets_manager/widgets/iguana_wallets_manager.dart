@@ -27,6 +27,7 @@ import 'package:web_dex/views/wallets_manager/widgets/wallet_creation.dart';
 import 'package:web_dex/views/wallets_manager/widgets/wallet_deleting.dart';
 import 'package:web_dex/views/wallets_manager/widgets/legacy_migration_compatibility_dialog.dart';
 import 'package:web_dex/views/wallets_manager/widgets/wallet_import_wrapper.dart';
+import 'package:web_dex/views/wallets_manager/widgets/seed_restore_passkey_prompt.dart';
 import 'package:web_dex/views/wallets_manager/widgets/wallet_login.dart';
 
 class IguanaWalletsManager extends StatefulWidget {
@@ -38,6 +39,7 @@ class IguanaWalletsManager extends StatefulWidget {
     this.onSwitchWallet,
     this.onRecover,
     this.rememberMe = false,
+    this.recoveryWalletType,
     this.initialAction = WalletsManagerAction.none,
     this.initialWalletAction = WalletsManagerExistWalletAction.logIn,
     this.confirmCreation = false,
@@ -54,6 +56,7 @@ class IguanaWalletsManager extends StatefulWidget {
   /// Whether the login form may try the wallet's managed unlock by itself, as
   /// the remembered-wallet prompt does.
   final bool rememberMe;
+  final WalletType? recoveryWalletType;
 
   /// Whether creation waits on its card for the user to press Create beside
   /// the legal notice, instead of starting as the card opens.
@@ -206,7 +209,7 @@ class _IguanaWalletsManagerState extends State<IguanaWalletsManager> {
             onCancel: _cancel,
             onSwitchWallet: widget.onSwitchWallet,
             onRecover: widget.onRecover,
-            initialQuickLogin: widget.rememberMe,
+            tryManagedUnlockOnOpen: widget.rememberMe,
           );
       }
     }
@@ -214,6 +217,9 @@ class _IguanaWalletsManagerState extends State<IguanaWalletsManager> {
       case WalletsManagerAction.import:
         return WalletImportWrapper(
           key: const Key('wallet-import'),
+          initialWalletType: widget.recoveryWalletType == WalletType.iguana
+              ? WalletType.iguana
+              : WalletType.hdwallet,
           onImport: _importWallet,
           onCancel: _cancel,
           onImportTypeChanged: (type) {
@@ -321,71 +327,23 @@ class _IguanaWalletsManagerState extends State<IguanaWalletsManager> {
     required String name,
     required String password,
     required WalletConfig walletConfig,
-  }) async {
-    // The form stays mounted under the overlay; a second Enter must not start
-    // a second import.
+  }) {
     if (_isLoading) return;
     setState(() => _isLoading = true);
-
-    try {
-      final authBloc = context.read<AuthBloc>();
-
-      // Async uniqueness check prior to dispatch
-      final repo = context.read<WalletsRepository>();
-      final uniquenessError = await repo.validateWalletNameUniqueness(name);
-      if (!mounted) return;
-      if (uniquenessError != null) {
-        setState(() => _isLoading = false);
-        final theme = Theme.of(context);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              uniquenessError,
-              style: theme.textTheme.bodyLarge?.copyWith(
-                color: theme.colorScheme.onErrorContainer,
-              ),
-            ),
-            backgroundColor: theme.colorScheme.errorContainer,
-          ),
-        );
-        return;
-      }
-      final Wallet newWallet = Wallet.fromConfig(
-        name: name,
-        config: walletConfig,
-      );
-
-      _funnel
-        ..complete()
-        ..enter(OnboardingStep.authSubmitted);
-
-      authBloc.add(
-        AuthImportRequested(
-          wallet: newWallet,
-          password: password,
-          seed: walletConfig.seedPhrase,
-        ),
-      );
-    } catch (_) {
-      _log.warning('Wallet import could not be completed');
-      if (!mounted) return;
-      context.read<AuthBloc>().add(
-        AuthErrorReported(
-          AuthException(
-            LocaleKeys.somethingWrong.tr(),
-            type: AuthExceptionType.generalAuthError,
-          ),
-        ),
-      );
-      if (mounted) {
-        setState(() => _isLoading = false);
-      }
-    }
+    _funnel
+      ..complete()
+      ..enter(OnboardingStep.authSubmitted);
+    context.read<AuthBloc>().add(
+      AuthImportRequested(
+        wallet: Wallet.fromConfig(name: name, config: walletConfig),
+        password: password,
+        seed: walletConfig.seedPhrase,
+        fromRecoveryPhrase: _importType == WalletImportTypes.simple,
+      ),
+    );
   }
 
-  // The third argument echoes `initialQuickLogin`; the access service records
-  // the last opened wallet itself.
-  Future<void> _logInToWallet(String password, Wallet wallet, bool _) async {
+  Future<void> _logInToWallet(String password, Wallet wallet) async {
     // The sheet stays usable while a legacy wallet is prepared; a second
     // submit must not prepare it twice.
     if (_isLoading) return;
@@ -618,6 +576,18 @@ class _IguanaWalletsManagerState extends State<IguanaWalletsManager> {
     final access = context.read<WalletAccessService?>();
     final navigator = Navigator.of(context, rootNavigator: true);
     widget.onSuccess(currentWallet);
+    if (action == WalletsManagerAction.import &&
+        _importType == WalletImportTypes.simple &&
+        access != null) {
+      unawaited(
+        offerSeedRestorePasskeySetup(
+          navigator,
+          access: access,
+          walletId: currentUser.walletId,
+          entryId: WalletAccessService.entryId(currentUser),
+        ),
+      );
+    }
     if (action == WalletsManagerAction.create && access != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (navigator.mounted) {

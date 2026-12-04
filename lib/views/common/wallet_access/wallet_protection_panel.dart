@@ -143,7 +143,9 @@ class _WalletProtectionPanelState extends State<WalletProtectionPanel> {
             )
           : _CheckFailed(view: view, onRetry: _retryCheck);
     }
-    if (view.protected) return WalletSetupDone(label: view.readyTitle);
+    if (view.protected && !state.canUpgradePassword) {
+      return WalletSetupDone(label: view.readyTitle);
+    }
     final setUp = view.setupAction;
     final fallback = widget.onSetPassword ?? widget.onOpenSettings;
     return WalletSetupTask(

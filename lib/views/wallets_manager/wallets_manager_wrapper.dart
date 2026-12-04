@@ -24,6 +24,7 @@ class WalletsManagerWrapper extends StatefulWidget {
     this.selectedWallet,
     this.initialAction = WalletsManagerAction.none,
     this.rememberMe = false,
+    this.recoveryWalletType,
     this.onCancel,
     this.entryCancelLabel,
     this.onUserIntent,
@@ -35,6 +36,7 @@ class WalletsManagerWrapper extends StatefulWidget {
   final Wallet? selectedWallet;
   final WalletsManagerAction initialAction;
   final bool rememberMe;
+  final WalletType? recoveryWalletType;
   final VoidCallback? onCancel;
   final String? entryCancelLabel;
   final VoidCallback? onUserIntent;
@@ -53,6 +55,7 @@ class _WalletsManagerWrapperState extends State<WalletsManagerWrapper> {
   WalletsManagerExistWalletAction _pendingWalletAction =
       WalletsManagerExistWalletAction.logIn;
   Wallet? _pendingWallet;
+  WalletType? _recoveryWalletType;
 
   /// True when the dialog opened straight onto a wallet's login form (the
   /// remembered-wallet prompt). There is no entry screen behind it, so Back
@@ -69,6 +72,7 @@ class _WalletsManagerWrapperState extends State<WalletsManagerWrapper> {
     _enteredDirectly = widget.selectedWallet != null;
     if (_enteredDirectly) _route = _WalletsManagerRoute.iguana;
     if (widget.initialAction == WalletsManagerAction.import) {
+      _recoveryWalletType = widget.recoveryWalletType;
       _pendingAction = WalletsManagerAction.import;
       _route = _WalletsManagerRoute.iguana;
     }
@@ -149,7 +153,10 @@ class _WalletsManagerWrapperState extends State<WalletsManagerWrapper> {
           // Only where there is no list behind the sheet. Reached from the
           // list, Cancel already returns there.
           onSwitchWallet: _enteredDirectly ? _showWalletSelector : null,
-          onRecover: () => _onAction(WalletsManagerAction.import),
+          onRecover: () => _onAction(
+            WalletsManagerAction.import,
+            recoveryWalletType: _pendingWallet?.config.type,
+          ),
           eventType: widget.eventType,
           walletType: _route == _WalletsManagerRoute.trezor
               ? WalletType.trezor
@@ -160,12 +167,17 @@ class _WalletsManagerWrapperState extends State<WalletsManagerWrapper> {
           close: _closeWalletManager,
           onSuccess: widget.onSuccess ?? (_) {},
           selectedWallet: _pendingWallet,
-          rememberMe: widget.rememberMe,
+          rememberMe: _enteredDirectly && widget.rememberMe,
+          recoveryWalletType: _recoveryWalletType,
         );
     }
   }
 
-  void _onAction(WalletsManagerAction action, {bool confirmCreation = false}) {
+  void _onAction(
+    WalletsManagerAction action, {
+    bool confirmCreation = false,
+    WalletType? recoveryWalletType,
+  }) {
     final isCreate = action == WalletsManagerAction.create;
     _funnel
       ..setFlow(
@@ -184,6 +196,7 @@ class _WalletsManagerWrapperState extends State<WalletsManagerWrapper> {
     setState(() {
       _pendingAction = action;
       _confirmCreation = confirmCreation;
+      _recoveryWalletType = recoveryWalletType;
       _pendingWallet = null;
       _route = _WalletsManagerRoute.iguana;
     });

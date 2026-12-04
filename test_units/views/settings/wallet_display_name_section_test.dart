@@ -207,7 +207,7 @@ void main() {
             value: _RenameAccess(),
             child: WalletLogIn(
               wallet: wallet,
-              onLogin: (_, _, _) {},
+              onLogin: (_, _) {},
               onCancel: () {},
             ),
           ),
