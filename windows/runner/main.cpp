@@ -5,6 +5,33 @@
 #include "flutter_window.h"
 #include "utils.h"
 
+namespace {
+
+int RunWalletWindow() {
+  flutter::DartProject project(L"data");
+  project.set_dart_entrypoint_arguments(GetCommandLineArguments());
+
+  FlutterWindow window(project);
+  Win32Window::Point origin(10, 10);
+  Win32Window::Size size(1280, 720);
+  if (!window.Create(L"gleecdex", origin, size)) {
+    return EXIT_FAILURE;
+  }
+  window.SetQuitOnClose(true);
+
+  MSG msg;
+  BOOL result;
+  while ((result = ::GetMessage(&msg, nullptr, 0, 0)) > 0) {
+    ::TranslateMessage(&msg);
+    ::DispatchMessage(&msg);
+  }
+  // The window and Flutter engine are destroyed before COM and the instance
+  // mutex are released, including when GetMessage reports an error.
+  return result == -1 ? EXIT_FAILURE : static_cast<int>(msg.wParam);
+}
+
+}  // namespace
+
 int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
                       _In_ wchar_t *command_line, _In_ int show_command) {
   // Attach to console when present (e.g., 'flutter run') or create a
@@ -15,7 +42,9 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
 
   // Initialize COM, so that it is available for use in the library and/or
   // plugins.
-  ::CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+  if (FAILED(::CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED))) {
+    return EXIT_FAILURE;
+  }
 
   // Enforce single instance: create a named mutex. If it already exists or we
   // don't have access to it, try to bring the existing window to the foreground
@@ -44,31 +73,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
     return EXIT_SUCCESS;
   }
 
-  flutter::DartProject project(L"data");
-
-  std::vector<std::string> command_line_arguments =
-      GetCommandLineArguments();
-
-  project.set_dart_entrypoint_arguments(std::move(command_line_arguments));
-
-  FlutterWindow window(project);
-  Win32Window::Point origin(10, 10);
-  Win32Window::Size size(1280, 720);
-  if (!window.Create(L"gleecdex", origin, size)) {
-    if (singleInstanceMutex) {
-      ReleaseMutex(singleInstanceMutex);
-      CloseHandle(singleInstanceMutex);
-    }
-    ::CoUninitialize();
-    return EXIT_FAILURE;
-  }
-  window.SetQuitOnClose(true);
-
-  ::MSG msg;
-  while (::GetMessage(&msg, nullptr, 0, 0)) {
-    ::TranslateMessage(&msg);
-    ::DispatchMessage(&msg);
-  }
+  const int result = RunWalletWindow();
 
   if (singleInstanceMutex) {
     ReleaseMutex(singleInstanceMutex);
@@ -76,5 +81,5 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   }
 
   ::CoUninitialize();
-  return EXIT_SUCCESS;
+  return result;
 }
