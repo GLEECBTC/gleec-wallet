@@ -1,10 +1,10 @@
 # Windows NVIDIA validation handoff
 
-Work on the RTX 5090 Windows machine from an interactive desktop. Complete the
-Wallet shutdown regression and the standalone KDF startup comparison. Record
-what ran, fix Wallet-side failures that you can reproduce, and rerun the
-affected cases. The [Windows evidence](AUTH_WINDOWS_VALIDATION.md) describes the
-original results and the KDF team handoff.
+For this release, keep the Wallet runner and WebView2 fixes and the KDF pin
+listed below. Wallet loads the DLL through Dart FFI. Run the close checks on
+the Windows host and compare them with the [last Windows run](AUTH_WINDOWS_VALIDATION.md).
+The isolated Wallet still exited with `0xC0000409` in the tests that loaded
+the pinned DLL.
 
 ## Check out the exact inputs
 
@@ -103,22 +103,24 @@ packaged `gleecdex.exe`, `flutter_windows.dll` and `kdflib.dll`. Use the same
 Flutter engine and GPU settings in every comparison. Start each shell from a
 working directory outside the release bundle.
 
-| Build or probe | What to exercise | Pass criterion |
+| Build or probe | What to exercise | Expected result or observation |
 | --- | --- | --- |
-| Stock Flutter Windows runner with the same engine | Render a frame, then close | Exit `0` and no new matching crash event |
+| Stock Flutter Windows runner with the same engine | Render a frame, then close | Record the exit code and faulting module as a control |
 | Isolated Wallet runner with KDF unloaded | Render a frame, then close | Exit `0` and no new matching crash event |
 | Isolated Wallet runner with pinned KDF active | Verify RPC and a disposable wallet, then close | Exit `0` and no new matching crash event |
 | Isolated Wallet runner with pinned KDF stopped before close | Verify `mm2_main_status == 0`, then close | Exit `0` and no new matching crash event |
 | Full patched Wallet release on a clean profile | Start signed out, create an unfunded wallet, cancel close, then confirm close and reopen | One confirmation per attempt, cancel preserves the session, confirm exits `0`, and the same wallet reopens |
-| Full patched Wallet release with its in-app browser open | Repeat cancel and confirm with both windows present | The exit confirmation and SDK shutdown still run |
+| Full patched Wallet release with its in-app browser open | Repeat cancel and confirm with both windows present | Cancel keeps both windows open. Confirm stops KDF and exits `0` |
 
 Reuse the isolated runner and Direct3D probes from the December run when
 available. Otherwise, use `flutter create --platforms=windows` with the pinned
 Flutter SDK for the stock control. For the isolated Wallet control, use that
 template's Flutter-managed files and top-level CMake configuration, copy the
 tested revision's `windows/runner` sources and runner CMake file, and give the
-fixture a minimal Dart view that draws a frame. Keep the generated plug-in
-registrant empty in the fixture. Add a disposable `dart:ffi` startup mode using
+fixture a minimal Dart view that draws a frame. Keep its plugin registrant
+empty for the runner-only checks. Use the complete release build with the
+patched WebView2 plugin for the browser checks. For the isolated runner, add
+a disposable `dart:ffi` startup mode using
 the pinned DLL beside the fixture executable, the configuration and exports
 used by the native probe below, and a loopback-only `version` check. Use a
 separate mode to call `mm2_stop` and wait for status `0` before close. Keep
@@ -176,13 +178,10 @@ python $Probe $Dll --expected-version $Pinned --p2p-loopback --wallet-cycle
 If an invocation hangs for over 90 seconds, record it as a timeout and capture
 a dump of that disposable process if available. For each failure record the FFI
 start return, last native status, whether `version` was reached, the process
-exit code and the worker diagnostic or dump when available. A `0` start return with the worker gone before RPC is a failed
-startup. If a checksum-verified Windows x64 DLL from the KDF team is available,
-record its full source revision and archive SHA-256. Run the same comparison
-and identity control by providing that DLL's absolute path and revision to the
-probe. Use separate files and data for the candidate. Keep the Wallet build
-pinned to its approved runtime for its close test. If the KDF candidate is
-pending, report that dependency and complete the pinned and Wallet rounds.
+exit code and the worker diagnostic or dump when available. A `0` return from
+`mm2_main` needs a successful RPC before it counts as a pass. If testing a later
+DLL, record its source revision and archive SHA-256 and use a separate profile.
+Use the pinned DLL for the Wallet release close checks.
 
 ## Return the evidence
 
@@ -192,10 +191,8 @@ named test failure. Include the number of successful cold starts out of the
 attempts for each DLL and mode. Include the Wallet total pass/fail/skip counts,
 whether the reopened wallet identity matched, and any remaining blockers.
 
-If a Wallet-side failure reproduces, diagnose it on a separate local branch,
-fix the smallest cause and run the affected tests again. For the KDF ownership
-case, attach the sanitized native evidence to the KDF handoff. Update
-[Windows release evidence](AUTH_WINDOWS_VALIDATION.md) from measured results.
+Fix and rerun any Wallet-side failure on a separate branch. Send a sanitized
+reproduction for any KDF failure. Update the [Windows results](AUTH_WINDOWS_VALIDATION.md).
 Treat Windows Hello, DPAPI account isolation and other device checks in that
 file as separate release gates. If exercising them, use the disposable Windows
 accounts and have the user enter any PIN or biometric on the device.

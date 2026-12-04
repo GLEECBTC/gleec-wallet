@@ -2,6 +2,10 @@
 #include <flutter/flutter_view_controller.h>
 #include <windows.h>
 
+#ifdef WALLET_WEBVIEW_SHUTDOWN
+#include <flutter_inappwebview_windows/flutter_inappwebview_windows_plugin_c_api.h>
+#endif
+
 #include "flutter_window.h"
 #include "utils.h"
 
@@ -74,6 +78,11 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   }
 
   const int result = RunWalletWindow();
+
+#ifdef WALLET_WEBVIEW_SHUTDOWN
+  // Flutter's task window is gone. Drain the WebView2 queue before COM exits.
+  FlutterInappwebviewWindowsPluginCApiShutdownComposition();
+#endif
 
   if (singleInstanceMutex) {
     ReleaseMutex(singleInstanceMutex);

@@ -21,93 +21,53 @@ a GeForce RTX 5090 and NVIDIA Studio driver `621.40`.
 Full wallet UI, live balances and Windows Hello were outside this run. NVIDIA
 driver attribution remains unverified.
 
-## Open triage
+## This release
 
-Use the [NVIDIA validation prompt](WINDOWS_NVIDIA_VALIDATION_PROMPT.md) to
-run the Windows follow-up.
+Keep the Wallet runner and WebView2 shutdown fixes on SDK `77ac019d` and KDF
+`fd8249c`. Wallet loads `kdflib.dll` beside `gleecdex.exe` through Dart FFI.
+The KDF archive also includes `kdf.exe` for standalone runs.
+
+### Normal window close
+
+Wallet waits for close confirmation and SDK disposal. The runner then leaves
+the Win32 message loop before destroying the Flutter controller. This avoids
+destroying the window from inside the Flutter method call.
+
+The original WebView2 plugin also crashed in CoreMessaging during DLL unload.
+The Windows build patches plugin version 0.6.0 to drain its dispatcher queue
+after Flutter shuts down and before COM exits. The WebView2 test app closed with the plugin idle,
+with a page loaded and while a page was still starting. [Dispatcher queue shutdown](https://learn.microsoft.com/en-us/windows/win32/api/dispatcherqueue/nf-dispatcherqueue-createdispatcherqueuecontroller).
+
+The Windows x64 release built with Flutter 3.50.0. CMake accepted the pinned
+DLL, and the Win32 lifecycle harness passed all three cases. On the RTX 5090
+with Studio driver `621.40`, the isolated Wallet runner gave these results.
+
+| Pinned KDF state | Browser closed | Browser open |
+| --- | --- | --- |
+| Unloaded | Cancel worked and confirm exited `0` | Cancel worked and confirm exited `0` |
+| Active | `0xC0000409` | `0xC0000409` |
+| Already stopped | `0xC0000409` | `0xC0000409` |
+
+The close-test dumps pointed to the pinned DLL's exception handler. A separate
+native check reproduced the same fail-fast on a recoverable RPC cancellation.
+The KDF issue stays open for a later DLL update.
 
 ### KDF startup before wallet creation with P2P disabled
 
-**KDF ownership fix required.** Starting with no wallet and P2P disabled
-panicked before RPC became ready. The Rust worker reported `ffi_handle … is dead`.
+With a fresh database and no wallet, the pinned DLL reached RPC in 0/10 starts
+with P2P disabled and 10/10 with a loopback peer. In the failed runs,
+`mm2_main` returned `0` before the worker exited. The loopback test also
+reopened the disposable wallet with the same identity.
 
-In the pinned source, `mm2_main` passes only a numeric context handle to
-the `lp_run` thread. The caller can drop its strong `MmArc` before the worker
-upgrades the weak reference. The error shows that the upgrade failed.
-The P2P-enabled path captures a strong reference in the swarm callback. The
-Unix signal task also retains a strong reference on macOS and Linux and is
-compiled out on Windows. These sources of ownership can hide the race in other
-configurations.
-[Native worker](https://github.com/GLEECBTC/kdf-internal/blob/fd8249c904ae1c75d66fce1c1e361686f13d723c/mm2src/mm2_bin_lib/src/mm2_native_lib.rs#L96-L138) ·
-[Handle lookup](https://github.com/GLEECBTC/kdf-internal/blob/fd8249c904ae1c75d66fce1c1e361686f13d723c/mm2src/mm2_core/src/mm_ctx.rs#L772-L815) ·
-[P2P initialization](https://github.com/GLEECBTC/kdf-internal/blob/fd8249c904ae1c75d66fce1c1e361686f13d723c/mm2src/mm2_main/src/lp_native_dex.rs#L552-L591) ·
-[Signal-task platform guard](https://github.com/GLEECBTC/kdf-internal/blob/fd8249c904ae1c75d66fce1c1e361686f13d723c/mm2src/mm2_main/src/mm2.rs#L201-L213).
+## Other Windows checks
 
-The KDF fix is to move the strong `MmArc` returned by `lp_main` into the native
-worker and pass it directly to `lp_run`. Wrap that worker closure in
-`AssertUnwindSafe` at the existing panic boundary. Keep the FFI handle for
-status and stop callers. The SDK's standard no-auth startup enables P2P. The
-checked-in DLL pin still contains the weak handoff.
-[SDK no-auth startup configuration](https://github.com/GLEECBTC/komodo-defi-sdk-flutter/blob/77ac019d62a7155fa1ef866869cfc589f0e9199b/packages/komodo_defi_framework/lib/src/config/kdf_startup_config.dart#L222-L268).
-
-Run the pinned and candidate Windows x64 DLLs in a native host with a fresh
-temporary data directory for each cold start. Test with P2P off and with P2P on
-using the loopback peer. Record the `mm2_main` return code, status transitions,
-first successful `version` RPC, and stop result. Require RPC-ready and a clean
-stop/restart on the candidate in both modes. Repeat the disposable-wallet
-identity check as a regression control and exercise the full Wallet's standard
-onboarding from a clean profile.
-
-### Flutter runner crash on normal window close
-
-**Wallet cleanup corrected in source. Windows runtime retest pending.** After
-the isolated runner rendered a frame, normal window close crashed in both runs.
-
-| Runner configuration | Observed on close |
-| --- | --- |
-| KDF unloaded | `0xC0000005` access violation in `flutter_windows.dll` |
-| KDF enabled | Wallet checks completed before the process exited with `0xC0000409` |
-
-On the full Wallet Windows path, `flutter_window_close` 1.3.0 called
-`DestroyWindow` from a Flutter method-call handler and replied after native
-teardown. Wallet now handles Flutter's cancelable exit request. Close
-notifications also route through that request when another window is open.
-Wallet presents one confirmation and waits for SDK disposal before allowing
-exit. The runner then leaves the message loop and tears down the channels and
-controller while the host window and COM are still live. The teardown is
-idempotent and a late font-change message cannot dispatch through a missing
-controller.
-
-Rebuild with the same Flutter engine and test on the reported NVIDIA PC. Start
-with the isolated runner with KDF unloaded. Repeat with KDF active, and with
-KDF explicitly stopped before close. On the full release Wallet, verify cancel
-keeps the window usable, confirm exits with code zero, and reopen the same test
-wallet. Repeat with the in-app browser open. If any close still crashes, capture
-the module and offset, symbolized stacks and exception parameters. The first
-parameter of `0xC0000409` gives the
-fail-fast reason. Compare a stock runner using the same engine and a second
-driver or adapter to investigate the remaining crashes.
-[Access violation reference](https://learn.microsoft.com/en-us/shows/inside/c0000005) ·
-[Fail-fast reference](https://learn.microsoft.com/en-us/cpp/intrinsics/fastfail?view=msvc-170).
-
-## Follow-up validation
-
-- The updated Windows runner compiled with `/W4 /WX /std:c++20` against the
-  current worktree's Flutter 3.41.4 and against the tested `dev` baseline's
-  Flutter 3.50.0. Both x64 harnesses linked against the Windows SDK.
-- Three close widget regressions passed in Flutter's test engine on macOS with
-  both Flutter versions, including the path with multiple native windows.
-- Eighteen SDK startup configuration and native library path checks passed
-  against the pinned SDK.
-- The ten packaging checks passed, and the production CMake guard accepted the
-  original DLL from the checksum-verified Windows x64 archive.
-- A local Rust ownership test held the worker until the caller dropped its
-  reference. The weak reference expired. Moving ownership into the worker retained
-  the context until worker exit. The replacement DLL still needs Windows
-  startup and restart validation.
-- The full Wallet unit suite stopped during setup for `clean Windows extraction
-  verifies the approved DLL before build` because the sandbox denied the
-  fixture's loopback listener.
+- The Win32 runner harness compiled and linked as x64 with both Flutter
+  3.41.4 and 3.50.0. Three close widget tests passed on macOS with both
+  Flutter versions, including the multiple-window case.
+- Eighteen SDK startup and library path checks passed against the pinned SDK.
+  All ten Windows packaging checks passed.
+- The full Wallet unit suite stopped during setup when the sandbox denied the
+  loopback listener for the Windows extraction test.
 
 ## Implemented and checked locally
 
