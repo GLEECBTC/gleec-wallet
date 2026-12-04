@@ -1,0 +1,86 @@
+{
+  "status": "Preview candidate with the published Solana catalog, wallet defaults and SwiftPM Apple builds. The official KDF and final SDK pin are pending.",
+  "prepared_on": "2026-12-02",
+  "app": {
+    "version": "0.11.0+0",
+    "release_branch": "release-0.11.0",
+    "dev_source": "2f7d6b4a06be7258c70ed23128270cf13c9e9f6f",
+    "previous_published_tag": "0.10.0",
+    "previous_main": "74aba090005868240bb90f63446e4223a2d766ad",
+    "lockfile_sha256": "eac565cd3729c15543b666eb72d714d4c38a0f478ce4837643da16545ef1c3d8",
+    "initial_dev_source": "2fc929d27a5c46dce454d12d74dbab5ad2b5b3bd",
+    "initial_rc_commit": "4a4f66f52631493f7e30ad5b3234f649686061fc"
+  },
+  "sdk": {
+    "preview_commit": "595f96a6189054d7ad13c6eb84ec05e92cce1a0e",
+    "package_version": "0.10.0",
+    "final_main_pin": null,
+    "initial_preview_commit": "9eddb263168c0e4e5de7d06d96558efc33dc345c"
+  },
+  "kdf": {
+    "preview_branch": "charl-temp/solana-combined",
+    "preview_commit": "fd8249c904ae1c75d66fce1c1e361686f13d723c",
+    "official_release_commit": null,
+    "archive_sha256_allowlists": {
+      "web": [
+        "c0b40c4e771f4a21dbd7bbbf369e4cd64fa0c9694de5ac36151997055677a914"
+      ],
+      "ios": [
+        "235cc066ac0a88271ece56c5e8ba286d502ba2521fbc56e7818404183f540ea5"
+      ],
+      "macos": [
+        "f44104961a18b2b45feb5fb83d2e09cb3b2bd8c38592582448914887cccab62a"
+      ],
+      "android-armv7": [
+        "c3c23ff1d083f1714464a705f0f35e3c472e86806dd312fcb20f0dba0ad74db9"
+      ],
+      "android-aarch64": [
+        "d421e740fade65aab332963bece4fec6a964cb32f780e745fe28f7c005dbb2ef"
+      ],
+      "linux": [
+        "5151e94d7778890a1c6e78f0bfc364c13d507dd55187d5452aacd840bcdb35b7"
+      ],
+      "windows": [
+        "025a370624982f2af7b078ba9b6a8ed117ca827002a050c619415fcce6fcfd3e"
+      ]
+    }
+  },
+  "coins": {
+    "bundled_preview_commit": "b4e3fbfb0d3071a3045ef6bd7d45af6569d5955e",
+    "build_time_auto_update": false,
+    "runtime_updates_enabled": true,
+    "release_catalog_commit": null,
+    "generated_file_sha256": {
+      "coins_config.json": "9bb8cdb2dd54641d7919d55d0d092b085277f41c7db6b43b2cb0fc16c56b6e61",
+      "coins.json": "7f54e8bc314fe608f3716c375f03d0ac8b73b763e2d9ab3e340bfb445b4e7d73",
+      "seed_nodes.json": "9ea280c53a6c37fe2915fe98b874c7509ee5295dc791db6a501bc15608789ebe"
+    }
+  },
+  "toolchain": {
+    "flutter": "3.50.0",
+    "dart": "3.14.0"
+  },
+  "release_profile": {
+    "lifi": "production",
+    "preview_legal_availability_bypass": false,
+    "existing_passkey_enrollment": {
+      "default_platforms": [
+        "linux",
+        "windows"
+      ],
+      "requires_eligible_backend": true
+    },
+    "wallet_move": {
+      "default_platforms": [
+        "android",
+        "ios"
+      ]
+    },
+    "passkey_backup": {
+      "enabled_by_default": true,
+      "requires_configured_relying_party": true,
+      "google_drive_default": false
+    },
+    "solana_devnet_trading": true
+  }
+}

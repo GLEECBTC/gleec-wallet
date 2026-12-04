@@ -156,7 +156,6 @@ abstract class LocaleKeys {
   static const swapAllTime = 'swapAllTime';
   static const seed = 'seed';
   static const wallet = 'wallet';
-  static const logIn = 'logIn';
   static const logOut = 'logOut';
   static const logOutGo = 'logOutGo';
   static const delete = 'delete';
@@ -189,7 +188,6 @@ abstract class LocaleKeys {
   static const walletImportCreatePasswordTitle =
       'walletImportCreatePasswordTitle';
   static const walletImportByFileDescription = 'walletImportByFileDescription';
-  static const walletLogInTitle = 'walletLogInTitle';
   static const walletCreationNameHint = 'walletCreationNameHint';
   static const walletCreationPasswordHint = 'walletCreationPasswordHint';
   static const walletCreationConfirmPasswordHint =
@@ -208,9 +206,6 @@ abstract class LocaleKeys {
   static const renameWalletDescription = 'renameWalletDescription';
   static const renameWalletConfirm = 'renameWalletConfirm';
   static const incorrectPassword = 'incorrectPassword';
-  static const oneClickLogin = 'oneClickLogin';
-  static const quickLoginTooltip = 'quickLoginTooltip';
-  static const quickLoginSubtitle = 'quickLoginSubtitle';
   static const importSeedEnterSeedPhraseHint = 'importSeedEnterSeedPhraseHint';
   static const passphraseCheckingTitle = 'passphraseCheckingTitle';
   static const passphraseCheckingDescription = 'passphraseCheckingDescription';
@@ -475,8 +470,6 @@ abstract class LocaleKeys {
   static const fiatExchange = 'fiatExchange';
   static const bridgeExchange = 'bridgeExchange';
   static const noTxSupportHidden = 'noTxSupportHidden';
-  static const deleteWalletTitle = 'deleteWalletTitle';
-  static const deleteWalletInfo = 'deleteWalletInfo';
   static const trezorEnterPinTitle = 'trezorEnterPinTitle';
   static const trezorEnterPinHint = 'trezorEnterPinHint';
   static const trezorInProgressTitle = 'trezorInProgressTitle';
@@ -998,6 +991,7 @@ abstract class LocaleKeys {
   static const followTrezorInstructions = 'followTrezorInstructions';
   static const orderFailedTryAgain = 'orderFailedTryAgain';
   static const noOptionsToPurchase = 'noOptionsToPurchase';
+  static const fiatProviderUnavailable = 'fiatProviderUnavailable';
   static const youReceive = 'youReceive';
   static const selectFiat = 'selectFiat';
   static const selectCoin = 'selectCoin';
@@ -1335,6 +1329,8 @@ abstract class LocaleKeys {
       'privateKeyExportCoverageNotice';
   static const privateKeyExportLegacyCoverage =
       'privateKeyExportLegacyCoverage';
+  static const privateKeyExportActiveWalletCoverage =
+      'privateKeyExportActiveWalletCoverage';
   static const privateKeyExportAccountCoverage =
       'privateKeyExportAccountCoverage';
   static const privateKeyExportHdCoverage = 'privateKeyExportHdCoverage';
@@ -1397,8 +1393,6 @@ abstract class LocaleKeys {
   static const swapYouPay = 'swapYouPay';
   static const swapYouReceive = 'swapYouReceive';
   static const swapBalanceValue = 'swapBalanceValue';
-  static const swapFromAddress = 'swapFromAddress';
-  static const swapToAddress = 'swapToAddress';
   static const swapYourAddress = 'swapYourAddress';
   static const swapSelectAsset = 'swapSelectAsset';
   static const swapNetworkSegwit = 'swapNetworkSegwit';
@@ -1409,8 +1403,6 @@ abstract class LocaleKeys {
   static const swapEnterInUsd = 'swapEnterInUsd';
   static const swapEnterInToken = 'swapEnterInToken';
   static const swapApproxToken = 'swapApproxToken';
-  static const swapCopyAddress = 'swapCopyAddress';
-  static const swapAddressCopied = 'swapAddressCopied';
   static const swapCtaEnterAmount = 'swapCtaEnterAmount';
   static const swapCtaSelectAsset = 'swapCtaSelectAsset';
   static const swapCtaChecking = 'swapCtaChecking';
@@ -1418,7 +1410,6 @@ abstract class LocaleKeys {
   static const swapCtaReview = 'swapCtaReview';
   static const swapCtaRefresh = 'swapCtaRefresh';
   static const swapCtaChooseAnother = 'swapCtaChooseAnother';
-  static const swapCtaActivateAsset = 'swapCtaActivateAsset';
   static const swapCtaConnectWallet = 'swapCtaConnectWallet';
   static const swapCtaSelectOption = 'swapCtaSelectOption';
   static const swapCtaBackToSwap = 'swapCtaBackToSwap';
@@ -1456,7 +1447,6 @@ abstract class LocaleKeys {
   static const swapErrorNoOrderBookFit = 'swapErrorNoOrderBookFit';
   static const swapErrorNoRouteSignedOut = 'swapErrorNoRouteSignedOut';
   static const swapErrorSignedOutRoutes = 'swapErrorSignedOutRoutes';
-  static const swapErrorServiceToken = 'swapErrorServiceToken';
   static const swapErrorInactive = 'swapErrorInactive';
   static const swapErrorRateLimited = 'swapErrorRateLimited';
   static const swapErrorRateLimitedBookUnchecked =
@@ -1478,7 +1468,6 @@ abstract class LocaleKeys {
   static const swapHelperSignedOutPriced = 'swapHelperSignedOutPriced';
   static const swapHelperBalance = 'swapHelperBalance';
   static const swapHelperHeldElsewhere = 'swapHelperHeldElsewhere';
-  static const swapHelperFeeHeld = 'swapHelperFeeHeld';
   static const swapHelperMaxNative = 'swapHelperMaxNative';
   static const swapHelperMaxNetworkAndProviderFees =
       'swapHelperMaxNetworkAndProviderFees';
@@ -1574,9 +1563,7 @@ abstract class LocaleKeys {
   static const swapReviewTitle = 'swapReviewTitle';
   static const swapReviewReady = 'swapReviewReady';
   static const swapReviewChecking = 'swapReviewChecking';
-  static const swapReviewCouldNotRefresh = 'swapReviewCouldNotRefresh';
   static const swapReviewExpiredBadge = 'swapReviewExpiredBadge';
-  static const swapReviewUpdatedBadge = 'swapReviewUpdatedBadge';
   static const swapReviewStartingBadge = 'swapReviewStartingBadge';
   static const swapReviewAtLeast = 'swapReviewAtLeast';
   static const swapReviewEstimatedCompletion = 'swapReviewEstimatedCompletion';
@@ -1609,8 +1596,6 @@ abstract class LocaleKeys {
   static const swapMultiStepTitle = 'swapMultiStepTitle';
   static const swapMultiStepBody = 'swapMultiStepBody';
   static const swapReviewUpdatedTitle = 'swapReviewUpdatedTitle';
-  static const swapReviewUpdatedMinimum = 'swapReviewUpdatedMinimum';
-  static const swapReviewUpdatedCost = 'swapReviewUpdatedCost';
   static const swapReviewUpdatedCostKnown = 'swapReviewUpdatedCostKnown';
   static const swapReviewExpiredTitle = 'swapReviewExpiredTitle';
   static const swapReviewExpiredBody = 'swapReviewExpiredBody';
@@ -1625,6 +1610,7 @@ abstract class LocaleKeys {
   static const swapReviewChangedBody = 'swapReviewChangedBody';
   static const swapReviewRejectedTitle = 'swapReviewRejectedTitle';
   static const swapReviewRejectedBody = 'swapReviewRejectedBody';
+  static const swapReviewSigningPolicyBody = 'swapReviewSigningPolicyBody';
   static const swapReviewUnconfirmedTitle = 'swapReviewUnconfirmedTitle';
   static const swapReviewUnconfirmedBody = 'swapReviewUnconfirmedBody';
   static const swapReviewHighImpactTitle = 'swapReviewHighImpactTitle';
@@ -1636,7 +1622,6 @@ abstract class LocaleKeys {
   static const swapReviewPriceUnavailableBody =
       'swapReviewPriceUnavailableBody';
   static const swapReviewPanelNote = 'swapReviewPanelNote';
-  static const swapStartSwap = 'swapStartSwap';
   static const swapStartApprove = 'swapStartApprove';
   static const swapStartReset = 'swapStartReset';
   static const swapAcceptUpdated = 'swapAcceptUpdated';
@@ -1856,9 +1841,6 @@ abstract class LocaleKeys {
   static const swapPickerTabAll = 'swapPickerTabAll';
   static const swapPickerSameTicker = 'swapPickerSameTicker';
   static const swapPickerSelected = 'swapPickerSelected';
-  static const swapPickerInactive = 'swapPickerInactive';
-  static const swapPickerActivate = 'swapPickerActivate';
-  static const swapPickerActivating = 'swapPickerActivating';
   static const swapPickerUnavailable = 'swapPickerUnavailable';
   static const swapPickerNoResultsTitle = 'swapPickerNoResultsTitle';
   static const swapPickerNoAssetsTitle = 'swapPickerNoAssetsTitle';
@@ -1867,7 +1849,6 @@ abstract class LocaleKeys {
   static const swapPickerLoading = 'swapPickerLoading';
   static const swapPickerErrorTitle = 'swapPickerErrorTitle';
   static const swapPickerErrorBody = 'swapPickerErrorBody';
-  static const swapPickerActivationFailed = 'swapPickerActivationFailed';
   static const swapPickerIdentity = 'swapPickerIdentity';
   static const swapA11yQuoteSummary = 'swapA11yQuoteSummary';
   static const swapAnnounceChecking = 'swapAnnounceChecking';
@@ -1931,4 +1912,601 @@ abstract class LocaleKeys {
   static const swapSlippageSaveNone = 'swapSlippageSaveNone';
   static const swapAnnounceSlippage = 'swapAnnounceSlippage';
   static const swapReceiveAtLeastShort = 'swapReceiveAtLeastShort';
+  static const withdrawSolanaUnavailable = 'withdrawSolanaUnavailable';
+  static const withdrawSolanaToken2022Unavailable =
+      'withdrawSolanaToken2022Unavailable';
+  static const withdrawSolanaTokenMaxUnavailable =
+      'withdrawSolanaTokenMaxUnavailable';
+  static const withdrawSolanaOptionsUnsupported =
+      'withdrawSolanaOptionsUnsupported';
+  static const withdrawSolanaMemoTooLong = 'withdrawSolanaMemoTooLong';
+  static const withdrawSolanaInvalidAmount = 'withdrawSolanaInvalidAmount';
+  static const withdrawSolanaReviewChanged = 'withdrawSolanaReviewChanged';
+  static const withdrawSolanaSubmissionUnknown =
+      'withdrawSolanaSubmissionUnknown';
+  static const withdrawSolanaSubmissionUnknownTitle =
+      'withdrawSolanaSubmissionUnknownTitle';
+  static const withdrawSolanaSubmissionUnknownAdvice =
+      'withdrawSolanaSubmissionUnknownAdvice';
+  static const withdrawSolanaNetworkFee = 'withdrawSolanaNetworkFee';
+  static const withdrawSolanaAccountDeposit = 'withdrawSolanaAccountDeposit';
+  static const withdrawSolanaAccountDepositDescription =
+      'withdrawSolanaAccountDepositDescription';
+  static const swapReviewRequiredFunding = 'swapReviewRequiredFunding';
+  static const swapReviewRequiredFundingExplanation =
+      'swapReviewRequiredFundingExplanation';
+  static const withdrawSolanaInsufficientPlatformBalance =
+      'withdrawSolanaInsufficientPlatformBalance';
+  static const withdrawSolanaInvalidTokenRecipient =
+      'withdrawSolanaInvalidTokenRecipient';
+  static const swapFundingBalanceUnavailable = 'swapFundingBalanceUnavailable';
+  static const solanaMarketMakerUnavailable = 'solanaMarketMakerUnavailable';
+  static const authCreatingWallet = 'authCreatingWallet';
+  static const authInstantCreationDescription =
+      'authInstantCreationDescription';
+  static const authCreationRetryDescription = 'authCreationRetryDescription';
+  static const authConfirmWithDevice = 'authConfirmWithDevice';
+  static const authUnprotectedConfirmation = 'authUnprotectedConfirmation';
+  static const authUseDeviceUnlock = 'authUseDeviceUnlock';
+  static const authUsePassword = 'authUsePassword';
+  static const authSensitiveAuthorizationReason =
+      'authSensitiveAuthorizationReason';
+  static const authUnlockCanceled = 'authUnlockCanceled';
+  static const authUnlockTitle = 'authUnlockTitle';
+  static const authUnlockDescription = 'authUnlockDescription';
+  static const authUnprotectedLocalDescription =
+      'authUnprotectedLocalDescription';
+  static const authUnlock = 'authUnlock';
+  static const authUnlockWithPasskey = 'authUnlockWithPasskey';
+  static const authOpenWallet = 'authOpenWallet';
+  static const authSwitchWallet = 'authSwitchWallet';
+  static const authRecoverWallet = 'authRecoverWallet';
+  static const authWalletSetupTitle = 'authWalletSetupTitle';
+  static const authRecoveryReminder = 'authRecoveryReminder';
+  static const authDeviceProtectionReminder = 'authDeviceProtectionReminder';
+  static const authBackUpRecoveryPhrase = 'authBackUpRecoveryPhrase';
+  static const authProtectDevice = 'authProtectDevice';
+  static const authDeviceProtectionTitle = 'authDeviceProtectionTitle';
+  static const authEnableDeviceUnlock = 'authEnableDeviceUnlock';
+  static const authEnablePasskeyUnlock = 'authEnablePasskeyUnlock';
+  static const authLockAfterTitle = 'authLockAfterTitle';
+  static const authLockImmediately = 'authLockImmediately';
+  static const authLockThirtySeconds = 'authLockThirtySeconds';
+  static const authLockGraceDescription = 'authLockGraceDescription';
+  static const authPasswordManagerNotBackup = 'authPasswordManagerNotBackup';
+  static const authBrowserUnprotected = 'authBrowserUnprotected';
+  static const authDeviceUnprotected = 'authDeviceUnprotected';
+  static const authPasskeyProtected = 'authPasskeyProtected';
+  static const authPasswordProtected = 'authPasswordProtected';
+  static const authOsAccountProtected = 'authOsAccountProtected';
+  static const authDeviceProtected = 'authDeviceProtected';
+  static const authProtectionEnabled = 'authProtectionEnabled';
+  static const authPasswordManagerAccepted = 'authPasswordManagerAccepted';
+  static const authPasswordManagerDeclined = 'authPasswordManagerDeclined';
+  static const authPasswordManagerFailed = 'authPasswordManagerFailed';
+  static const authPasswordManagerUnavailable =
+      'authPasswordManagerUnavailable';
+  static const authPasswordManagerUnknown = 'authPasswordManagerUnknown';
+  static const authProtectionFailed = 'authProtectionFailed';
+  static const authPersonalPasswordOptional = 'authPersonalPasswordOptional';
+  static const authDeletionAuthorization = 'authDeletionAuthorization';
+  static const authShowPassword = 'authShowPassword';
+  static const authHidePassword = 'authHidePassword';
+  static const authWalletName = 'authWalletName';
+  static const authPassword = 'authPassword';
+  static const authPrivacyCover = 'authPrivacyCover';
+  static const authAuthorizationTitle = 'authAuthorizationTitle';
+  static const authPasswordChangeDisclosure = 'authPasswordChangeDisclosure';
+  static const authCreationProtectionNotice = 'authCreationProtectionNotice';
+  static const authManagedUnlockCanceled = 'authManagedUnlockCanceled';
+  static const authManagedUnlockFailed = 'authManagedUnlockFailed';
+  static const authManagedUnlockFailedGenerated =
+      'authManagedUnlockFailedGenerated';
+  static const authManagedUnlockCanceledGenerated =
+      'authManagedUnlockCanceledGenerated';
+  static const authManagedUnlockGone = 'authManagedUnlockGone';
+  static const authManagedUnlockGoneGenerated =
+      'authManagedUnlockGoneGenerated';
+  static const authDeviceUnlockLost = 'authDeviceUnlockLost';
+  static const authBrowserUnlockLost = 'authBrowserUnlockLost';
+  static const authUnlockLostGeneratedHint = 'authUnlockLostGeneratedHint';
+  static const authUnlockLostPasswordHint = 'authUnlockLostPasswordHint';
+  static const authUseRecoveryPhrase = 'authUseRecoveryPhrase';
+  static const authUseSavedPassword = 'authUseSavedPassword';
+  static const authSignOutFailed = 'authSignOutFailed';
+  static const authCredentialCleanupPending = 'authCredentialCleanupPending';
+  static const authRetryCredentialCleanup = 'authRetryCredentialCleanup';
+  static const authRenameWallet = 'authRenameWallet';
+  static const authRenameWalletDescription = 'authRenameWalletDescription';
+  static const authRenameWalletSaved = 'authRenameWalletSaved';
+  static const authRenameWalletFailed = 'authRenameWalletFailed';
+  static const authRenameWalletNameRequired = 'authRenameWalletNameRequired';
+  static const authSaveWalletName = 'authSaveWalletName';
+  static const authRenameWalletNameInvalid = 'authRenameWalletNameInvalid';
+  static const authRenameWalletNameUsed = 'authRenameWalletNameUsed';
+  static const authExplorePrices = 'authExplorePrices';
+  static const authOpenWalletSetup = 'authOpenWalletSetup';
+  static const authReplacePasskeyUsingPassword =
+      'authReplacePasskeyUsingPassword';
+  static const authReplacePasskeyDescription = 'authReplacePasskeyDescription';
+  static const authPasskeyReplaced = 'authPasskeyReplaced';
+  static const authUnlockWalletBeforeDeletion =
+      'authUnlockWalletBeforeDeletion';
+  static const authRemoveWalletTitle = 'authRemoveWalletTitle';
+  static const authRemoveWalletDescription = 'authRemoveWalletDescription';
+  static const authRemoveWalletAction = 'authRemoveWalletAction';
+  static const authRemoveWalletActivityWarning =
+      'authRemoveWalletActivityWarning';
+  static const authWalletRemovedSettingsPending =
+      'authWalletRemovedSettingsPending';
+  static const authPasskeySetupTitle = 'authPasskeySetupTitle';
+  static const authPasskeySetupDescription = 'authPasskeySetupDescription';
+  static const authPasskeyLocalScope = 'authPasskeyLocalScope';
+  static const authCreatePasskey = 'authCreatePasskey';
+  static const authPasskeyReadyTitle = 'authPasskeyReadyTitle';
+  static const authDeviceReadyTitle = 'authDeviceReadyTitle';
+  static const authPasswordReadyTitle = 'authPasswordReadyTitle';
+  static const authUnprotectedTitle = 'authUnprotectedTitle';
+  static const authDeviceSetupTitle = 'authDeviceSetupTitle';
+  static const authDeviceSetupDescription = 'authDeviceSetupDescription';
+  static const authProtectionCanceled = 'authProtectionCanceled';
+  static const authPasskeyUnsupported = 'authPasskeyUnsupported';
+  static const authProtectionChecking = 'authProtectionChecking';
+  static const authProtectionCheckFailed = 'authProtectionCheckFailed';
+  static const authPasswordManagerAutomatic = 'authPasswordManagerAutomatic';
+  static const authLockPreferenceSaved = 'authLockPreferenceSaved';
+  static const authRecoveryReady = 'authRecoveryReady';
+  static const authRecoveryNotReady = 'authRecoveryNotReady';
+  static const authRecoveryIndependent = 'authRecoveryIndependent';
+  static const authReviewProtection = 'authReviewProtection';
+  static const authImportDerivationHint = 'authImportDerivationHint';
+  static const authImportPasswordPurpose = 'authImportPasswordPurpose';
+  static const authShowRecoveryPhrase = 'authShowRecoveryPhrase';
+  static const authHideRecoveryPhrase = 'authHideRecoveryPhrase';
+  static const authPasskeySetupConfirmations = 'authPasskeySetupConfirmations';
+  static const authPasskeySetupCompactDescription =
+      'authPasskeySetupCompactDescription';
+  static const authPasskeyLocalScopeCompact = 'authPasskeyLocalScopeCompact';
+  static const authPasskeySetupPending = 'authPasskeySetupPending';
+  static const authProtectionPending = 'authProtectionPending';
+  static const authPasskeyReadyCompactDescription =
+      'authPasskeyReadyCompactDescription';
+  static const authRecoveryPhraseTitle = 'authRecoveryPhraseTitle';
+  static const authRecoveryPhraseDescription = 'authRecoveryPhraseDescription';
+  static const authRecoveryImported = 'authRecoveryImported';
+  static const authEncryptedWalletFileTitle = 'authEncryptedWalletFileTitle';
+  static const authEncryptedWalletFileDescription =
+      'authEncryptedWalletFileDescription';
+  static const authPasswordManagerPending = 'authPasswordManagerPending';
+  static const authProtectionBusy = 'authProtectionBusy';
+  static const authProtectionStale = 'authProtectionStale';
+  static const portfolioStatUnavailable = 'portfolioStatUnavailable';
+  static const portfolioProfitLossUnavailable =
+      'portfolioProfitLossUnavailable';
+  static const portfolioExcludesUnpricedAssets =
+      'portfolioExcludesUnpricedAssets';
+  static const authDeviceUnlockFailed = 'authDeviceUnlockFailed';
+  static const authDeviceUnlockLockedOut = 'authDeviceUnlockLockedOut';
+  static const authDeviceUnlockReset = 'authDeviceUnlockReset';
+  static const authConfirmationCanceled = 'authConfirmationCanceled';
+  static const authAccessCheckFailed = 'authAccessCheckFailed';
+  static const authUnlockWalletTitle = 'authUnlockWalletTitle';
+  static const authOpenWalletTitle = 'authOpenWalletTitle';
+  static const authUnlockWithDevice = 'authUnlockWithDevice';
+  static const authUsePasskey = 'authUsePasskey';
+  static const authDeviceUnlockUnavailable = 'authDeviceUnlockUnavailable';
+  static const authPasskeyUnlockUnavailable = 'authPasskeyUnlockUnavailable';
+  static const authGeneratedPasswordHint = 'authGeneratedPasswordHint';
+  static const authPasswordMaybeGeneratedHint =
+      'authPasswordMaybeGeneratedHint';
+  static const authSwitchWalletConfirmTitle = 'authSwitchWalletConfirmTitle';
+  static const authSwitchWalletConfirmBody = 'authSwitchWalletConfirmBody';
+  static const authRecoverWalletConfirmTitle = 'authRecoverWalletConfirmTitle';
+  static const authRecoverWalletConfirmBody = 'authRecoverWalletConfirmBody';
+  static const authSignOutActivityWarning = 'authSignOutActivityWarning';
+  static const authSignOutAndSwitch = 'authSignOutAndSwitch';
+  static const authSignOutAndRecover = 'authSignOutAndRecover';
+  static const authSigningOut = 'authSigningOut';
+  static const authRemoveWalletDialogTitle = 'authRemoveWalletDialogTitle';
+  static const authRemoveWalletDialogBody = 'authRemoveWalletDialogBody';
+  static const authRemoveWalletNotBackedUp = 'authRemoveWalletNotBackedUp';
+  static const authBackUpRecoveryPhraseFirst = 'authBackUpRecoveryPhraseFirst';
+  static const authRemoveWalletAcknowledge = 'authRemoveWalletAcknowledge';
+  static const authRemoveWalletBackedUpReminder =
+      'authRemoveWalletBackedUpReminder';
+  static const authRemoveWalletConfirm = 'authRemoveWalletConfirm';
+  static const authRemoveWalletDeviceConfirmation =
+      'authRemoveWalletDeviceConfirmation';
+  static const authRemoveWalletChecking = 'authRemoveWalletChecking';
+  static const authRemovingWallet = 'authRemovingWallet';
+  static const authRemoveWalletPendingTransfers =
+      'authRemoveWalletPendingTransfers';
+  static const authTransferRecipientLabel = 'authTransferRecipientLabel';
+  static const authWalletRemoved = 'authWalletRemoved';
+  static const authCreationTakingLonger = 'authCreationTakingLonger';
+  static const authWalletTagGenerated = 'authWalletTagGenerated';
+  static const authWalletTagImported = 'authWalletTagImported';
+  static const authWalletOptions = 'authWalletOptions';
+  static const authRemoveFromThisDevice = 'authRemoveFromThisDevice';
+  static const authCredentialCleanupFailed = 'authCredentialCleanupFailed';
+  static const authCredentialCleanupInProgress =
+      'authCredentialCleanupInProgress';
+  static const authSeedRestoreFailed = 'authSeedRestoreFailed';
+  static const authSeedRestoreComplete = 'authSeedRestoreComplete';
+  static const authSeedRestorePasskeyDescription =
+      'authSeedRestorePasskeyDescription';
+  static const authSeedRestorePasskeyFailed = 'authSeedRestorePasskeyFailed';
+  static const authSeedRestorePasskeyCanceled =
+      'authSeedRestorePasskeyCanceled';
+  static const authSeedRestoreSkipPasskey = 'authSeedRestoreSkipPasskey';
+  static const authImportFailed = 'authImportFailed';
+  static const authImportFileNotOpened = 'authImportFileNotOpened';
+  static const authImportFileOpening = 'authImportFileOpening';
+  static const authImportFileLegacyTypeHint = 'authImportFileLegacyTypeHint';
+  static const authImportFileLegacyNotice = 'authImportFileLegacyNotice';
+  static const authImportFileNewer = 'authImportFileNewer';
+  static const authImportFileDamaged = 'authImportFileDamaged';
+  static const authEncryptedWalletFilePreparing =
+      'authEncryptedWalletFilePreparing';
+  static const authImportFileRejected = 'authImportFileRejected';
+  static const authPasswordRequirementsHint = 'authPasswordRequirementsHint';
+  static const authRecoveryBackedUp = 'authRecoveryBackedUp';
+  static const authRecoveryTaskReason = 'authRecoveryTaskReason';
+  static const authPasskeyStepDescription = 'authPasskeyStepDescription';
+  static const authDeviceStepDescription = 'authDeviceStepDescription';
+  static const authSetWalletPassword = 'authSetWalletPassword';
+  static const authLockUnavailablePasskeys = 'authLockUnavailablePasskeys';
+  static const authLockUnavailableScreenLock = 'authLockUnavailableScreenLock';
+  static const authLockUnavailablePlatform = 'authLockUnavailablePlatform';
+  static const authConfirmRecoveryPhrase = 'authConfirmRecoveryPhrase';
+  static const authGeneratedPasswordNotSaved = 'authGeneratedPasswordNotSaved';
+  static const authLockFiveMinutes = 'authLockFiveMinutes';
+  static const authLockFifteenMinutes = 'authLockFifteenMinutes';
+  static const authLockAlwaysImmediate = 'authLockAlwaysImmediate';
+  static const authReplacePasskeyGeneratedDescription =
+      'authReplacePasskeyGeneratedDescription';
+  static const authDeviceLocalScope = 'authDeviceLocalScope';
+  static const authRecoveryHiddenLeftApp = 'authRecoveryHiddenLeftApp';
+  static const authRecoveryHiddenLocked = 'authRecoveryHiddenLocked';
+  static const authRecoveryLegacyUnconfirmed = 'authRecoveryLegacyUnconfirmed';
+  static const authRecoveryFileOnly = 'authRecoveryFileOnly';
+  static const authRecoveryNotBackedUp = 'authRecoveryNotBackedUp';
+  static const authEncryptedWalletFileNeedsPassword =
+      'authEncryptedWalletFileNeedsPassword';
+  static const authBackToSecurity = 'authBackToSecurity';
+  static const authPasswordChangedDeviceUnlockOff =
+      'authPasswordChangedDeviceUnlockOff';
+  static const authPasswordChangedPasskeyOff = 'authPasswordChangedPasskeyOff';
+  static const authDeviceUnlockOffTitle = 'authDeviceUnlockOffTitle';
+  static const authDeviceUnlockOffDescription =
+      'authDeviceUnlockOffDescription';
+  static const authPasskeyOffTitle = 'authPasskeyOffTitle';
+  static const authPasskeyOffDescription = 'authPasskeyOffDescription';
+  static const authUseExistingPasskey = 'authUseExistingPasskey';
+  static const authExistingPasskeyPending = 'authExistingPasskeyPending';
+  static const authExistingPasskeyNotFound = 'authExistingPasskeyNotFound';
+  static const authExistingPasskeyUnsupported =
+      'authExistingPasskeyUnsupported';
+  static const authExistingPasskeyProviderError =
+      'authExistingPasskeyProviderError';
+  static const authPasskeySetupInterrupted = 'authPasskeySetupInterrupted';
+  static const authExistingPasskeyReady = 'authExistingPasskeyReady';
+  static const authExistingPasskeyOffDescription =
+      'authExistingPasskeyOffDescription';
+  static const authPasskeyProtectedDevice = 'authPasskeyProtectedDevice';
+  static const authUseDeviceUnlockInstead = 'authUseDeviceUnlockInstead';
+  static const authPasskeyLostDeviceDescription =
+      'authPasskeyLostDeviceDescription';
+  static const authPasskeyLostDeviceGeneratedDescription =
+      'authPasskeyLostDeviceGeneratedDescription';
+  static const authChooseAnotherPasskeyWithPassword =
+      'authChooseAnotherPasskeyWithPassword';
+  static const authUseDeviceUnlockWithPassword =
+      'authUseDeviceUnlockWithPassword';
+  static const authPasskeyChosen = 'authPasskeyChosen';
+  static const authStopUsingPasskey = 'authStopUsingPasskey';
+  static const authPasskeyRemoving = 'authPasskeyRemoving';
+  static const authPasskeyRemoved = 'authPasskeyRemoved';
+  static const authPasswordChangedDevicePasskeyOff =
+      'authPasswordChangedDevicePasskeyOff';
+  static const authSecurityKeyInsertTitle = 'authSecurityKeyInsertTitle';
+  static const authSecurityKeyInsert = 'authSecurityKeyInsert';
+  static const authSecurityKeyNoAccessTitle = 'authSecurityKeyNoAccessTitle';
+  static const authSecurityKeyNoAccess = 'authSecurityKeyNoAccess';
+  static const authSecurityKeyReinsertTitle = 'authSecurityKeyReinsertTitle';
+  static const authSecurityKeyReinsert = 'authSecurityKeyReinsert';
+  static const authSecurityKeyChooseKeyTitle = 'authSecurityKeyChooseKeyTitle';
+  static const authSecurityKeyChooseKey = 'authSecurityKeyChooseKey';
+  static const authSecurityKeyPinTitle = 'authSecurityKeyPinTitle';
+  static const authSecurityKeyPinLabel = 'authSecurityKeyPinLabel';
+  static const authSecurityKeyPinWrong = 'authSecurityKeyPinWrong';
+  static const authSecurityKeyPinTries = 'authSecurityKeyPinTries';
+  static const authSecurityKeyPinLastTry = 'authSecurityKeyPinLastTry';
+  static const authSecurityKeyPinTooShort = 'authSecurityKeyPinTooShort';
+  static const authSecurityKeyPinTooLong = 'authSecurityKeyPinTooLong';
+  static const authSecurityKeyTouchTitle = 'authSecurityKeyTouchTitle';
+  static const authSecurityKeyTouch = 'authSecurityKeyTouch';
+  static const authSecurityKeyTimedOutTitle = 'authSecurityKeyTimedOutTitle';
+  static const authSecurityKeyTimedOut = 'authSecurityKeyTimedOut';
+  static const authSecurityKeyChooseAccountTitle =
+      'authSecurityKeyChooseAccountTitle';
+  static const authSecurityKeyChooseAccount = 'authSecurityKeyChooseAccount';
+  static const authSecurityKeyUnnamedPasskey = 'authSecurityKeyUnnamedPasskey';
+  static const authSecurityKeyPasskeyUnusable =
+      'authSecurityKeyPasskeyUnusable';
+  static const authSecurityKeyPasskeyNotFound =
+      'authSecurityKeyPasskeyNotFound';
+  static const authSecurityKeyUnsupported = 'authSecurityKeyUnsupported';
+  static const authOpenWithoutPasskey = 'authOpenWithoutPasskey';
+  static const authOpenWithoutPasskeyPending = 'authOpenWithoutPasskeyPending';
+  static const authOpenedWithoutPasskey = 'authOpenedWithoutPasskey';
+  static const swapAssetPreparationUnavailable =
+      'swapAssetPreparationUnavailable';
+  static const swapAvailabilityChecking = 'swapAvailabilityChecking';
+  static const swapAvailabilityUnavailable = 'swapAvailabilityUnavailable';
+  static const swapPreparingAssets = 'swapPreparingAssets';
+  static const swapCheckingFunds = 'swapCheckingFunds';
+  static const swapQuoteSlow = 'swapQuoteSlow';
+  static const swapEstimateUpdating = 'swapEstimateUpdating';
+  static const swapEstimatePlaceholder = 'swapEstimatePlaceholder';
+  static const swapMoreQuotesChecking = 'swapMoreQuotesChecking';
+  static const swapNetworkFilter = 'swapNetworkFilter';
+  static const swapAllNetworks = 'swapAllNetworks';
+  static const swapReviewPeerToPeer = 'swapReviewPeerToPeer';
+  static const swapConfirmSwap = 'swapConfirmSwap';
+  static const swapBackToWallet = 'swapBackToWallet';
+  static const swapViewAsset = 'swapViewAsset';
+  static const swapReceiptDetails = 'swapReceiptDetails';
+  static const swapProgressDetails = 'swapProgressDetails';
+  static const swapUpdatingBalance = 'swapUpdatingBalance';
+  static const swapCheckingTransferTitle = 'swapCheckingTransferTitle';
+  static const swapCheckingTransferBody = 'swapCheckingTransferBody';
+  static const swapBetterOptionAvailable = 'swapBetterOptionAvailable';
+  static const swapPreviousEstimate = 'swapPreviousEstimate';
+  static const swapLegalConsentCompact = 'swapLegalConsentCompact';
+  static const swapReviewToWallet = 'swapReviewToWallet';
+  static const swapReviewSameWallet = 'swapReviewSameWallet';
+  static const swapReviewCostsUnknownNote = 'swapReviewCostsUnknownNote';
+  static const swapReviewUpdatedIntro = 'swapReviewUpdatedIntro';
+  static const swapReviewUpdatedFallback = 'swapReviewUpdatedFallback';
+  static const swapReviewUpdatedSpoken = 'swapReviewUpdatedSpoken';
+  static const swapProgressDeliveryDetail = 'swapProgressDeliveryDetail';
+  static const swapProgressFewMinutes = 'swapProgressFewMinutes';
+  static const swapProgressActionNoPageBody = 'swapProgressActionNoPageBody';
+  static const swapProgressEndedTitle = 'swapProgressEndedTitle';
+  static const swapProgressStillChecking = 'swapProgressStillChecking';
+  static const swapProgressLoading = 'swapProgressLoading';
+  static const swapProgressNotFoundTitle = 'swapProgressNotFoundTitle';
+  static const swapProgressNotFoundBody = 'swapProgressNotFoundBody';
+  static const swapOpenActivity = 'swapOpenActivity';
+  static const swapBackToActivity = 'swapBackToActivity';
+  static const swapBalanceUpdated = 'swapBalanceUpdated';
+  static const swapBalanceNotRefreshed = 'swapBalanceNotRefreshed';
+  static const swapActivityLoading = 'swapActivityLoading';
+  static const swapAmountToPayIn = 'swapAmountToPayIn';
+  static const swapAmountToPayInUsd = 'swapAmountToPayInUsd';
+  static const swapA11yNoEstimate = 'swapA11yNoEstimate';
+  static const swapA11yReceiveEstimate = 'swapA11yReceiveEstimate';
+  static const swapA11yReceiveEstimateUsd = 'swapA11yReceiveEstimateUsd';
+  static const swapWalletSwaps = 'swapWalletSwaps';
+  static const swapWalletSummaryInProgress = 'swapWalletSummaryInProgress';
+  static const swapWalletSummaryAttention = 'swapWalletSummaryAttention';
+  static const swapWalletSummaryReceived = 'swapWalletSummaryReceived';
+  static const walletHomeTotalBalance = 'walletHomeTotalBalance';
+  static const walletHomeShowBalances = 'walletHomeShowBalances';
+  static const walletHomeEmptyHint = 'walletHomeEmptyHint';
+  static const walletHomeChooseAsset = 'walletHomeChooseAsset';
+  static const walletHomeNothingToSend = 'walletHomeNothingToSend';
+  static const walletHomeNothingToSendHint = 'walletHomeNothingToSendHint';
+  static const walletHomeNoAssets = 'walletHomeNoAssets';
+  static const walletHomeAssetDetails = 'walletHomeAssetDetails';
+  static const walletHomeHiddenAssets = 'walletHomeHiddenAssets';
+  static const walletMoveImportOption = 'walletMoveImportOption';
+  static const walletMoveImportOptionHint = 'walletMoveImportOptionHint';
+  static const walletMoveReceiveTitle = 'walletMoveReceiveTitle';
+  static const walletMoveReceiveStepOld = 'walletMoveReceiveStepOld';
+  static const walletMoveReceiveCodeLabel = 'walletMoveReceiveCodeLabel';
+  static const walletMoveReceiveExpiry = 'walletMoveReceiveExpiry';
+  static const walletMoveReceiveStepScan = 'walletMoveReceiveStepScan';
+  static const walletMoveReceiveRenewed = 'walletMoveReceiveRenewed';
+  static const walletMoveReceiveScan = 'walletMoveReceiveScan';
+  static const walletMoveFailureNotMoveCodeNew =
+      'walletMoveFailureNotMoveCodeNew';
+  static const walletMoveFailureNotMoveCodeOld =
+      'walletMoveFailureNotMoveCodeOld';
+  static const walletMoveFailureWrongStepNew = 'walletMoveFailureWrongStepNew';
+  static const walletMoveFailureWrongStepOld = 'walletMoveFailureWrongStepOld';
+  static const walletMoveFailureVersion = 'walletMoveFailureVersion';
+  static const walletMoveFailureExpired = 'walletMoveFailureExpired';
+  static const walletMoveFailureDamaged = 'walletMoveFailureDamaged';
+  static const walletMoveFailureNotForThisPhone =
+      'walletMoveFailureNotForThisPhone';
+  static const walletMoveFailureStaleOffer = 'walletMoveFailureStaleOffer';
+  static const walletMoveSettingsTitle = 'walletMoveSettingsTitle';
+  static const walletMoveSettingsDescription = 'walletMoveSettingsDescription';
+  static const walletMoveSettingsAction = 'walletMoveSettingsAction';
+  static const walletMoveSendTitle = 'walletMoveSendTitle';
+  static const walletMoveSendIntro = 'walletMoveSendIntro';
+  static const walletMoveSendStepNew = 'walletMoveSendStepNew';
+  static const walletMoveSendStepConfirm = 'walletMoveSendStepConfirm';
+  static const walletMoveSendStepReply = 'walletMoveSendStepReply';
+  static const walletMoveSendWarning = 'walletMoveSendWarning';
+  static const walletMoveSendStays = 'walletMoveSendStays';
+  static const walletMoveSendScan = 'walletMoveSendScan';
+  static const walletMoveSendReplyTitle = 'walletMoveSendReplyTitle';
+  static const walletMoveSendReplyHint = 'walletMoveSendReplyHint';
+  static const walletMoveSendReplyCodeLabel = 'walletMoveSendReplyCodeLabel';
+  static const walletMoveSendReplyCountdown = 'walletMoveSendReplyCountdown';
+  static const walletMoveSendReplyHidden = 'walletMoveSendReplyHidden';
+  static const walletMoveSendInterrupted = 'walletMoveSendInterrupted';
+  static const walletMoveSendUnsupported = 'walletMoveSendUnsupported';
+  static const walletMoveSendReadFailed = 'walletMoveSendReadFailed';
+  static const walletTransferReviewTitle = 'walletTransferReviewTitle';
+  static const walletTransferReviewName = 'walletTransferReviewName';
+  static const walletTransferReviewType = 'walletTransferReviewType';
+  static const walletTransferReviewNewName = 'walletTransferReviewNewName';
+  static const walletTransferPhraseNotConfirmed =
+      'walletTransferPhraseNotConfirmed';
+  static const walletTransferKeepPhrase = 'walletTransferKeepPhrase';
+  static const walletTransferOpening = 'walletTransferOpening';
+  static const passkeyBackupTitle = 'passkeyBackupTitle';
+  static const passkeyBackupDescription = 'passkeyBackupDescription';
+  static const passkeyBackupStatusOff = 'passkeyBackupStatusOff';
+  static const passkeyBackupSetUp = 'passkeyBackupSetUp';
+  static const passkeyBackupAddAnother = 'passkeyBackupAddAnother';
+  static const passkeyBackupStoreICloud = 'passkeyBackupStoreICloud';
+  static const passkeyBackupStoreDrive = 'passkeyBackupStoreDrive';
+  static const passkeyBackupStoreFile = 'passkeyBackupStoreFile';
+  static const passkeyBackupEntryProvider = 'passkeyBackupEntryProvider';
+  static const passkeyBackupEntryProviderUnknown =
+      'passkeyBackupEntryProviderUnknown';
+  static const passkeyBackupEntryCreated = 'passkeyBackupEntryCreated';
+  static const passkeyBackupEntrySynced = 'passkeyBackupEntrySynced';
+  static const passkeyBackupEntryNotSynced = 'passkeyBackupEntryNotSynced';
+  static const passkeyBackupEntryChecked = 'passkeyBackupEntryChecked';
+  static const passkeyBackupEntryNotChecked = 'passkeyBackupEntryNotChecked';
+  static const passkeyBackupCheckHint = 'passkeyBackupCheckHint';
+  static const passkeyBackupCheck = 'passkeyBackupCheck';
+  static const passkeyBackupSaveFile = 'passkeyBackupSaveFile';
+  static const passkeyBackupRemove = 'passkeyBackupRemove';
+  static const passkeyBackupCheckOk = 'passkeyBackupCheckOk';
+  static const passkeyBackupRemoveTitle = 'passkeyBackupRemoveTitle';
+  static const passkeyBackupRemoveBody = 'passkeyBackupRemoveBody';
+  static const passkeyBackupRemoveConfirm = 'passkeyBackupRemoveConfirm';
+  static const passkeyBackupRemoved = 'passkeyBackupRemoved';
+  static const passkeyBackupLoadFailed = 'passkeyBackupLoadFailed';
+  static const passkeyBackupFileSaved = 'passkeyBackupFileSaved';
+  static const passkeyBackupFileCanceled = 'passkeyBackupFileCanceled';
+  static const passkeyBackupFileUnconfirmed = 'passkeyBackupFileUnconfirmed';
+  static const passkeyBackupFileFailed = 'passkeyBackupFileFailed';
+  static const passkeyBackupSetupTitle = 'passkeyBackupSetupTitle';
+  static const passkeyBackupSetupExplainTitle =
+      'passkeyBackupSetupExplainTitle';
+  static const passkeyBackupSetupWhat = 'passkeyBackupSetupWhat';
+  static const passkeyBackupSetupWhereTitle = 'passkeyBackupSetupWhereTitle';
+  static const passkeyBackupSetupWhere = 'passkeyBackupSetupWhere';
+  static const passkeyBackupSetupWhoTitle = 'passkeyBackupSetupWhoTitle';
+  static const passkeyBackupSetupWhoYou = 'passkeyBackupSetupWhoYou';
+  static const passkeyBackupSetupWhoShared = 'passkeyBackupSetupWhoShared';
+  static const passkeyBackupSetupWhoAccount = 'passkeyBackupSetupWhoAccount';
+  static const passkeyBackupSetupStolenDevice =
+      'passkeyBackupSetupStolenDevice';
+  static const passkeyBackupSetupKeepPhrase = 'passkeyBackupSetupKeepPhrase';
+  static const passkeyBackupStoreTitle = 'passkeyBackupStoreTitle';
+  static const passkeyBackupStoreICloudHint = 'passkeyBackupStoreICloudHint';
+  static const passkeyBackupStoreDriveHint = 'passkeyBackupStoreDriveHint';
+  static const passkeyBackupStoreFileHint = 'passkeyBackupStoreFileHint';
+  static const passkeyBackupPromptsTitle = 'passkeyBackupPromptsTitle';
+  static const passkeyBackupPromptAuthorize = 'passkeyBackupPromptAuthorize';
+  static const passkeyBackupPromptCreate = 'passkeyBackupPromptCreate';
+  static const passkeyBackupPromptConfirm = 'passkeyBackupPromptConfirm';
+  static const passkeyBackupPromptDrive = 'passkeyBackupPromptDrive';
+  static const passkeyBackupWorkingTitle = 'passkeyBackupWorkingTitle';
+  static const passkeyBackupWorking = 'passkeyBackupWorking';
+  static const passkeyBackupDoneTitle = 'passkeyBackupDoneTitle';
+  static const passkeyBackupDoneICloud = 'passkeyBackupDoneICloud';
+  static const passkeyBackupDoneDrive = 'passkeyBackupDoneDrive';
+  static const passkeyBackupDoneFile = 'passkeyBackupDoneFile';
+  static const passkeyBackupDoneProvider = 'passkeyBackupDoneProvider';
+  static const passkeyBackupDoneNotSynced = 'passkeyBackupDoneNotSynced';
+  static const passkeyBackupDoneNextTitle = 'passkeyBackupDoneNextTitle';
+  static const passkeyBackupDoneNext = 'passkeyBackupDoneNext';
+  static const passkeyBackupSaveFileAction = 'passkeyBackupSaveFileAction';
+  static const passkeyBackupSaveFileLater = 'passkeyBackupSaveFileLater';
+  static const passkeyBackupUnsupportedWallet =
+      'passkeyBackupUnsupportedWallet';
+  static const passkeyBackupReadFailed = 'passkeyBackupReadFailed';
+  static const passkeyBackupFailureNotConfigured =
+      'passkeyBackupFailureNotConfigured';
+  static const passkeyBackupFailureUnavailable =
+      'passkeyBackupFailureUnavailable';
+  static const passkeyBackupFailureCanceled = 'passkeyBackupFailureCanceled';
+  static const passkeyBackupFailurePrfUnavailable =
+      'passkeyBackupFailurePrfUnavailable';
+  static const passkeyBackupFailureLocalOnly = 'passkeyBackupFailureLocalOnly';
+  static const passkeyBackupFailureCreatedElsewhere =
+      'passkeyBackupFailureCreatedElsewhere';
+  static const passkeyBackupFailureNotReproducible =
+      'passkeyBackupFailureNotReproducible';
+  static const passkeyBackupFailureStoreUnavailable =
+      'passkeyBackupFailureStoreUnavailable';
+  static const passkeyBackupFailureStoreUnavailableAny =
+      'passkeyBackupFailureStoreUnavailableAny';
+  static const passkeyBackupFailureStorageFailed =
+      'passkeyBackupFailureStorageFailed';
+  static const passkeyBackupFailureNoBackupFound =
+      'passkeyBackupFailureNoBackupFound';
+  static const passkeyBackupFailureWrongPasskey =
+      'passkeyBackupFailureWrongPasskey';
+  static const passkeyBackupFailureDamaged = 'passkeyBackupFailureDamaged';
+  static const passkeyBackupFailureOtherRelyingParty =
+      'passkeyBackupFailureOtherRelyingParty';
+  static const passkeyBackupFailureNewerVersion =
+      'passkeyBackupFailureNewerVersion';
+  static const passkeyBackupFailureInterrupted =
+      'passkeyBackupFailureInterrupted';
+  static const passkeyBackupFailureGeneric = 'passkeyBackupFailureGeneric';
+  static const passkeyBackupRestoreOption = 'passkeyBackupRestoreOption';
+  static const passkeyBackupRestoreOptionHint =
+      'passkeyBackupRestoreOptionHint';
+  static const passkeyBackupRestoreTitle = 'passkeyBackupRestoreTitle';
+  static const passkeyBackupRestoreIntro = 'passkeyBackupRestoreIntro';
+  static const passkeyBackupRestoreFromICloud =
+      'passkeyBackupRestoreFromICloud';
+  static const passkeyBackupRestoreFromICloudHint =
+      'passkeyBackupRestoreFromICloudHint';
+  static const passkeyBackupRestoreFromDrive = 'passkeyBackupRestoreFromDrive';
+  static const passkeyBackupRestoreFromDriveHint =
+      'passkeyBackupRestoreFromDriveHint';
+  static const passkeyBackupRestoreFromFile = 'passkeyBackupRestoreFromFile';
+  static const passkeyBackupRestoreFromFileHint =
+      'passkeyBackupRestoreFromFileHint';
+  static const passkeyBackupRestoreSearching = 'passkeyBackupRestoreSearching';
+  static const passkeyBackupRestoreFoundTitle =
+      'passkeyBackupRestoreFoundTitle';
+  static const passkeyBackupRestoreFoundHint = 'passkeyBackupRestoreFoundHint';
+  static const passkeyBackupRestoreItem = 'passkeyBackupRestoreItem';
+  static const passkeyBackupRestoreNoneFound = 'passkeyBackupRestoreNoneFound';
+  static const passkeyBackupRestoreOtherPlace =
+      'passkeyBackupRestoreOtherPlace';
+  static const passkeyBackupRestoreUnlockingTitle =
+      'passkeyBackupRestoreUnlockingTitle';
+  static const passkeyBackupRestoreUnlocking = 'passkeyBackupRestoreUnlocking';
+  static const passkeyBackupRestoreFileRejected =
+      'passkeyBackupRestoreFileRejected';
+  static const walletMoveCheckCodeLabel = 'walletMoveCheckCodeLabel';
+  static const walletMoveCheckCodeSpoken = 'walletMoveCheckCodeSpoken';
+  static const walletMoveReviewCheckHint = 'walletMoveReviewCheckHint';
+  static const walletMoveReviewCodesMatch = 'walletMoveReviewCodesMatch';
+  static const walletMoveReviewCodesDiffer = 'walletMoveReviewCodesDiffer';
+  static const walletMoveReceiveDiscarded = 'walletMoveReceiveDiscarded';
+  static const passkeyBackupEntryFileNotSaved =
+      'passkeyBackupEntryFileNotSaved';
+  static const passkeyBackupEntryUnfinished = 'passkeyBackupEntryUnfinished';
+  static const passkeyBackupSaveFileNow = 'passkeyBackupSaveFileNow';
+  static const walletMoveScannerTitle = 'walletMoveScannerTitle';
+  static const walletMoveScannerOldPhone = 'walletMoveScannerOldPhone';
+  static const walletMoveScannerNewPhone = 'walletMoveScannerNewPhone';
+  static const walletMoveCameraDenied = 'walletMoveCameraDenied';
+  static const walletMoveCameraUnavailable = 'walletMoveCameraUnavailable';
+  static const walletMoveOpenSettings = 'walletMoveOpenSettings';
+  static const walletMoveCheckCodeWorking = 'walletMoveCheckCodeWorking';
+  static const walletMoveCheckCodeFailed = 'walletMoveCheckCodeFailed';
+  static const walletMoveSendClearedTitle = 'walletMoveSendClearedTitle';
+  static const walletMoveSendCleared = 'walletMoveSendCleared';
+  static const walletMoveSendClearedWithCode = 'walletMoveSendClearedWithCode';
+  static const walletMoveSendShowAgain = 'walletMoveSendShowAgain';
+  static const walletMoveSendTooLarge = 'walletMoveSendTooLarge';
+  static const walletMoveReceiveCleared = 'walletMoveReceiveCleared';
+  static const walletTransferScreenLockNote = 'walletTransferScreenLockNote';
+  static const passkeyBackupPromptSavedICloud =
+      'passkeyBackupPromptSavedICloud';
+  static const passkeyBackupPromptSavedDrive = 'passkeyBackupPromptSavedDrive';
+  static const passkeyBackupPromptSaveFile = 'passkeyBackupPromptSaveFile';
+  static const passkeyBackupRestorePrfUnavailable =
+      'passkeyBackupRestorePrfUnavailable';
+  static const passkeyBackupCheckNamed = 'passkeyBackupCheckNamed';
+  static const passkeyBackupSaveFileNamed = 'passkeyBackupSaveFileNamed';
+  static const passkeyBackupRemoveNamed = 'passkeyBackupRemoveNamed';
+  static const passkeyBackupRemoveFileNote = 'passkeyBackupRemoveFileNote';
 }
