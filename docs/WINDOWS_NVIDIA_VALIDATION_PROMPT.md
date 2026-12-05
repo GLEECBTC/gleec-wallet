@@ -1,8 +1,9 @@
 # Windows NVIDIA validation handoff
 
-For this release, keep the Wallet runner and WebView2 fixes and the KDF pin
-listed below. Wallet loads the DLL through Dart FFI. Run the close checks on
-the Windows host and compare them with the [last Windows run](AUTH_WINDOWS_VALIDATION.md).
+To reproduce the Windows comparison, use the Wallet runner and WebView2 fixes
+with the frozen SDK and KDF pins below. Wallet loads the DLL through Dart FFI.
+Run the close checks on the Windows host and compare them with the
+[4 December results](AUTH_WINDOWS_VALIDATION.md).
 The isolated Wallet still exited with `0xC0000409` in the tests that loaded
 the pinned DLL.
 
@@ -15,7 +16,7 @@ raw dumps off GitHub. Retain the current driver for the first comparison.
 
 | Input | Value |
 | --- | --- |
-| Follow-up branch | `fix/windows-nvidia-release-gate` |
+| Patched Wallet | `22bdd46f77ad5b17c9dac174d545a2abeda400e4` |
 | Baseline Wallet | `0fd4813ac41a232d6bf015527a2782f7ede3e6e2` |
 | SDK | `77ac019d62a7155fa1ef866869cfc589f0e9199b` |
 | Pinned KDF | `fd8249c904ae1c75d66fce1c1e361686f13d723c` |
@@ -27,17 +28,23 @@ From an existing clone, create separate worktrees. Run the SDK checkout and
 build steps in each worktree whose build is needed.
 
 ```powershell
-git fetch origin refs/heads/fix/windows-nvidia-release-gate
-$ReviewedWallet = git rev-parse FETCH_HEAD
+$ReviewedWallet = '22bdd46f77ad5b17c9dac174d545a2abeda400e4'
+$BaselineWallet = '0fd4813ac41a232d6bf015527a2782f7ede3e6e2'
+$ExpectedSdk = '77ac019d62a7155fa1ef866869cfc589f0e9199b'
+git fetch origin $ReviewedWallet $BaselineWallet
+if ($LASTEXITCODE -ne 0) { throw 'Could not fetch the comparison commits.' }
 "Wallet revision under test $ReviewedWallet"
 $ValidationRoot = Join-Path $env:TEMP ('GleecNvidia-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $ValidationRoot | Out-Null
 $Wallet = Join-Path $ValidationRoot 'wallet'
 $Baseline = Join-Path $ValidationRoot 'baseline'
 git worktree add --detach $Wallet $ReviewedWallet
-git worktree add --detach $Baseline 0fd4813ac41a232d6bf015527a2782f7ede3e6e2
+git worktree add --detach $Baseline $BaselineWallet
 Set-Location $Wallet
 git submodule update --init --recursive
+if ($LASTEXITCODE -ne 0 -or (git -C sdk rev-parse HEAD) -ne $ExpectedSdk) {
+  throw 'SDK pin does not match the Windows comparison.'
+}
 git rev-parse HEAD
 git -C sdk rev-parse HEAD
 flutter --version
