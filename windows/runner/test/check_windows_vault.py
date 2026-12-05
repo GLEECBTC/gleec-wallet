@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compile/link the real Windows vault against an explicitly supplied SDK.
+"""Compile/link Windows vault and runner checks against an explicit SDK.
 
 Uses a cargo-xwin/xwin-layout Windows SDK/CRT and Flutter's bundled engine
 sources; downloads nothing and never runs a Windows binary unless --run is set.
@@ -75,6 +75,7 @@ def main():
         "vault": project / "windows/runner/credential_vault_channel.cpp",
         "passkey": project / "windows/runner/passkey_channel.cpp",
         "window": project / "windows/runner/flutter_window.cpp",
+        "runner": project / "windows/runner/main.cpp",
         "envelope_test": Path(__file__).with_name("credential_vault_envelope_test.cpp"),
         "standard_codec": common / "standard_codec.cc",
         "reply_manager": reply_source,
@@ -91,8 +92,26 @@ def main():
         "shell32.lib", "ole32.lib", "user32.lib", "advapi32.lib", "uuid.lib",
     ], check=True)
     print(f"Linked Windows validation harness: {executable}", flush=True)
+
+    # Standalone lifecycle test with a fixed Flutter DPI value. All Win32
+    # operations use the Windows SDK imports and production Win32Window code.
+    for source in [project / "windows/runner/win32_window.cpp",
+                   Path(__file__).with_name("win32_window_close_test.cpp")]:
+        subprocess.run([
+            args.compiler, *flags, "/DFLUTTER_DESKTOP_LIBRARY",
+            f"/Fo{output / (source.stem + '.obj')}", "--", str(source),
+        ], check=True)
+    close_test = output / "win32_window_close_test.exe"
+    subprocess.run([
+        args.linker, "/nologo", "/machine:x64", "/subsystem:console", "/opt:ref",
+        f"/out:{close_test}", *[f"/libpath:{path}" for path in libraries],
+        str(output / "win32_window.obj"), str(output / "win32_window_close_test.obj"),
+        "user32.lib", "advapi32.lib", "dwmapi.lib",
+    ], check=True)
+    print(f"Linked Windows runner lifecycle tests: {close_test}", flush=True)
     if args.run:
         subprocess.run([str(executable)], check=True)
+        subprocess.run([str(close_test)], check=True)
     else:
         print("Runtime checks were NOT run. Execute this harness on Windows; Hello still requires device testing.")
 
