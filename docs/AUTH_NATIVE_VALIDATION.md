@@ -203,8 +203,9 @@ Terminal Services notifications.
   `windows/runner/test/check_windows_vault.py --flutter-sdk <3.41.4-root>
   --xwin-sdk <xwin-root> --compiler <clang-cl> --linker <lld-link>
   --output <temporary-directory>`. The December x64 run verified release
-  packaging and KDF startup with P2P enabled. Wallet teardown is corrected in
-  source and awaits an NVIDIA host retest. See the
+  packaging and KDF startup with P2P enabled. On the RTX 5090, both close cases
+  with the DLL unloaded passed. All four cases with the pinned DLL loaded still
+  exited with the native fail-fast status. See the
   [Windows evidence and remaining checks](AUTH_WINDOWS_VALIDATION.md).
 
 ### Native package and local-device follow-up
