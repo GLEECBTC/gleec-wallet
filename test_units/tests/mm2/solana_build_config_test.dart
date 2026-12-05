@@ -312,6 +312,7 @@ void main() {
         engine,
         '46769c4df3b043669eee59508bf1af017157dcdd',
         'fd8249c904ae1c75d66fce1c1e361686f13d723c',
+        production,
       });
       for (final commit in SolanaBuildConfig.enginesWithOpenWithdrawalDefects) {
         expect(
