@@ -1,5 +1,6 @@
 import 'dart:io'
     if (dart.library.js_interop) 'window_close_handler_exit_stub.dart';
+import 'dart:ui' show AppExitResponse, AppExitType;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -17,7 +18,8 @@ import 'package:web_dex/shared/utils/window/window.dart';
 /// A widget that handles window close events and SDK disposal across all platforms.
 ///
 /// This widget uses different strategies based on the platform:
-/// - Desktop (Windows, macOS, Linux): Uses flutter_window_close for native window close handling
+/// - Windows: Uses Flutter's cancelable application exit request.
+/// - macOS and Linux: Uses flutter_window_close for native window close handling.
 ///   On Linux, native code uses workaround to bypass GTK cleanup to prevent crashes
 /// - Web: Uses showMessageBeforeUnload for browser beforeunload event
 /// - Mobile (iOS, Android): Uses WidgetsBindingObserver for lifecycle management
@@ -28,10 +30,23 @@ class WindowCloseHandler extends StatefulWidget {
   /// Creates a WindowCloseHandler.
   ///
   /// The [child] parameter must not be null.
-  const WindowCloseHandler({super.key, required this.child});
+  const WindowCloseHandler({
+    super.key,
+    required this.child,
+    this.disposeWalletEngine = _disposeWalletEngine,
+    this.requestApplicationExit,
+  });
 
   /// The widget below this widget in the tree.
   final Widget child;
+
+  /// Stops the wallet engine and releases its SDK resources.
+  final Future<void> Function() disposeWalletEngine;
+
+  /// Dispatches a Windows exit request through the platform binding by default.
+  final Future<AppExitResponse> Function(AppExitType)? requestApplicationExit;
+
+  static Future<void> _disposeWalletEngine() => mm2.dispose();
 
   @override
   State<WindowCloseHandler> createState() => _WindowCloseHandlerState();
@@ -41,6 +56,13 @@ class _WindowCloseHandlerState extends State<WindowCloseHandler>
     with WidgetsBindingObserver {
   /// Tracks if the SDK has been disposed to prevent multiple disposal attempts
   bool _hasSdkBeenDisposed = false;
+  bool _windowsClosePending = false;
+
+  late final bool _usesWindowsExit =
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.windows;
+
+  late final bool _pluginClosesWindow =
+      PlatformTuner.isNativeDesktop && !_usesWindowsExit;
 
   @override
   void initState() {
@@ -50,8 +72,20 @@ class _WindowCloseHandlerState extends State<WindowCloseHandler>
 
   /// Sets up the appropriate close handler based on the platform.
   void _setupCloseHandler() {
-    if (PlatformTuner.isNativeDesktop) {
-      // Desktop platforms: Use flutter_window_close for all platforms
+    if (_usesWindowsExit) {
+      WidgetsBinding.instance.addObserver(this);
+      // Flutter only intercepts native close requests for the last window.
+      // Forward other close requests, including when a browser window is open.
+      final requestExit =
+          widget.requestApplicationExit ??
+          ServicesBinding.instance.exitApplication;
+      FlutterWindowClose.setWindowShouldCloseHandler(() async {
+        // Flutter posts the quit message after the exit request is approved.
+        // Returning true would destroy the HWND during a platform call.
+        await requestExit(AppExitType.cancelable);
+        return false;
+      });
+    } else if (_pluginClosesWindow) {
       // On Linux, we use flutter_window_close for dialog, but return false to prevent
       // standard window closing, then manually trigger exit via SystemNavigator
       FlutterWindowClose.setWindowShouldCloseHandler(() async {
@@ -79,8 +113,22 @@ class _WindowCloseHandlerState extends State<WindowCloseHandler>
         'This will close Gleec Wallet and stop all trading activities.',
       );
     } else {
-      // Mobile platforms: Use lifecycle observer
       WidgetsBinding.instance.addObserver(this);
+    }
+  }
+
+  @override
+  Future<AppExitResponse> didRequestAppExit() async {
+    if (!_usesWindowsExit) return AppExitResponse.exit;
+    if (_windowsClosePending) return AppExitResponse.cancel;
+    if (_hasSdkBeenDisposed) return AppExitResponse.exit;
+
+    _windowsClosePending = true;
+    try {
+      final shouldClose = await _handleWindowClose();
+      return shouldClose ? AppExitResponse.exit : AppExitResponse.cancel;
+    } finally {
+      _windowsClosePending = false;
     }
   }
 
@@ -90,7 +138,7 @@ class _WindowCloseHandlerState extends State<WindowCloseHandler>
 
     // Dispose SDK when app is terminated or detached from UI
     // This applies to mobile platforms
-    if (state == AppLifecycleState.detached) {
+    if (!_usesWindowsExit && state == AppLifecycleState.detached) {
       _disposeSDKIfNeeded();
     }
   }
@@ -148,20 +196,23 @@ class _WindowCloseHandlerState extends State<WindowCloseHandler>
   Future<void> _disposeSDKIfNeeded() async {
     if (!_hasSdkBeenDisposed) {
       _hasSdkBeenDisposed = true;
+      final disposeWalletEngine = widget.disposeWalletEngine;
 
       try {
         final getIt = GetIt.I;
-        if (getIt.isRegistered<Mm2Api>()) {
-          await getIt<Mm2Api>().dispose();
-          getIt.unregister<Mm2Api>();
-        }
+        try {
+          if (getIt.isRegistered<Mm2Api>()) {
+            await getIt<Mm2Api>().dispose();
+            getIt.unregister<Mm2Api>();
+          }
 
-        if (getIt.isRegistered<SparklineRepository>()) {
-          await getIt<SparklineRepository>().dispose();
-          getIt.unregister<SparklineRepository>();
+          if (getIt.isRegistered<SparklineRepository>()) {
+            await getIt<SparklineRepository>().dispose();
+            getIt.unregister<SparklineRepository>();
+          }
+        } finally {
+          await disposeWalletEngine();
         }
-
-        await mm2.dispose();
         log('Window close handler: SDK disposed successfully');
       } catch (e, s) {
         log('Window close handler: error during SDK disposal - $e');
@@ -172,12 +223,10 @@ class _WindowCloseHandlerState extends State<WindowCloseHandler>
 
   @override
   void dispose() {
-    // Clean up based on platform
-    if (PlatformTuner.isNativeDesktop) {
-      // Desktop platforms: Remove flutter_window_close handler
+    if (_usesWindowsExit || _pluginClosesWindow) {
       FlutterWindowClose.setWindowShouldCloseHandler(null);
-    } else if (!kIsWeb) {
-      // Mobile platforms: Remove lifecycle observer
+    }
+    if (!kIsWeb && !_pluginClosesWindow) {
       WidgetsBinding.instance.removeObserver(this);
     }
 
