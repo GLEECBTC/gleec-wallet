@@ -1,0 +1,2 @@
+# Git apply needs LF for empty context lines in the Windows WebView patch.
+windows/cmake/inappwebview-0.6.0.patch text eol=lf

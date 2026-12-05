@@ -202,10 +202,11 @@ Terminal Services notifications.
   as an x64 PE using real DPAPI/WinRT/WTS imports. The reproducible command is
   `windows/runner/test/check_windows_vault.py --flutter-sdk <3.41.4-root>
   --xwin-sdk <xwin-root> --compiler <clang-cl> --linker <lld-link>
-  --output <temporary-directory>`. No Windows executable was run; release
-  packaging and Windows Hello/device behavior remain unverified. See
-  [Windows validation](AUTH_WINDOWS_VALIDATION.md) for the final cross-compile
-  evidence and physical-device checklist.
+  --output <temporary-directory>`. The December x64 run verified release
+  packaging and KDF startup with P2P enabled. On the RTX 5090, both close cases
+  with the DLL unloaded passed. All four cases with the pinned DLL loaded still
+  exited with the native fail-fast status. See the
+  [Windows evidence and remaining checks](AUTH_WINDOWS_VALIDATION.md).
 
 ### Native package and local-device follow-up
 
