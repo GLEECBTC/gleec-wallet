@@ -28,11 +28,13 @@ build steps in each worktree whose build is needed.
 
 ```powershell
 git fetch origin refs/heads/fix/windows-nvidia-release-gate
+$ReviewedWallet = git rev-parse FETCH_HEAD
+"Wallet revision under test $ReviewedWallet"
 $ValidationRoot = Join-Path $env:TEMP ('GleecNvidia-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $ValidationRoot | Out-Null
 $Wallet = Join-Path $ValidationRoot 'wallet'
 $Baseline = Join-Path $ValidationRoot 'baseline'
-git worktree add --detach $Wallet FETCH_HEAD
+git worktree add --detach $Wallet $ReviewedWallet
 git worktree add --detach $Baseline 0fd4813ac41a232d6bf015527a2782f7ede3e6e2
 Set-Location $Wallet
 git submodule update --init --recursive
@@ -150,10 +152,12 @@ reason. Keep the raw dump local and put the sanitized findings in the report.
 ## Compare KDF cold starts
 
 Use x64 Python and the standalone probe below. Each invocation loads the library
-into a fresh process and creates a new temporary database. Modes use either no
-P2P or just the loopback relay. The probe checks the empty wallet catalog,
-verifies the expected source via `version` and records start and stop status.
-Run the identity control with P2P enabled after the cold-start repetitions.
+into a fresh process and creates a new temporary database. The probe checks the
+empty wallet catalog, verifies the expected source via `version`, and records
+start and stop status. The loopback option sets the seed address to `127.0.0.1`.
+Start a compatible local peer separately and verify it connected before
+reporting loopback peer coverage. Run the identity control with P2P enabled
+after the cold-start repetitions.
 
 ```powershell
 $Dll = (Resolve-Path "$Framework/windows/bin/kdflib.dll").Path
@@ -161,9 +165,9 @@ $Probe = (Resolve-Path 'tool/auth_native_artifacts/windows_kdf_probe.py').Path
 $Pinned = 'fd8249c'
 $ProbeLog = Join-Path $ValidationRoot 'pinned-kdf-startup.txt'
 function Test-KdfColdStarts($Library, $Revision, $Log) {
-  foreach ($Mode in @('off', 'loopback')) {
+  foreach ($Mode in @('off', 'loopback-seed')) {
     $Options = @('--expected-version', $Revision)
-    if ($Mode -eq 'loopback') { $Options += '--p2p-loopback' }
+    if ($Mode -eq 'loopback-seed') { $Options += '--p2p-loopback' }
     foreach ($Attempt in 1..10) {
       "P2P $Mode, cold start $Attempt" | Tee-Object -FilePath $Log -Append
       python $Probe $Library @Options | Tee-Object -FilePath $Log -Append
