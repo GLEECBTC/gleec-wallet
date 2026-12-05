@@ -21,11 +21,12 @@ a GeForce RTX 5090 and NVIDIA Studio driver `621.40`.
 Full wallet UI, live balances and Windows Hello were outside this run. NVIDIA
 driver attribution remains unverified.
 
-## This release
+## Pinned comparison
 
-Keep the Wallet runner and WebView2 shutdown fixes on SDK `77ac019d` and KDF
-`fd8249c`. Wallet loads `kdflib.dll` beside `gleecdex.exe` through Dart FFI.
-The KDF archive also includes `kdf.exe` for standalone runs.
+The [Windows reproduction](WINDOWS_NVIDIA_VALIDATION_PROMPT.md) uses the Wallet
+runner and WebView2 fixes on SDK `77ac019d` and KDF `fd8249c`. Wallet loads
+`kdflib.dll` beside `gleecdex.exe` through Dart FFI. The KDF archive also
+includes `kdf.exe` for standalone runs.
 
 ### Normal window close
 
