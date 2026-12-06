@@ -1,5 +1,74 @@
 # Windows authentication release gate
 
+## Windows x64 release evidence
+
+The reported 4 December 2026 run used Windows 11 x64 build `26300.9974`,
+a GeForce RTX 5090 and NVIDIA Studio driver `621.40`.
+
+| Component | Tested revision |
+| --- | --- |
+| Wallet `dev` | `0fd4813ac` |
+| SDK | `77ac019d62a7155fa1ef866869cfc589f0e9199b` |
+| KDF | `fd8249c904ae1c75d66fce1c1e361686f13d723c` |
+
+| Check | Result | Observation |
+| --- | --- | --- |
+| Windows x64 release packaging | **PASS** | The release built with the checksum-verified `kdflib.dll`. |
+| KDF startup and wallet lifecycle with P2P enabled and a loopback peer | **PASS** | Launched from a different working directory, the isolated Flutter runner loaded the DLL from beside its executable. KDF reached RPC-ready, created a disposable wallet, stopped, and reopened the wallet with the same identity. |
+| Direct3D 11 smoke test | **PASS** | The two-minute test verified 3,881 readbacks. Windows logged zero new GPU timeouts during the test. |
+| KDF lifecycle during Direct3D rendering | **PASS** | A separate KDF lifecycle probe passed with Direct3D rendering active in the same process. |
+
+Full wallet UI, live balances and Windows Hello were outside this run. NVIDIA
+driver attribution remains unverified.
+
+## This release
+
+Keep the Wallet runner and WebView2 shutdown fixes on SDK `77ac019d` and KDF
+`fd8249c`. Wallet loads `kdflib.dll` beside `gleecdex.exe` through Dart FFI.
+The KDF archive also includes `kdf.exe` for standalone runs.
+
+### Normal window close
+
+Wallet waits for close confirmation and SDK disposal. The runner then leaves
+the Win32 message loop before destroying the Flutter controller. This avoids
+destroying the window from inside the Flutter method call.
+
+The original WebView2 plugin also crashed in CoreMessaging during DLL unload.
+The Windows build patches plugin version 0.6.0 to drain its dispatcher queue
+after Flutter shuts down and before COM exits. The WebView2 test app closed with the plugin idle,
+with a page loaded and while a page was still starting. [Dispatcher queue shutdown](https://learn.microsoft.com/en-us/windows/win32/api/dispatcherqueue/nf-dispatcherqueue-createdispatcherqueuecontroller).
+
+The Windows x64 release built with Flutter 3.50.0. CMake accepted the pinned
+DLL, and the Win32 lifecycle harness passed all three cases. On the RTX 5090
+with Studio driver `621.40`, the isolated Wallet runner gave these results.
+
+| Pinned KDF state | Browser closed | Browser open |
+| --- | --- | --- |
+| Unloaded | Cancel worked and confirm exited `0` | Cancel worked and confirm exited `0` |
+| Active | `0xC0000409` | `0xC0000409` |
+| Already stopped | `0xC0000409` | `0xC0000409` |
+
+The close-test dumps pointed to the pinned DLL's exception handler. A separate
+native check reproduced the same fail-fast on a recoverable RPC cancellation.
+The KDF issue stays open for a later DLL update.
+
+### KDF startup before wallet creation with P2P disabled
+
+With a fresh database and no wallet, the pinned DLL reached RPC in 0/10 starts
+with P2P disabled and 10/10 with a loopback peer. In the failed runs,
+`mm2_main` returned `0` before the worker exited. The loopback test also
+reopened the disposable wallet with the same identity.
+
+## Other Windows checks
+
+- The Win32 runner harness compiled and linked as x64 with both Flutter
+  3.41.4 and 3.50.0. Three close widget tests passed on macOS with both
+  Flutter versions, including the multiple-window case.
+- Eighteen SDK startup and library path checks passed against the pinned SDK.
+  All ten Windows packaging checks passed.
+- The full Wallet unit suite stopped during setup when the sandbox denied the
+  loopback listener for the Windows extraction test.
+
 ## Implemented and checked locally
 
 The credential vault uses user-scoped DPAPI. Windows Hello supplies a separate
@@ -40,11 +109,9 @@ or linking.
   and executable images disguised as DLLs. Ten synthetic packaging cases pass,
   including rejection of an ARM64 app paired with the x64 library.
 
-These checks do **not** establish successful Windows execution, Hello behavior,
-signed release packaging, DPAPI account isolation or GPU compatibility. No
-usable Windows VM was configured on the available macOS host. The old SDK had
-disabled native Windows loading with a comment about NVIDIA crashes, so a
-successful KDF startup on an NVIDIA-equipped x64 PC is a specific release gate.
+The November checks covered compilation, linking and artifact verification on
+macOS. Historical SDK comments about crashes on NVIDIA motivated the December
+KDF startup check on an NVIDIA-equipped PC.
 
 ## Repeatable automated checks
 
@@ -60,12 +127,17 @@ python3 windows/runner/test/check_windows_vault.py \
   --output /path/to/temporary-validation-output
 ```
 
-The script compiles the real channel, integration and harness, then links
-`credential_vault_envelope_test.exe`. It explicitly reports that runtime tests
-were not run. On a Windows host, pass `--run` or execute that file directly.
-The harness uses synthetic unfunded values and temporary files; it checks
-DPAPI round trips, wallet/policy/revision binding, tampering, atomic persistence,
-and channel teardown/lock-message routing. It does not show a Hello dialog.
+The script compiles the channel and runner and links two Windows x64 tests.
+On a Windows host, pass `--run` or execute the test binaries directly.
+
+| Test binary | Coverage |
+| --- | --- |
+| `credential_vault_envelope_test.exe` | DPAPI round trips, wallet/policy/revision binding, tampering, atomic persistence, and channel teardown/lock-message routing. |
+| `win32_window_close_test.exe` | Real Win32 messages and windows for normal close, direct `DestroyWindow`, and failed startup. Flutter's DPI query is fixed in the test. |
+
+The Dart regressions in `test_units/sdk/window_close_handler_test.dart` cover
+cancel, repeated close requests, approval after engine disposal and forwarding a
+native close when another window is open. The app unit suite includes them.
 
 SDK package checks (set `GLEEC_CMAKE` if CMake is not on PATH):
 
@@ -83,21 +155,21 @@ cmake -DKDF_FRAMEWORK_DIR=/path/to/komodo_defi_framework \
   -P /path/to/komodo_defi_framework/windows/validate_native_library.cmake
 ```
 
-## Windows host/device help required
+## Remaining Windows host/device checks
 
 Provide a Windows 11 **x64** PC with Windows Hello PIN configured and, for the
 biometric checks, a working fingerprint reader or Hello camera. Use a disposable
 unfunded wallet and keep its recovery phrase private. A second disposable Windows
-account is needed for the DPAPI isolation check. Include an NVIDIA-equipped PC
-because of the historical native-engine issue; do not infer ARM64 support from
-these x64 artifacts.
+account is needed for the DPAPI isolation check. Use the December NVIDIA
+configuration for the crash follow-up where available.
 
-1. Build the complete app with Flutter 3.41.4, Visual Studio 2022's Desktop C++
-   workload and Windows SDK 10.0.26100. Run `flutter build windows --release`
+1. Build the complete app with the Flutter version in `.fvmrc`, Visual Studio
+   2022's Desktop C++ workload and Windows SDK 10.0.26100. Run `flutter build windows --release`
    after the repository's normal dependency/assets setup. Verify the packaged
-   directory includes `kdflib.dll`, then launch it from a different working
-   directory. Create an unfunded wallet, reopen it and check balances load.
-   Record OS/build, GPU/driver, app commit and whether any native crash occurs.
+   directory includes `kdflib.dll`, then launch the complete Wallet UI from a
+   different working directory. Create and reopen an unfunded wallet, check
+   live balance loading, and close the window normally. Record OS/build,
+   GPU/driver, app commit and the process exit result.
 2. Exercise enrollment and return with biometrics and PIN, cancellation,
    repeated incorrect attempts/lockout, and unavailable/unconfigured Hello.
    Return must use the last successful immutable wallet with at most one

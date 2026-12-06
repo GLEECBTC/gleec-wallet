@@ -53,6 +53,8 @@ Prefer implementing platform interop in Dart as far as supported APIs allow. Use
 
 Detailed instructions for building and running the app can be found in `docs/BUILD_RUN_APP.md` and other files in the `docs/` directory. See `README.md` for an overview of available documentation, and `docs/TESTING.md` for every test surface.
 
+Agents may pass `--dart-define=GEO_BLOCK=disabled` to Flutter for any local Gleec Wallet build, including release-mode qualification builds.
+
 The majority of the crypto/API-related operations are abstracted out to the `komodo_defi_sdk` and its associated packages e.g. `komodo_defi_types`.
 
 ### Komodo DeFi Flutter SDK
