@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:equatable/equatable.dart';
 import 'package:flutter/foundation.dart' show ValueGetter;
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:komodo_coin_updates/komodo_coin_updates.dart'
+    show AssetRuntimeUpdateConfigRepository;
 import 'package:komodo_defi_sdk/komodo_defi_sdk.dart';
 import 'package:logging/logging.dart';
 import 'package:web_dex/app_config/package_information.dart';
@@ -15,9 +17,11 @@ class VersionInfoBloc extends Bloc<VersionInfoEvent, VersionInfoState> {
   VersionInfoBloc({
     required Mm2Api mm2Api,
     required KomodoDefiSdk komodoDefiSdk,
+    AssetRuntimeUpdateConfigRepository? sdkBuildConfig,
     Duration? pollInterval,
   }) : _mm2Api = mm2Api,
        _komodoDefiSdk = komodoDefiSdk,
+       _sdkBuildConfig = sdkBuildConfig ?? AssetRuntimeUpdateConfigRepository(),
        _pollInterval = pollInterval ?? const Duration(minutes: 5),
        super(const VersionInfoInitial()) {
     on<LoadVersionInfo>(_onLoadVersionInfo);
@@ -28,6 +32,10 @@ class VersionInfoBloc extends Bloc<VersionInfoEvent, VersionInfoState> {
 
   final Mm2Api _mm2Api;
   final KomodoDefiSdk _komodoDefiSdk;
+
+  /// The SDK build config bundled with the app, which names the coins commit
+  /// the build bundled.
+  final AssetRuntimeUpdateConfigRepository _sdkBuildConfig;
   final Duration _pollInterval;
   Timer? _pollTimer;
   static final Logger _logger = Logger('VersionInfoBloc');
@@ -76,6 +84,14 @@ class VersionInfoBloc extends Bloc<VersionInfoEvent, VersionInfoState> {
       // Continue without API version if it fails
     }
 
+    final bundledCommit = await _loadBundledCoinsCommit();
+    if (bundledCommit != null) {
+      currentInfo = currentInfo.copyWith(
+        bundledCoinsCommit: () => bundledCommit,
+      );
+      emit(currentInfo);
+    }
+
     try {
       final currentCommit = await _komodoDefiSdk.assets.currentCoinsCommit;
       final latestCommit = await _komodoDefiSdk.assets.latestCoinsCommit;
@@ -99,6 +115,18 @@ class VersionInfoBloc extends Bloc<VersionInfoEvent, VersionInfoState> {
       _logger.severe('Failed to load SDK coins commits', e, s);
       // Continue without SDK commits if it fails
     }
+  }
+
+  /// Reads the coins commit from the bundled SDK build config. The SDK's
+  /// current commit is the catalog in use, which a runtime coins update
+  /// replaces, so it cannot name what the build bundled.
+  Future<String?> _loadBundledCoinsCommit() async {
+    final config = await _sdkBuildConfig.tryLoad();
+    if (config == null) {
+      _logger.severe('Failed to load the bundled coins commit');
+      return null;
+    }
+    return _tryParseCommitHash(config.bundledCoinsRepoCommit);
   }
 
   Future<void> _onStartPeriodicPolling(
