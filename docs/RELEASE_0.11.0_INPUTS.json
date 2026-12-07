@@ -70,7 +70,14 @@
         "linux",
         "windows"
       ],
-      "requires_eligible_backend": true
+      "requires_eligible_backend": true,
+      "release_define": "WALLET_EXISTING_PASSKEY_ENABLED=true",
+      "release_define_platforms": [
+        "android",
+        "ios",
+        "macos"
+      ],
+      "release_define_requires": "live dex.gleec.com site association and a passed signed-build round"
     },
     "wallet_move": {
       "default_platforms": [
@@ -81,7 +88,9 @@
     "passkey_backup": {
       "enabled_by_default": true,
       "requires_configured_relying_party": true,
-      "google_drive_default": false
+      "relying_party": null,
+      "google_drive_default": false,
+      "google_drive_in_release": false
     },
     "solana_devnet_trading": true,
     "windows_kdf": {
