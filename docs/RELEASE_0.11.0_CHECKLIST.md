@@ -102,16 +102,14 @@ the release can support. Native passkey reuse on Android, iPhone, iPad and Mac
 needs the site association first. Passkey backup needs a backup domain.
 
 - [ ] Put the Play app signing key's SHA-256 in `web/.well-known/assetlinks.json`
-  (`dev` change "feat(hosting): serve Android asset links for native passkey
-  reuse"), squash it into `dev` and carry it here. CI's tool tests fail until
-  the placeholder is replaced.
+  on [#3678](https://github.com/GLEECBTC/gleec-wallet/pull/3678). CI's tool
+  tests fail until the placeholder is replaced.
 - [ ] Enable Associated Domains on the `com.GleecDEX.wallet` App ID and
   regenerate the iOS App Store, macOS Developer ID and macOS development
   profiles. iOS needs this whatever the gates: its entitlements claim
   `webcredentials:dex.gleec.com` since #3612.
-- [ ] Then squash the macOS entitlement change ("feat(macos): claim
-  dex.gleec.com web credentials in release builds") into `dev` and carry it
-  here.
+- [ ] Then squash #3678 (the Android asset links and the macOS entitlement)
+  into `dev` and carry it here.
 - [ ] Deploy the web app from the tagged `main` commit. Check that
   `tool/verify_web_deploy.sh https://dex.gleec.com` passes and that Google's
   and Apple's caches show both association files.

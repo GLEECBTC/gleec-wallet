@@ -34,9 +34,10 @@ only stops new bindings; existing ones keep working.
    passing.
 2. **Accounts.** Get the Play app signing fingerprint and regenerate the Apple
    profiles ([accounts](#2-apple-and-google-accounts)).
-3. **Gate changes.** Squash the two [site association](#1-site-association)
-   changes into `dev`, then carry them into `release-0.11.0` as fresh commits
-   in a focused PR. Never merge `dev` into the release branch.
+3. **Gate changes.** Squash the [site association](#1-site-association)
+   changes ([#3678](https://github.com/GLEECBTC/gleec-wallet/pull/3678)) into
+   `dev`, then carry them into `release-0.11.0` as a fresh commit in a focused
+   PR. Never merge `dev` into the release branch.
 4. **Promote.** Merge [#3659](https://github.com/GLEECBTC/gleec-wallet/pull/3659)
    into `main` with a merge commit after an independent approval, and tag the
    verified `main` commit.
@@ -64,8 +65,8 @@ Production still runs the 0.10.0 deploy, whose generated files name no app: on
 7 December Google's Digital Asset Links API listed no statements for the site.
 [Passkey reuse](AUTH_PASSKEY_REUSE.md) has the background.
 
-- **Android** (`dev` change "feat(hosting): serve Android asset links for
-  native passkey reuse"). It adds `web/.well-known/assetlinks.json` with a
+- **Android** ([#3678](https://github.com/GLEECBTC/gleec-wallet/pull/3678),
+  into `dev`). It adds `web/.well-known/assetlinks.json` with a
   placeholder fingerprint and teaches `tool/verify_web_deploy.sh` to check
   both files. Before it merges, replace `PLAY_APP_SIGNING_SHA256_FINGERPRINT`
   with the Play app signing key's SHA-256 as `AA:BB:…`. CI's tool tests fail
@@ -73,11 +74,12 @@ Production still runs the 0.10.0 deploy, whose generated files name no app: on
 - **iPhone and iPad.** Nothing to change: `ios/Runner/Runner.entitlements`
   claims `webcredentials:dex.gleec.com`, and the site's Apple file names
   `B52ZCS7TMQ.com.GleecDEX.wallet`.
-- **Mac** (`dev` change "feat(macos): claim dex.gleec.com web credentials in
-  release builds"). It adds the same entitlement to
-  `macos/Runner/Release.entitlements`. Merge it only after the macOS profiles
-  are regenerated. Pull-request CI builds macOS unsigned, so it can't catch a
-  stale profile, and the first signed build on `dev` would fail.
+- **Mac** (also [#3678](https://github.com/GLEECBTC/gleec-wallet/pull/3678)).
+  It adds the same entitlement to `macos/Runner/Release.entitlements`. Merge
+  it only after the macOS profiles are regenerated. Pull-request CI builds
+  macOS unsigned, and Desktop Builds doesn't run on pushes to `dev`, so a
+  stale profile first fails a dispatched Desktop Builds run or the build of
+  the published release.
 
 ## 2. Apple and Google accounts
 
