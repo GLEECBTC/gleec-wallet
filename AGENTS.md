@@ -61,6 +61,17 @@ The SDK is vendored into this repo as the `sdk/` submodule (upstream: `komodo-de
 
 For features involving RPC requests, the typed request/response classes in `sdk/packages/komodo_defi_rpc_methods/lib/src/rpc_methods/` are the reference — they are grouped by domain (`activation/`, `hd_wallet/`, `transaction_history/`, `trading/`, …). Read the applicable request, its response shape, and its existing callers before adding one.
 
+## KDF is read-only
+
+KDF, the Komodo DeFi Framework engine, belongs to the KDF team. Agents never write to a KDF repository: `GLEECBTC/kdf-internal`, `GLEECBTC/komodo-defi-framework` or `KomodoPlatform/komodo-defi-framework`.
+
+- No pushes, branches, tags, pull requests, merges, reviews, comments, issues or CI runs there, whether by git, `gh`, the GitHub API, an MCP tool or a browser.
+- Write KDF code only to debug a problem locally. Never commit it to a KDF branch or to any other repository, and never ship it in a build meant for others.
+- Hand what you find to the maintainer you work for: the problem, the evidence and your local patch if you have one. The KDF team decides what changes in KDF.
+- Reading KDF is fine, and so is building a downloaded copy locally for tests.
+- Wallet and SDK code that uses KDF changes as usual. The SDK's `komodo_defi_framework` package is SDK code, and moving the SDK's KDF pin to a build the KDF team published is an SDK change.
+- If a task seems to need a change in KDF, stop and say what would have to change there.
+
 ## PR Guidance
 
 Commit messages should be clear and descriptive. When opening a pull request, summarize the purpose of the change and reference related issues when appropriate. Ensure commit messages and PR title follow the Conventional Commits standard.
