@@ -1,13 +1,15 @@
 """Run the deploy verifier against fixture sites through a fake curl; no network.
 
-The first test serves this repository's own wrapper assets under the headers
-firebase.json declares, so a wrapper, config and verifier that drift apart fail
-here rather than on the first deploy after the merge.
+The first test serves this repository's own wrapper assets and app association
+files under the headers firebase.json declares, so a wrapper, config and
+verifier that drift apart fail here rather than on the first deploy after the
+merge.
 """
 
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -15,6 +17,11 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / 'tool/verify_web_deploy.sh'
 PAGES = 'assets/assets/web_pages'
+WELL_KNOWN = ('apple-app-site-association', 'assetlinks.json')
+# What Firebase serves when hosting.appAssociation is AUTO; production served
+# both on 2026-11-18.
+GENERATED_ASSOCIATION = {'apple-app-site-association': '{"applinks":{"apps":[],"details":[]}}',
+                         'assetlinks.json': '[]'}
 SCRIPT_TAG = '<script src="fiat_widget.js"></script>'
 UNPATCHED_SCRIPT = '''window.addEventListener('load', function () {
   const urlParam = new URLSearchParams(window.location.search).get('fiatUrl');
@@ -34,8 +41,9 @@ from urllib.parse import parse_qs, urlsplit
 site = Path(os.environ['TEST_SITE'])
 url = urlsplit(sys.argv[-1])
 if '--dump-header' in sys.argv:
-    headers = json.loads((site / 'headers.json').read_text())
-    lines = ['HTTP/2 200'] + [f'{key}: {value}' for key, value in headers[url.path].items()]
+    headers = json.loads((site / 'headers.json').read_text())[url.path]
+    status = headers.pop(':status', '200')
+    lines = [f'HTTP/2 {status}'] + [f'{key}: {value}' for key, value in headers.items()]
     sys.stdout.write('\r\n'.join(lines) + '\r\n\r\n')
     sys.exit(0)
 attempt = int(parse_qs(url.query)['cachebust'][0].split('-')[0]) if url.query else 1
@@ -83,15 +91,30 @@ class VerifyWebDeployTest(unittest.TestCase):
         (site / PAGES / 'fiat_widget.html').write_text(html)
         if script is not None:
             (site / PAGES / 'fiat_widget.js').write_text(script)
+        shutil.copytree(ROOT / 'web/.well-known', site / '.well-known')
+        # Only the repository test reads the committed fingerprint.
+        (site / '.well-known/assetlinks.json').write_text(self.signed_links())
         self.write_headers(site)
         return site
 
-    def write_headers(self, site, **overrides):
-        paths = ['/', f'/{PAGES}/fiat_widget.html', f'/{PAGES}/fiat_widget.js']
+    def write_headers(self, site, well_known=None, **overrides):
+        paths = ['/', f'/{PAGES}/fiat_widget.html', f'/{PAGES}/fiat_widget.js',
+                 *(f'/.well-known/{name}' for name in WELL_KNOWN)]
         headers = {path: hosting_headers(path) for path in paths}
         for path, values in overrides.items():
             headers[f'/{PAGES}/{path}'].update(values)
+        for name, values in (well_known or {}).items():
+            headers[f'/.well-known/{name}'].update(values)
         (site / 'headers.json').write_text(json.dumps(headers))
+
+    def write_association(self, name, body):
+        (self.site / '.well-known' / name).write_text(body)
+
+    def signed_links(self):
+        """The repository's asset links with a well-formed stand-in fingerprint."""
+        links = json.loads((ROOT / 'web/.well-known/assetlinks.json').read_text())
+        links[0]['target']['sha256_cert_fingerprints'] = [':'.join(['AB'] * 32)]
+        return json.dumps(links)
 
     def verify(self, **environment):
         return subprocess.run(['bash', str(SCRIPT), 'https://fixture.invalid'],
@@ -102,7 +125,7 @@ class VerifyWebDeployTest(unittest.TestCase):
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
         for reason in reasons:
             self.assertIn('FAIL  ' + reason, result.stdout)
-        self.assertNotIn('PASS', result.stdout)
+        self.assertNotRegex(result.stdout, r'(?m)^PASS')
 
     def assert_no_script_check_passed(self, result):
         for check in ('allowlist is present', 'no unvalidated atob()',
@@ -110,6 +133,9 @@ class VerifyWebDeployTest(unittest.TestCase):
             self.assertNotIn(check, result.stdout)
 
     def test_repository_wrapper_and_hosting_config_pass(self):
+        # Fails until web/.well-known/assetlinks.json holds the Play app
+        # signing key's fingerprint in place of its placeholder.
+        shutil.copy(ROOT / 'web/.well-known/assetlinks.json', self.site / '.well-known')
         result = self.verify()
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertNotIn('FAIL', result.stdout)
@@ -118,8 +144,55 @@ class VerifyWebDeployTest(unittest.TestCase):
                       'no unvalidated atob() -> iframe.src sink',
                       'postMessage target origin is pinned',
                       'fiat_widget.html cache-control:',
-                      'fiat_widget.js cache-control:'):
+                      'fiat_widget.js cache-control:',
+                      'apple-app-site-association names B52ZCS7TMQ.com.GleecDEX.wallet',
+                      'apple-app-site-association content-type: application/json',
+                      'assetlinks.json grants handle_all_urls',
+                      'assetlinks.json grants get_login_creds',
+                      'assetlinks.json carries a SHA-256 certificate fingerprint',
+                      'assetlinks.json content-type: application/json'):
             self.assertIn('ok    ' + check, result.stdout)
+
+    def test_association_with_a_fingerprint_passes(self):
+        result = self.verify()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn('ok    assetlinks.json carries a SHA-256 certificate fingerprint', result.stdout)
+
+    def test_placeholder_fingerprint_fails(self):
+        links = json.loads(self.signed_links())
+        links[0]['target']['sha256_cert_fingerprints'] = ['PLAY_APP_SIGNING_SHA256_FINGERPRINT']
+        self.write_association('assetlinks.json', json.dumps(links))
+        self.assert_fails(self.verify(), 'assetlinks.json still holds the placeholder')
+
+    def test_generated_association_fails(self):
+        for name, body in GENERATED_ASSOCIATION.items():
+            self.write_association(name, body)
+        self.assert_fails(self.verify(),
+                          'apple-app-site-association has no webcredentials',
+                          'assetlinks.json does not name com.gleec.gleecdex')
+
+    def test_missing_association_falls_through_the_rewrite_and_fails(self):
+        shutil.rmtree(self.site / '.well-known')
+        self.assert_fails(self.verify(),
+                          '/.well-known/apple-app-site-association served the app page',
+                          '/.well-known/assetlinks.json served the app page')
+
+    def test_association_without_login_credentials_fails(self):
+        self.write_association('assetlinks.json', self.signed_links().replace(
+            'delegate_permission/common.get_login_creds', 'delegate_permission/common.other'))
+        result = self.verify()
+        self.assert_fails(result, 'assetlinks.json does not grant delegate_permission/common.get_login_creds')
+        self.assertIn('ok    assetlinks.json grants handle_all_urls', result.stdout)
+
+    def test_redirected_or_mistyped_association_fails(self):
+        self.write_headers(self.site, well_known={
+            'apple-app-site-association': {':status': '301', 'Content-Type': 'text/html'},
+            'assetlinks.json': {'Content-Type': 'text/plain'},
+        })
+        self.assert_fails(self.verify(),
+                          "apple-app-site-association answered 'HTTP/2 301'",
+                          "apple-app-site-association content-type is 'text/html'",
+                          "assetlinks.json content-type is 'text/plain'")
 
     def test_missing_script_fails_closed(self):
         (self.site / PAGES / 'fiat_widget.js').unlink()
