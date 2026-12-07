@@ -1,6 +1,7 @@
 {
-  "status": "Preview candidate with the published Solana catalog, wallet defaults and SwiftPM Apple builds. The official KDF and final SDK pin are pending.",
+  "status": "Review candidate with the published Solana catalog, wallet defaults, SwiftPM Apple builds and the Wallet-owned Windows engine. The official KDF and final SDK pin are pending.",
   "prepared_on": "2026-12-02",
+  "updated_on": "2026-12-07",
   "app": {
     "version": "0.11.0+0",
     "release_branch": "release-0.11.0",
@@ -12,7 +13,8 @@
     "initial_rc_commit": "4a4f66f52631493f7e30ad5b3234f649686061fc"
   },
   "sdk": {
-    "preview_commit": "595f96a6189054d7ad13c6eb84ec05e92cce1a0e",
+    "preview_commit": "71f6a3b7d81c276318f284f0e73b44bef702858b",
+    "previous_preview_commit": "595f96a6189054d7ad13c6eb84ec05e92cce1a0e",
     "package_version": "0.10.0",
     "final_main_pin": null,
     "initial_preview_commit": "9eddb263168c0e4e5de7d06d96558efc33dc345c"
@@ -81,6 +83,12 @@
       "requires_configured_relying_party": true,
       "google_drive_default": false
     },
-    "solana_devnet_trading": true
+    "solana_devnet_trading": true,
+    "windows_kdf": {
+      "transport": "executable",
+      "dart_define": "GLEEC_WINDOWS_EXECUTABLE_KDF=true",
+      "bundled_executable": "kdf.exe",
+      "startup_handoff": "current-user named pipe"
+    }
   }
 }

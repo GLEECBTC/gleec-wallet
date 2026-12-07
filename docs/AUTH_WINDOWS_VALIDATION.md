@@ -23,9 +23,17 @@ driver attribution remains unverified.
 
 ## This release
 
-Keep the Wallet runner and WebView2 shutdown fixes on SDK `77ac019d` and KDF
-`fd8249c`. Wallet loads `kdflib.dll` beside `gleecdex.exe` through Dart FFI.
-The KDF archive also includes `kdf.exe` for standalone runs.
+Wallet 0.11.0 keeps the Wallet runner and WebView2 shutdown fixes and KDF
+`fd8249c`, on SDK `71f6a3b7`, the merge of [SDK #472](https://github.com/GLEECBTC/komodo-defi-sdk-flutter/pull/472).
+The Windows release build sets `GLEEC_WINDOWS_EXECUTABLE_KDF=true`. The Wallet
+then starts the archive's `kdf.exe` as its own process and passes its startup
+settings through a current-user named pipe, instead of loading `kdflib.dll`
+beside `gleecdex.exe` through Dart FFI. A build without the define still loads
+the DLL.
+
+The results below were recorded on 4 December with SDK `77ac019d`, which loaded
+the DLL. The close and startup checks still need a run with the executable
+engine and the release defines.
 
 ### Normal window close
 
