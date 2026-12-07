@@ -2,8 +2,9 @@
 
 This is for the release owner who builds, signs and publishes 0.11.0 on a
 private machine with every new feature open that the release can support. No
-workflow in this repository publishes: CI builds validation artifacts, unsigned
-on pull requests. Every value below was checked against `release-0.11.0` at
+workflow in this repository publishes or signs: CI builds unsigned validation
+artifacts, because the repository holds none of the signing secrets its
+workflows read. Every value below was checked against `release-0.11.0` at
 `b55abea6` on 7 December 2026. The official KDF and the final SDK pin are still
 pending, so the [official input freeze](RELEASE_0.11.0_CHECKLIST.md#official-input-freeze)
 comes first.
@@ -75,11 +76,13 @@ Production still runs the 0.10.0 deploy, whose generated files name no app: on
   claims `webcredentials:dex.gleec.com`, and the site's Apple file names
   `B52ZCS7TMQ.com.GleecDEX.wallet`.
 - **Mac** (also [#3678](https://github.com/GLEECBTC/gleec-wallet/pull/3678)).
-  It adds the same entitlement to `macos/Runner/Release.entitlements`. Merge
-  it only after the macOS profiles are regenerated. Pull-request CI builds
-  macOS unsigned, and Desktop Builds doesn't run on pushes to `dev`, so a
-  stale profile first fails a dispatched Desktop Builds run or the build of
-  the published release.
+  It adds the same entitlement to `macos/Runner/Release.entitlements`. CI
+  can't check it: every CI macOS build is unsigned, so the entitlement is
+  never embedded there. A dispatched Desktop Builds run on 7 December skipped
+  the certificate and profile steps for lack of secrets. The first build to
+  use the entitlement is the signed `Release-production` build, so regenerate
+  the macOS profiles before signing. With a stale profile, signing fails or
+  macOS refuses to launch the app.
 
 ## 2. Apple and Google accounts
 
@@ -101,8 +104,10 @@ Production still runs the 0.10.0 deploy, whose generated files name no app: on
     its iOS entitlements claim `webcredentials:dex.gleec.com` (new in #3612);
   - the macOS Developer ID profile `GleecDEX-B52ZCS7TMQ-Provisioning-Profile`,
     for `Release-production`;
-  - the macOS development profile CI downloads (`MAC_APP_DEVELOPMENT`, for
-    `Release`), and any local development profiles.
+  - the macOS development profile (`MAC_APP_DEVELOPMENT`, for `Release`) and
+    any local development profiles. Desktop Builds would download that
+    profile from App Store Connect, but the repository has no App Store
+    Connect key, so CI never signs.
 
   Once the capability is on, another domain, such as a backup domain, needs
   no new profiles.

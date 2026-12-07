@@ -104,12 +104,13 @@ needs the site association first. Passkey backup needs a backup domain.
 - [ ] Put the Play app signing key's SHA-256 in `web/.well-known/assetlinks.json`
   on [#3678](https://github.com/GLEECBTC/gleec-wallet/pull/3678). CI's tool
   tests fail until the placeholder is replaced.
-- [ ] Enable Associated Domains on the `com.GleecDEX.wallet` App ID and
-  regenerate the iOS App Store, macOS Developer ID and macOS development
-  profiles. iOS needs this whatever the gates: its entitlements claim
-  `webcredentials:dex.gleec.com` since #3612.
-- [ ] Then squash #3678 (the Android asset links and the macOS entitlement)
-  into `dev` and carry it here.
+- [ ] Squash #3678 (the Android asset links and the macOS entitlement) into
+  `dev` and carry it here. CI signs no macOS build, so this doesn't wait for
+  the Apple profiles.
+- [ ] Before any signed build, enable Associated Domains on the
+  `com.GleecDEX.wallet` App ID and regenerate the iOS App Store, macOS
+  Developer ID and macOS development profiles. iOS needs this whatever the
+  gates: its entitlements claim `webcredentials:dex.gleec.com` since #3612.
 - [ ] Deploy the web app from the tagged `main` commit. Check that
   `tool/verify_web_deploy.sh https://dex.gleec.com` passes and that Google's
   and Apple's caches show both association files.
