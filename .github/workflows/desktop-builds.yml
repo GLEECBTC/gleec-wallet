@@ -37,7 +37,7 @@ jobs:
             # local_auth_windows / flutter_inappwebview_windows plugins are
             # upgraded to versions compatible with the VS 2026 toolchain.
             runner: windows-2022
-            build_command: flutter build windows --no-pub --release
+            build_command: flutter build windows --no-pub --release --dart-define=GLEEC_WINDOWS_EXECUTABLE_KDF=true
             artifact_path: build/windows/x64/runner/Release/*
             artifact_name: komodo-wallet-windows
           - platform: linux
@@ -156,6 +156,15 @@ jobs:
               grep -Fx "_$symbol" <<< "$exports"
             done
           done
+
+      - name: Verify Wallet-owned Windows KDF
+        if: ${{ matrix.platform == 'windows' }}
+        shell: pwsh
+        run: |
+          $kdf = 'build/windows/x64/runner/Release/kdf.exe'
+          if (-not (Test-Path -LiteralPath $kdf -PathType Leaf)) {
+            throw 'The Windows Wallet executable backend requires a bundled kdf.exe.'
+          }
 
       - name: Verify Linux runtime dependencies
         if: ${{ matrix.platform == 'linux' }}
