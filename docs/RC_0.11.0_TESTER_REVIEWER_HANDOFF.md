@@ -100,14 +100,17 @@ require it for the merge.
 
 ## Owner-authorized exceptions
 
-Charl merged these without an independent approval. Review them with the rest
-of the candidate.
+None of the merges that built this candidate had an independent approval. Each
+was merged from the owner's account with the review bypass. Review them with
+the rest of the candidate.
 
-- Into `release-0.11.0`: [#3663], [#3662], [#3665], [#3669], [#3674] and the
-  7 December review-prep carry.
-- Into `dev`: [#3660], [#3661], [#3670] and [#3675].
-- Into SDK `release-0.10.0`: [SDK #470] and [SDK #472]. SDK #472 had only an
-  automated Codex review comment.
+- Into `release-0.11.0`: [#3662], [#3663], [#3665], [#3668], [#3669], [#3674]
+  and the 7 December review-prep carry.
+- Into `dev`, then carried to the release: [#3660], [#3661], [#3664], [#3666],
+  [#3667], [#3670] and [#3675]. The fix from [#3672] reached the release
+  through #3674.
+- Into SDK `release-0.10.0`: [SDK #466], [SDK #469], [SDK #470] and
+  [SDK #472]. SDK #472 had only an automated Codex review comment.
 
 ## Open at hand-over
 
@@ -174,9 +177,14 @@ keys, wallet databases, private balances and receipts out of public reports.
 [#3661]: https://github.com/GLEECBTC/gleec-wallet/pull/3661
 [#3662]: https://github.com/GLEECBTC/gleec-wallet/pull/3662
 [#3663]: https://github.com/GLEECBTC/gleec-wallet/pull/3663
+[#3664]: https://github.com/GLEECBTC/gleec-wallet/pull/3664
 [#3665]: https://github.com/GLEECBTC/gleec-wallet/pull/3665
+[#3666]: https://github.com/GLEECBTC/gleec-wallet/pull/3666
+[#3667]: https://github.com/GLEECBTC/gleec-wallet/pull/3667
+[#3668]: https://github.com/GLEECBTC/gleec-wallet/pull/3668
 [#3669]: https://github.com/GLEECBTC/gleec-wallet/pull/3669
 [#3670]: https://github.com/GLEECBTC/gleec-wallet/pull/3670
+[#3672]: https://github.com/GLEECBTC/gleec-wallet/pull/3672
 [#3674]: https://github.com/GLEECBTC/gleec-wallet/pull/3674
 [#3675]: https://github.com/GLEECBTC/gleec-wallet/pull/3675
 [SDK #448]: https://github.com/GLEECBTC/komodo-defi-sdk-flutter/pull/448
@@ -184,6 +192,8 @@ keys, wallet databases, private balances and receipts out of public reports.
 [SDK #458]: https://github.com/GLEECBTC/komodo-defi-sdk-flutter/pull/458
 [SDK #463]: https://github.com/GLEECBTC/komodo-defi-sdk-flutter/pull/463
 [SDK #464]: https://github.com/GLEECBTC/komodo-defi-sdk-flutter/pull/464
+[SDK #466]: https://github.com/GLEECBTC/komodo-defi-sdk-flutter/pull/466
+[SDK #469]: https://github.com/GLEECBTC/komodo-defi-sdk-flutter/pull/469
 [SDK #470]: https://github.com/GLEECBTC/komodo-defi-sdk-flutter/pull/470
 [SDK #472]: https://github.com/GLEECBTC/komodo-defi-sdk-flutter/pull/472
 [KDF #49]: https://github.com/GLEECBTC/kdf-internal/pull/49
