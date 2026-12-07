@@ -1,6 +1,15 @@
 # Windows NVIDIA validation handoff
 
-For this release, keep the Wallet runner and WebView2 fixes and the KDF pin
+> **Update, 7 December 2026.** Wallet 0.11.0 now builds Windows with
+> `--dart-define=GLEEC_WINDOWS_EXECUTABLE_KDF=true` on SDK `71f6a3b7`
+> ([Wallet #3674](https://github.com/GLEECBTC/gleec-wallet/pull/3674)), so it
+> runs the pinned `kdf.exe` instead of loading the DLL. The inputs below are the
+> 4 December DLL setup. For the release check, build the current
+> `release-0.11.0` head with that define and repeat the close and startup rows.
+> KDF #52 is not part of 0.11.0. Never change, commit or push KDF code: report a
+> KDF failure as described at the end.
+
+For the 4 December run, keep the Wallet runner and WebView2 fixes and the KDF pin
 listed below. Wallet loads the DLL through Dart FFI. Run the close checks on
 the Windows host and compare them with the [last Windows run](AUTH_WINDOWS_VALIDATION.md).
 The isolated Wallet still exited with `0xC0000409` in the tests that loaded
@@ -195,8 +204,10 @@ named test failure. Include the number of successful cold starts out of the
 attempts for each DLL and mode. Include the Wallet total pass/fail/skip counts,
 whether the reopened wallet identity matched, and any remaining blockers.
 
-Fix and rerun any Wallet-side failure on a separate branch. Send a sanitized
-reproduction for any KDF failure. Update the [Windows results](AUTH_WINDOWS_VALIDATION.md).
+Fix and rerun any Wallet-side failure on a separate branch. For a KDF failure,
+send a sanitized reproduction and leave the fix to the KDF team: never change,
+commit or push KDF code (see "KDF is read-only" in `AGENTS.md`). Update the
+[Windows results](AUTH_WINDOWS_VALIDATION.md).
 Treat Windows Hello, DPAPI account isolation and other device checks in that
 file as separate release gates. If exercising them, use the disposable Windows
 accounts and have the user enter any PIN or biometric on the device.

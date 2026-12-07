@@ -17,20 +17,52 @@ test waits for its own swap UUID to appear in History.
   and the [SDK 0.10.0 RC](https://github.com/GLEECBTC/komodo-defi-sdk-flutter/pull/464)
   containing the published Solana catalog. Refresh only the wallet lockfile's
   SDK path-package versions for this preview pin.
-- [ ] Verify the SwiftPM builds on the candidate. Check the iOS device exports
-  and the bundled KDF library on both macOS architectures.
+- [x] Verify the SwiftPM builds on the candidate. Check the iOS device exports
+  and the bundled KDF library on both macOS architectures. The 4 December
+  [RC record](https://github.com/GLEECBTC/gleec-wallet/pull/3659#issuecomment-7405086672)
+  at `6f8d0efd` found the iOS device exports present and the macOS KDF universal,
+  with lifecycle 8/8 on both architectures. Later carries don't change Apple packaging.
   [Wallet #3666](https://github.com/GLEECBTC/gleec-wallet/pull/3666) · [SDK #469](https://github.com/GLEECBTC/komodo-defi-sdk-flutter/pull/469)
 - [ ] Record current-head unit, code guideline, Chrome/Safari, mobile and
-  desktop build checks and deployed preview identity on [wallet RC #3659](https://github.com/GLEECBTC/gleec-wallet/pull/3659).
+  desktop build checks and deployed preview identity on [wallet RC #3659](https://github.com/GLEECBTC/gleec-wallet/pull/3659)
+  for each new head. The 4 December record covers `6f8d0efd` only.
 - [ ] Verify manual Devnet swaps and recovery, iOS/Android phone moves, and
   eligible Windows/Linux passkey reuse. Passkey backup still needs a configured
   backup domain and signed app association, with separate OAuth setup for Drive.
+  These were still open at the 7 December hand-over, with no results recorded.
   [Authentication release gates](AUTH_RELEASE_GATES.md)
 
 The initial RC uses `charl-temp/solana-combined` at `fd8249c9` for preview. The
 [KDF release guard](../.github/workflows/kdf-pin-releasable.yml) is expected to
 fail on that pin, and remains required for promotion. The current preview SDK
 pin is on the long-lived SDK `release-0.10.0` branch.
+
+## Review hand-over — 7 December 2026
+
+The candidate went to code review on 7 December. The [tester and reviewer
+handoff](RC_0.11.0_TESTER_REVIEWER_HANDOFF.md) gives the scope, pins and open gates.
+
+- [x] Carry the Windows runner and WebView2 shutdown fixes and the Wallet-owned
+  Windows engine from [Wallet #3674](https://github.com/GLEECBTC/gleec-wallet/pull/3674)
+  and [SDK #472](https://github.com/GLEECBTC/komodo-defi-sdk-flutter/pull/472).
+  The Windows build sets `GLEEC_WINDOWS_EXECUTABLE_KDF=true`, so the Wallet
+  starts the pinned `kdf.exe` and passes its startup settings through a
+  current-user named pipe. CI fails if the bundle lacks `kdf.exe`.
+- [x] Pin SDK `71f6a3b7d81c276318f284f0e73b44bef702858b`, the merge of SDK #472
+  on `release-0.10.0` and the head of [SDK RC #464](https://github.com/GLEECBTC/komodo-defi-sdk-flutter/pull/464).
+  #3674 had pinned `86cbb3e2` from the SDK #472 branch. The merge adds the fix
+  that keeps the local event stream off any system proxy, and a test change.
+- [x] Carry the bundled versus active coins readout from
+  [Wallet #3670](https://github.com/GLEECBTC/gleec-wallet/pull/3670) (dev squash
+  `c5cdeb40`) and the agent rule that KDF is read-only
+  ([Wallet #3675](https://github.com/GLEECBTC/gleec-wallet/pull/3675)) as fresh commits.
+- [x] Leave KDF #52 out of 0.11.0. Its Windows DLL startup and shutdown changes
+  were reverted in KDF `dev` by [KDF #53](https://github.com/GLEECBTC/kdf-internal/pull/53).
+  The Wallet no longer loads the DLL on Windows, so the DLL fix tracked in
+  [KDF #51](https://github.com/GLEECBTC/kdf-internal/issues/51) doesn't gate this release.
+- [ ] Repeat the Windows close and startup checks with the executable engine and
+  the release defines, including on the NVIDIA host. The 4 December results
+  cover the DLL only. [Windows evidence](AUTH_WINDOWS_VALIDATION.md)
 
 ## Official input freeze
 
@@ -58,6 +90,10 @@ pin is on the long-lived SDK `release-0.10.0` branch.
   released SDK pin and KDF guard, sealed app build provenance, and hosted
   preview source identity with the legal availability bypass off. Reconfirm
   production LI.FI and GasFree TRON configuration in every build.
+- [ ] Build the Windows release with `--dart-define=GLEEC_WINDOWS_EXECUTABLE_KDF=true`
+  and check that the bundle holds `kdf.exe` from the official archive. Without
+  the define the Wallet loads `kdflib.dll` instead, the setup that failed the
+  4 December close checks.
 
 ## Distribution qualification
 
