@@ -14,9 +14,9 @@ Reviewed against KDF [`b1ff8f05c880d6f118124cac9ef615aa9d91bb39`](https://github
 
 The development build workflow [40693119999](https://github.com/GLEECBTC/kdf-internal/actions/runs/40693119999) built the Solana head for WASM, iOS, Android arm64/armv7, macOS, Linux and Windows. Compilation and lockfile validation do not establish a passing full engine test run.
 
-## Interim engine on dev
+## Interim preview engine
 
-The SDK pins `fd8249c904ae1c75d66fce1c1e361686f13d723c` under the temporary build label `charl-temp/solana-combined`. It extends `46769c4df3b043669eee59508bf1af017157dcdd` with Bitcoin and TRON routed swaps from KDF PR 49. The Solana withdrawal and activation source files are identical in both revisions, so the existing withdrawal guards cover the new pin. SDK PR 457 verified the seven archive checksums. [KDF PR 49](https://github.com/GLEECBTC/kdf-internal/pull/49) · [SDK PR 457](https://github.com/GLEECBTC/komodo-defi-sdk-flutter/pull/457)
+The SDK pins `887a3c24810d1fcf54a7463da5d231d80742836d` under the temporary build label `temp-preview/dev-lifi-utxo-tron`. It merges the head of KDF PR 49 (`0e2ecafab1`: Bitcoin and TRON routed swaps, already carrying KDF PR 18) into kdf-internal `dev` at `80152fa182`. Its files are identical to the earlier preview `362c5d1b6a2f486cfe03b77d0ec842f85e66372b`, and its Solana withdrawal and activation sources are identical to `fd8249c904ae1c75d66fce1c1e361686f13d723c`, so the existing withdrawal guards cover it. The seven archives are built with nitride-kdf-builds and served from `https://kdf-dev-builds.nitride.app/temp-preview-dev-lifi-utxo-tron/`: macOS uses the `native-v2` archive and Linux the `native-v1` archive, both carrying the shared library. [KDF PR 49](https://github.com/GLEECBTC/kdf-internal/pull/49)
 
 The earlier build combined KDF dev `e3392da6f5`, the PR 35 head `b1ff8f05c8`, and production main `f9632e0ec7`, including LI.FI. Native and WASM `cargo check --locked` passed for that build.
 
@@ -24,7 +24,7 @@ The earlier build’s seven artifacts were built with nitride-kdf-builds and are
 
 Production builds check at startup that the running engine is this pin, and a unit test holds `SolanaBuildConfig.productionEngineCommit` equal to it. A repin therefore updates that constant. Until SPL Max and Token-2022 withdrawals are verified on the new engine, the repin also adds it to `enginesWithOpenWithdrawalDefects`.
 
-This pin may reach `dev` only. The release guard rejects `local/...` and `charl-temp/...` KDF pins on pull requests into `main` and release branches. [`kdf-pin-releasable.yml`](../.github/workflows/kdf-pin-releasable.yml)
+The release guard rejects `local/...` and `charl-temp/...` KDF pins on pull requests into `main` and release branches. It doesn't list `temp-preview/...`, so it passes this pin, although KDF PR 49 is still unmerged. [`kdf-pin-releasable.yml`](../.github/workflows/kdf-pin-releasable.yml)
 
 KDF PR 35 landed on KDF `dev` at `439de965`. The SDK still needs a verified seven-platform archive set for a merged engine that also preserves LI.FI. Repin the SDK to that build and verify which withdrawal defects are fixed before updating `SolanaBuildConfig.enginesWithOpenWithdrawalDefects`. [KDF PR 35](https://github.com/GLEECBTC/kdf-internal/pull/35)
 
