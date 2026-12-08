@@ -11,8 +11,8 @@ owner requests reviews; this document doesn't.
 | App 0.11.0+0 | [Release PR #3659][#3659], `main...release-0.11.0` |
 | Exact head | The latest RC record on #3659 gives the head, GitHub's test merge and their tree. Review that head. |
 | SDK 0.10.0 | [SDK RC #464][SDK #464], `main...release-0.10.0` |
-| SDK gitlink | `71f6a3b7d81c276318f284f0e73b44bef702858b`, the head of SDK `release-0.10.0`: the SDK RC `595f96a6` from [SDK #470] merged with the Windows executable engine from [SDK #472] |
-| KDF | Preview `fd8249c904ae1c75d66fce1c1e361686f13d723c` from `charl-temp/solana-combined`. The official release build is still to come. |
+| SDK gitlink | `de4e006d6be8541832e8004c9b8b1ca1671b9961`, the head of SDK `release-0.10.0`: the KDF preview carry from [SDK #476] merged onto `71f6a3b7`, which merged the SDK RC `595f96a6` from [SDK #470] with the Windows executable engine from [SDK #472] |
+| KDF | Preview `887a3c24810d1fcf54a7463da5d231d80742836d` from `temp-preview/dev-lifi-utxo-tron`: kdf-internal `dev` with KDF PR 49 merged in. The official release build is still to come. |
 | Bundled coins | `b4e3fbfb0d3071a3045ef6bd7d45af6569d5955e`; runtime updates enabled |
 | Toolchain | Flutter 3.50.0, Dart 3.14.0 |
 | Inputs | The [input manifest](RELEASE_0.11.0_INPUTS.json), with archive, catalog and lockfile hashes |
@@ -37,6 +37,12 @@ The [4 December RC record][rc-record] covers head `6f8d0efd`. Since then:
   the local event stream's authenticated requests off any system proxy and
   stops them following redirects, plus a test change. The SDK package versions
   and the Wallet lockfile are unchanged.
+- The KDF preview moved from `fd8249c9` to `887a3c24`, through [SDK #476]
+  (SDK `de4e006d`). The new preview is kdf-internal `dev` with KDF PR 49 merged
+  in. It adds KDF PR 18 (concurrent HD scans and EVM/TRON RPCs with rate-limit
+  backoff) and PR 49's newer Bitcoin fixes. The library's startup code and the
+  Solana withdrawal and activation sources are unchanged. macOS now uses the
+  `native-v2` archive.
 - [Wallet #3670][#3670] shows the commit built into the app as Bundled, and the
   commit in use as Active, in Settings > Coin Assets.
 - `AGENTS.md` now says KDF is read-only for agents, and `CLAUDE.md` imports it
@@ -94,9 +100,10 @@ into an approval claim.
 - **The final head** gets its own RC record on #3659 once its checks finish.
   Pending or running jobs are not passes.
 
-`kdf_pin_releasable` fails on every head while the preview KDF `fd8249c9` is
-pinned. That is expected: the check guards promotion, and `main` doesn't
-require it for the merge.
+`kdf_pin_releasable` passes on the preview KDF `887a3c24`. The check rejects
+only the `local/` and `charl-temp/` labels, and this preview uses
+`temp-preview/`. The pass doesn't make it a release engine: KDF PR 49 is still
+unmerged, and promotion still waits for the official KDF build.
 
 ## Owner-authorized exceptions
 
@@ -196,6 +203,7 @@ keys, wallet databases, private balances and receipts out of public reports.
 [SDK #469]: https://github.com/GLEECBTC/komodo-defi-sdk-flutter/pull/469
 [SDK #470]: https://github.com/GLEECBTC/komodo-defi-sdk-flutter/pull/470
 [SDK #472]: https://github.com/GLEECBTC/komodo-defi-sdk-flutter/pull/472
+[SDK #476]: https://github.com/GLEECBTC/komodo-defi-sdk-flutter/pull/476
 [KDF #49]: https://github.com/GLEECBTC/kdf-internal/pull/49
 [KDF #51]: https://github.com/GLEECBTC/kdf-internal/issues/51
 [KDF #53]: https://github.com/GLEECBTC/kdf-internal/pull/53

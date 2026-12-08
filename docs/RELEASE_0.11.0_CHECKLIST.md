@@ -32,10 +32,13 @@ test waits for its own swap UUID to appear in History.
   These were still open at the 7 December hand-over, with no results recorded.
   [Authentication release gates](AUTH_RELEASE_GATES.md)
 
-The initial RC uses `charl-temp/solana-combined` at `fd8249c9` for preview. The
-[KDF release guard](../.github/workflows/kdf-pin-releasable.yml) is expected to
-fail on that pin, and remains required for promotion. The current preview SDK
-pin is on the long-lived SDK `release-0.10.0` branch.
+The initial RC used `charl-temp/solana-combined` at `fd8249c9` for preview. It
+now uses `temp-preview/dev-lifi-utxo-tron` at `887a3c24`: kdf-internal `dev`
+with KDF PR 49 merged in. The
+[KDF release guard](../.github/workflows/kdf-pin-releasable.yml) doesn't reject
+the `temp-preview/` label, so it passes on this preview; promotion still needs
+the official KDF build. The current preview SDK pin is on the long-lived SDK
+`release-0.10.0` branch.
 
 ## Review hand-over — 7 December 2026
 
@@ -52,6 +55,10 @@ handoff](RC_0.11.0_TESTER_REVIEWER_HANDOFF.md) gives the scope, pins and open ga
   on `release-0.10.0` and the head of [SDK RC #464](https://github.com/GLEECBTC/komodo-defi-sdk-flutter/pull/464).
   #3674 had pinned `86cbb3e2` from the SDK #472 branch. The merge adds the fix
   that keeps the local event stream off any system proxy, and a test change.
+- [x] Pin SDK `de4e006d6be8541832e8004c9b8b1ca1671b9961`, the merge of
+  [SDK #476](https://github.com/GLEECBTC/komodo-defi-sdk-flutter/pull/476) on `release-0.10.0`.
+  It carries the KDF preview `887a3c24` from `temp-preview/dev-lifi-utxo-tron`,
+  with the seven archive digests and the macOS `native-v2` archive.
 - [x] Carry the bundled versus active coins readout from
   [Wallet #3670](https://github.com/GLEECBTC/gleec-wallet/pull/3670) (dev squash
   `c5cdeb40`) and the agent rule that KDF is read-only
