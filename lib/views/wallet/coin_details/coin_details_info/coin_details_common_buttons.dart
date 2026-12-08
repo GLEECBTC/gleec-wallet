@@ -32,6 +32,7 @@ import 'package:web_dex/views/wallet/coin_details/coin_details_info/coin_address
 import 'package:web_dex/views/wallet/coin_details/coin_details_info/contract_address_button.dart';
 import 'package:web_dex/views/wallet/coin_details/coin_quick_action_scope.dart';
 import 'package:web_dex/views/wallet/coin_details/coin_page_type.dart';
+import 'package:web_dex/views/wallet/common/open_swap_with_asset.dart';
 import 'package:web_dex/views/wallet/wallet_page/common/zhtlc/zhtlc_configuration_dialog.dart';
 
 @immutable
@@ -313,7 +314,7 @@ class CoinDetailsCommonButtonsMobileLayout extends StatelessWidget {
           onPaymentRequested: (_) => selectWidget(CoinPageType.send),
           tooltip: _getBitrefillTooltip(coin),
         ),
-      if (!coin.walletOnly)
+      if (swapCanPayWith(coin))
         CoinDetailsSwapButton(
           isMobile: isMobile,
           coin: coin,
@@ -403,8 +404,7 @@ class CoinDetailsCommonButtonsDesktopLayout extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tradingState = context.watch<TradingStatusBloc>().state;
-    final canTradeCoin =
-        !coin.walletOnly && tradingState.canTradeAssets([coin.id]);
+    final canTradeCoin = canOpenSwapWithAsset(tradingState, coin);
 
     return Row(
       children: [
