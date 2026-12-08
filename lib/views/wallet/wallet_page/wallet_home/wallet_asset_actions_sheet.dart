@@ -53,7 +53,7 @@ class _AssetActionsSheet extends StatelessWidget {
       (bloc) => bloc.state.currentUser?.wallet.isHW ?? false,
     );
     final canTrade = context.select<TradingStatusBloc, bool>(
-      (bloc) => bloc.state.canTradeAssets([coin.id]),
+      (bloc) => canOpenSwapWithAsset(bloc.state, coin),
     );
 
     void run(VoidCallback action) {

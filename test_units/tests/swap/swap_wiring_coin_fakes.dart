@@ -14,8 +14,10 @@ import 'package:web_dex/bloc/cex_market_data/profit_loss/profit_loss_repository.
 import 'package:web_dex/bloc/coins_bloc/coins_bloc.dart';
 import 'package:web_dex/bloc/taker_form/taker_bloc.dart';
 import 'package:web_dex/bloc/taker_form/taker_event.dart';
+import 'package:web_dex/bloc/trading_status/trading_status_bloc.dart';
 import 'package:web_dex/bloc/transaction_history/transaction_history_bloc.dart';
 import 'package:web_dex/bloc/transaction_history/transaction_history_state.dart';
+import 'package:web_dex/shared/trading/trading_asset_policy.dart';
 
 /// DOC, a test-network UTXO coin.
 final docAsset = Asset.fromJson(const {
@@ -33,10 +35,90 @@ final docAsset = Asset.fromJson(const {
   'protocol': {'type': 'UTXO'},
 });
 
-/// What a coin page reads from the SDK: one signed-in wallet holding one
-/// coin, [docAsset], with no price.
+/// A wallet-only coin on a network routes serve. Like DOC it is on a test
+/// network, so its page's charts settle at once.
+final walletOnlySepoliaAsset = Asset.fromJson(const {
+  'coin': 'SEPOLIAETH',
+  'type': 'ETH',
+  // Short enough for the phone page's title in the test font.
+  'name': 'Sep',
+  'fname': 'Sep',
+  'wallet_only': true,
+  'mm2': 1,
+  'chain_id': 11155111,
+  'is_testnet': true,
+  'required_confirmations': 3,
+  'derivation_path': "m/44'/60'",
+  'protocol': {
+    'type': 'ETH',
+    'protocol_data': {'chain_id': 11155111},
+  },
+  'swap_contract_address': '0x0000000000000000000000000000000000000001',
+  'fallback_swap_contract': '0x0000000000000000000000000000000000000001',
+  'nodes': <Map<String, dynamic>>[],
+});
+
+/// TRX, wallet-only in the coins config, as the order book sees it.
+final trxAsset = Asset.fromJson(const {
+  'coin': 'TRX',
+  'type': 'TRX',
+  'name': 'TRON',
+  'fname': 'TRON',
+  'wallet_only': true,
+  'mm2': 1,
+  'decimals': 6,
+  'derivation_path': "m/44'/195'",
+  'protocol': {
+    'type': 'TRX',
+    'protocol_data': {'network': 'Mainnet'},
+  },
+  'nodes': <Map<String, dynamic>>[],
+}, knownIds: const {});
+
+/// USDT-TRC20, which the order book also refuses as GasFree custody-backed.
+final usdtTrc20Asset = Asset.fromJson(
+  const {
+    'coin': 'USDT-TRC20',
+    'type': 'TRC-20',
+    'name': 'Tether',
+    'fname': 'Tether',
+    'wallet_only': true,
+    'mm2': 1,
+    'decimals': 6,
+    'derivation_path': "m/44'/195'",
+    'contract_address': 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t',
+    'parent_coin': 'TRX',
+    'protocol': {
+      'type': 'TRC20',
+      'protocol_data': {
+        'platform': 'TRX',
+        'contract_address': 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t',
+      },
+    },
+    'nodes': <Map<String, dynamic>>[],
+  },
+  knownIds: {trxAsset.id},
+);
+
+/// Trading as the app sets it up, its policy reading [assets]' config, so the
+/// order book refuses wallet-only coins.
+TradingStatusLoadSuccess appTradingStatus(
+  Iterable<Asset> assets, {
+  Set<AssetId>? disallowedAssets,
+}) {
+  final catalog = {for (final asset in assets) asset.id.id: asset};
+  return TradingStatusLoadSuccess(
+    disallowedAssets: disallowedAssets,
+    tradingPolicy: TradingAssetPolicy(assetOf: (id) => catalog[id]),
+  );
+}
+
+/// What a coin page reads from the SDK: one signed-in wallet holding
+/// [assets], [docAsset] unless given, with no price.
 class CoinPageSdk implements KomodoDefiSdk {
-  CoinPageSdk(KdfUser user) : auth = _CoinPageAuth(user);
+  CoinPageSdk(KdfUser user, {Iterable<Asset>? assets})
+    : auth = _CoinPageAuth(user),
+      assets = _KnownAssets(assets ?? [docAsset]);
 
   @override
   final KomodoDefiLocalAuth auth;
@@ -48,7 +130,7 @@ class CoinPageSdk implements KomodoDefiSdk {
   final MarketDataManager marketData = _NoPrices();
 
   @override
-  final AssetManager assets = _OneAsset();
+  final AssetManager assets;
 
   @override
   final ActivatedAssetsCache activatedAssetsCache = _NothingActive();
@@ -110,16 +192,21 @@ class _NoPrices implements MarketDataManager {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-class _OneAsset implements AssetManager {
-  @override
-  Map<AssetId, Asset> get available => {docAsset.id: docAsset};
+class _KnownAssets implements AssetManager {
+  _KnownAssets(Iterable<Asset> assets)
+    : available = {for (final asset in assets) asset.id: asset};
 
   @override
-  Set<Asset> findAssetsByConfigId(String ticker) =>
-      ticker == docAsset.id.id ? {docAsset} : const {};
+  final Map<AssetId, Asset> available;
 
   @override
-  Asset? fromId(AssetId id) => id == docAsset.id ? docAsset : null;
+  Set<Asset> findAssetsByConfigId(String ticker) => {
+    for (final asset in available.values)
+      if (asset.id.id == ticker) asset,
+  };
+
+  @override
+  Asset? fromId(AssetId id) => available[id];
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
