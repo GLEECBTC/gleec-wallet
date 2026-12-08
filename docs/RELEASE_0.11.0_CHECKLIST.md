@@ -101,12 +101,12 @@ The [production build](RELEASE_0.11.0_PRODUCTION_BUILD.md) opens every gate
 the release can support. Native passkey reuse on Android, iPhone, iPad and Mac
 needs the site association first. Passkey backup needs a backup domain.
 
-- [ ] Put the Play app signing key's SHA-256 in `web/.well-known/assetlinks.json`
-  on [#3678](https://github.com/GLEECBTC/gleec-wallet/pull/3678). CI's tool
-  tests fail until the placeholder is replaced.
-- [ ] Squash #3678 (the Android asset links and the macOS entitlement) into
-  `dev` and carry it here. CI signs no macOS build, so this doesn't wait for
-  the Apple profiles.
+- [x] Put the Play app signing key's SHA-256 in `web/.well-known/assetlinks.json`
+  on [#3678](https://github.com/GLEECBTC/gleec-wallet/pull/3678). It was read
+  on 8 December from GleecDEX 0.10.0 installed from Google Play.
+- [x] Squash #3678 (the Android asset links and the macOS entitlement) into
+  `dev` (`5379373e`) and carry it here as a fresh commit. CI signs no macOS
+  build, so this didn't wait for the Apple profiles.
 - [ ] Before any signed build, enable Associated Domains on the
   `com.GleecDEX.wallet` App ID and regenerate the iOS App Store, macOS
   Developer ID and macOS development profiles. iOS needs this whatever the
