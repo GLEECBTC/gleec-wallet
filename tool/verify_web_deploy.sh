@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 #
 # Verify that a deployed Gleec Wallet web build carries the fiat on-ramp
-# hardening, by asking the deployed site itself.
+# hardening and the passkey app association, by asking the deployed site
+# itself.
 #
 # Needs nothing but curl -- no Firebase credentials and no console access -- so
 # whoever runs the production deploy can confirm the result without granting
@@ -77,10 +78,12 @@ is_markup() {
 # Headers belong to the version being served, so the request has to reach the
 # origin rather than an edge copy of the previous one -- hence the cache-bust,
 # for the same reason the body probe has one.
+#
+# fetch_headers <path> [curl option...]
 fetch_headers() {
   local attempt=1 out
   while :; do
-    out=$(curl "${CURL_OPTS[@]}" --output /dev/null --dump-header - \
+    out=$(curl "${CURL_OPTS[@]}" "${@:2}" --output /dev/null --dump-header - \
       "${BASE_URL}${1}?cachebust=headers-${attempt}-$$" 2>"$CURL_ERR" | tr -d '\r')
     if [ -n "$out" ]; then
       printf '%s' "$out"
@@ -206,6 +209,76 @@ for asset in "$WIDGET_PATH" "$WIDGET_SCRIPT_PATH"; do
   esac
 done
 
+# The signed apps may use this site's passkeys only while the site names them
+# here. Both failures seen in production answer 200: a missing file falls
+# through the `**` rewrite to index.html, and Firebase's generated association
+# (hosting.appAssociation AUTO) names no wallet app.
+echo
+echo "Passkey app association (/.well-known/)"
+APPLE_APP_ID="B52ZCS7TMQ.com.GleecDEX.wallet"
+ANDROID_PACKAGE="com.gleec.gleecdex"
+FINGERPRINT='"([0-9A-F]{2}:){31}[0-9A-F]{2}"'
+
+# Apple and Google refuse a redirected association, so none is followed here.
+check_association_headers() {
+  local name="${1##*/}" association_headers status type
+  if ! association_headers=$(fetch_headers "$1" --max-redirs 0); then
+    fail "could not read response headers from ${BASE_URL}${1} - $(tr -d '\n' <"$CURL_ERR")"
+    return
+  fi
+  status=$(printf '%s\n' "$association_headers" | head -1)
+  case "$status" in
+    HTTP/*' 200'*) ;;
+    *) fail "${name} answered '${status}' - it must be served directly, without a redirect" ;;
+  esac
+  type=$(printf '%s' "$association_headers" | grep -i '^content-type:' | head -1 | sed 's/^[^:]*: *//')
+  case "$type" in
+    application/json*) pass "${name} content-type: ${type}" ;;
+    *)                 fail "${name} content-type is '${type}', not application/json" ;;
+  esac
+}
+
+aasa_path="/.well-known/apple-app-site-association"
+aasa=$(fetch_asset "$aasa_path" '"webcredentials"')
+if [ -z "$aasa" ]; then
+  fail "could not fetch ${aasa_path}"
+elif is_markup "$aasa"; then
+  fail "${aasa_path} served the app page (SPA rewrite) - the build lacks the file"
+elif ! printf '%s' "$aasa" | grep -q '"webcredentials"'; then
+  fail "apple-app-site-association has no webcredentials - Firebase generated it (hosting.appAssociation must be NONE)"
+elif ! printf '%s' "$aasa" | grep -qF "\"${APPLE_APP_ID}\""; then
+  fail "apple-app-site-association does not name ${APPLE_APP_ID}"
+else
+  pass "apple-app-site-association names ${APPLE_APP_ID} for webcredentials"
+fi
+check_association_headers "$aasa_path"
+
+links_path="/.well-known/assetlinks.json"
+links=$(fetch_asset "$links_path" "\"${ANDROID_PACKAGE}\"")
+if [ -z "$links" ]; then
+  fail "could not fetch ${links_path}"
+elif is_markup "$links"; then
+  fail "${links_path} served the app page (SPA rewrite) - the build lacks the file"
+elif ! printf '%s' "$links" | grep -qF "\"${ANDROID_PACKAGE}\""; then
+  fail "assetlinks.json does not name ${ANDROID_PACKAGE} - Firebase generated it (hosting.appAssociation must be NONE)"
+else
+  for relation in handle_all_urls get_login_creds; do
+    if printf '%s' "$links" | grep -qF "\"delegate_permission/common.${relation}\""; then
+      pass "assetlinks.json grants ${relation}"
+    else
+      fail "assetlinks.json does not grant delegate_permission/common.${relation}"
+    fi
+  done
+  if printf '%s' "$links" | grep -qE -- "$FINGERPRINT"; then
+    pass "assetlinks.json carries a SHA-256 certificate fingerprint"
+  elif printf '%s' "$links" | grep -q 'PLAY_APP_SIGNING_SHA256_FINGERPRINT'; then
+    fail "assetlinks.json still holds the placeholder - put the Play app signing key's SHA-256 in web/.well-known/assetlinks.json"
+  else
+    fail "assetlinks.json has no SHA-256 fingerprint written as AA:BB:..."
+  fi
+fi
+check_association_headers "$links_path"
+
 echo
 if [ "$failures" -eq 0 ]; then
   echo "PASS - ${BASE_URL} is serving the hardened build."
@@ -217,5 +290,6 @@ echo "If the wrapper checks failed, the site is running a build from before the"
 echo "fix; redeploy it. If only the header checks failed, the deploy did not use"
 echo "this repository's hosting config - either it ran from a different checkout,"
 echo "or the deploy target resolved somewhere other than this site. See"
-echo "docs/WEB_HOSTING_TOPOLOGY.md."
+echo "docs/WEB_HOSTING_TOPOLOGY.md. For the association checks, see"
+echo "docs/AUTH_PASSKEY_REUSE.md#site-association."
 exit 1

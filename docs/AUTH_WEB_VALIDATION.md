@@ -394,9 +394,11 @@ policy. Audit same-origin executable dependencies: CSP cannot protect against
 compromised code that is legitimately hosted on the wallet origin.
 
 `web/.well-known/apple-app-site-association` declares
-`B52ZCS7TMQ.com.GleecDEX.wallet` under `webcredentials.apps`. Firebase's ignore
-rules deliberately preserve `.well-known`, and its matching header serves
-`application/json`. `hosting.appAssociation` is explicitly `NONE` so Firebase
+`B52ZCS7TMQ.com.GleecDEX.wallet` under `webcredentials.apps`, and
+`web/.well-known/assetlinks.json` grants `com.gleec.gleecdex` sign-in
+credentials ([site association](AUTH_PASSKEY_REUSE.md#site-association)).
+Firebase's ignore rules deliberately preserve `.well-known`, and matching
+headers serve both files as `application/json`. `hosting.appAssociation` is explicitly `NONE` so Firebase
 serves this file instead of generating a different association from project apps.
 Firebase documents automatic association as the default, and its maintainer
 recommends `NONE` for a custom file. [Firebase configuration documentation](https://firebase.google.com/docs/hosting/full-config),
