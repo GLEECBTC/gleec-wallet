@@ -95,6 +95,42 @@ handoff](RC_0.11.0_TESTER_REVIEWER_HANDOFF.md) gives the scope, pins and open ga
   the define the Wallet loads `kdflib.dll` instead, the setup that failed the
   4 December close checks.
 
+## Feature gates
+
+The [production build](RELEASE_0.11.0_PRODUCTION_BUILD.md) opens every gate
+the release can support. Native passkey reuse on Android, iPhone, iPad and Mac
+needs the site association first. Passkey backup needs a backup domain.
+
+- [ ] Put the Play app signing key's SHA-256 in `web/.well-known/assetlinks.json`
+  on [#3678](https://github.com/GLEECBTC/gleec-wallet/pull/3678). CI's tool
+  tests fail until the placeholder is replaced.
+- [ ] Squash #3678 (the Android asset links and the macOS entitlement) into
+  `dev` and carry it here. CI signs no macOS build, so this doesn't wait for
+  the Apple profiles.
+- [ ] Before any signed build, enable Associated Domains on the
+  `com.GleecDEX.wallet` App ID and regenerate the iOS App Store, macOS
+  Developer ID and macOS development profiles. iOS needs this whatever the
+  gates: its entitlements claim `webcredentials:dex.gleec.com` since #3612.
+- [ ] Deploy the web app from the tagged `main` commit. Check that
+  `tool/verify_web_deploy.sh https://dex.gleec.com` passes and that Google's
+  and Apple's caches show both association files.
+- [ ] Run [round 6](AUTH_RELEASE_GATES.md#6-native-reuse-of-a-web-passkey--signed-builds)
+  on signed Android, iOS and macOS builds made with
+  `WALLET_EXISTING_PASSKEY_ENABLED=true`, and on Windows and Linux. Rebuild a
+  platform that fails with its gate closed, and take it out of the passkey
+  reuse line in the release notes and `CHANGELOG.md`.
+- [ ] Passkey backup: register a backup domain outside `gleec.com`, deploy
+  `hosting/passkey-backup/` for it, add its `webcredentials` entitlement on iOS
+  and macOS, build with `WALLET_BACKUP_RP_ID`, and run round 7's backup steps.
+  Without a domain, backups stay off: then drop "Configured builds can also
+  create and restore encrypted passkey backups" from the release notes and
+  `CHANGELOG.md`.
+- [x] Leave Google Drive backups out of 0.11.0. No Google OAuth integration is
+  registered for Drive's app-data folder.
+
+Solana SPL Max and Token-2022 can't open in this release: production builds
+ignore both defines while the pinned engine has open withdrawal defects.
+
 ## Distribution qualification
 
 - [ ] On the exact final candidate, exercise [the funded swap round](SWAP_LIVE_TEST_BRIEF.md),
