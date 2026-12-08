@@ -83,8 +83,8 @@ bridge per platform, and on Linux `gleec.wallet/security_key` (see
 | Platform | Bridge | Needs |
 | --- | --- | --- |
 | iOS / iPadOS 18+ | AuthenticationServices platform provider with PRF (`ios/Runner/WalletPasskeyBridge.swift`). Covers iCloud Keychain, third-party passkey managers and phone hand-off. Offered only with a passcode set. | The `webcredentials:dex.gleec.com` entitlement (already in `Runner.entitlements`) and a live AASA file listing the app. |
-| macOS 15+ | The same Swift file. It is offered only when the running app carries an associated-domains entitlement. | A provisioning profile with Associated Domains and the entitlement added to `Release.entitlements` (not done here: without the profile, macOS refuses to launch an app that claims it). |
-| Android 9+ | Credential Manager 1.6.0 (`PasskeyAuthenticatorChannel.java`). Offered only with a screen lock set. | `assetlinks.json` for the package and **release** signing certificate. The provider must return PRF through Credential Manager. On Android 13 and earlier with older Play services, the library's non-JSON request path drops extensions, so PRF fails as unsupported after the user verifies. |
+| macOS 15+ | The same Swift file. It is offered only when the running app carries an associated-domains entitlement. | The `webcredentials:dex.gleec.com` entitlement (in `Release.entitlements`), the live AASA file, and provisioning profiles with Associated Domains for both release configurations: the Apple Development profile for `Release` and the Developer ID profile `GleecDEX-B52ZCS7TMQ-Provisioning-Profile` for `Release-production`. Without them, signing fails or macOS refuses to launch the app. Debug builds do not claim the entitlement, so the option stays hidden there. |
+| Android 9+ | Credential Manager 1.6.0 (`PasskeyAuthenticatorChannel.java`). Offered only with a screen lock set. | `web/.well-known/assetlinks.json` naming the package and the Play app signing certificate ([Site association](#site-association)). The provider must return PRF through Credential Manager. On Android 13 and earlier with older Play services, the library's non-JSON request path drops extensions, so PRF fails as unsupported after the user verifies. |
 | Windows 10 1903+ | `webauthn.dll` API v4+, loaded from System32 (`windows/runner/passkey_channel.cpp`). | A provider whose assertions return hmac-secret/PRF: a FIDO2 security key, or Windows Hello or a plug-in passkey manager where they support it. |
 | Linux (Ubuntu 22.04+) | libfido2 1.10+, loaded at runtime (`linux/security_key_channel*.cc`), with the PIN and the choice of key asked in the app. USB security keys only: no phone hand-off, NFC or BLE. | `libfido2-1` installed, and udev access to the key for the session (systemd's `uaccess` gives it to the local seat). A key whose web passkey was made with PRF, which the web wallet requires. |
 
@@ -155,15 +155,32 @@ security key they carry hmac-secret and an empty allow-list finds them.
 - The browser flags and flows are unchanged. The browser still creates its own
   passkeys.
 
-## Hosting prerequisites (not changed here)
+## Site association
 
-On 2026-11-18 production served neither association:
+The web build carries both association files in `web/.well-known/`, and
+`firebase.json` deploys them unchanged: `appAssociation` is `NONE`, nothing
+ignores `.well-known`, and each file is served as `application/json`.
+
+- `apple-app-site-association` lists `B52ZCS7TMQ.com.GleecDEX.wallet` under
+  `webcredentials`.
+- `assetlinks.json` grants `com.gleec.gleecdex` the two relations below,
+  for the Play app signing key. On 2026-12-08 its SHA-256 was read from
+  GleecDEX 0.10.0 installed from Google Play, with `apksigner verify
+  --print-certs`. Use the signer's certificate, not the source stamp's:
+  the stamp is Play's own key.
+
+On 2026-11-18 production served neither association. The 0.10.0 deploy skipped
+dot-folders and let Firebase generate its own files:
 
 - `https://dex.gleec.com/.well-known/apple-app-site-association` returned
-  `{"applinks":{"apps":[],"details":[]}}` (Apple's CDN matched it). The
-  repository's file, which lists `B52ZCS7TMQ.com.GleecDEX.wallet` under
-  `webcredentials`, is not what production deploys.
-- `https://dex.gleec.com/.well-known/assetlinks.json` returned `[]`.
+  `{"applinks":{"apps":[],"details":[]}}` (Apple's CDN matched it).
+- `https://dex.gleec.com/.well-known/assetlinks.json` returned `[]`. On
+  2026-12-07 Google's Digital Asset Links API still listed no statements for
+  the site.
+
+A deploy from this repository serves both files. After each production deploy,
+`tool/verify_web_deploy.sh https://dex.gleec.com` checks them, along with the
+headers and wrappers.
 
 Android needs this file, served as `application/json` without redirects:
 
@@ -188,10 +205,27 @@ relying-party host grants it to the signed APK before attempting enrollment.
 [Google’s Android setup guide](https://codelabs.developers.google.com/seamless-credential-sharing)
 
 With Play App Signing, use the **app signing** key's SHA-256 from Play Console
-(App integrity), not the upload key. The internal build
+(App integrity), not the upload key. If an APK signed with another key is ever
+distributed, add that key's fingerprint as well. The internal build
 (`com.gleec.gleecdex.onboardinginternal`) is debug-signed and needs its own
-entry on whichever host it tests against. Firebase's `**` rewrite answers
-missing `.well-known` paths with `index.html`, which fails verification closed.
+entry on whichever host it tests against, never on production. Firebase's `**`
+rewrite answers missing `.well-known` paths with `index.html`, which fails
+verification closed.
+
+Devices read the association through Google's and Apple's caches, not from the
+site. After a deploy, confirm what each cache serves:
+
+```bash
+curl -s "https://digitalassetlinks.googleapis.com/v1/statements:list?source.web.site=https://dex.gleec.com&relation=delegate_permission/common.get_login_creds"
+```
+
+```bash
+curl -s https://app-site-association.cdn-apple.com/a/v1/dex.gleec.com
+```
+
+The first must list `com.gleec.gleecdex` with the Play app signing
+fingerprint. The second must show the `webcredentials` app. Apple's CDN can
+take a day or more to pick up a change.
 
 ## Acceptance round
 

@@ -81,8 +81,9 @@ without granting access to anyone else.
 tool/verify_web_deploy.sh https://dex.gleec.com
 ```
 
-It checks the wrapper asset and the response headers separately, because they
-ship through different mechanisms and can land independently. Exit status is 0
+It checks the wrapper asset, the response headers and the passkey association
+files in `/.well-known/` separately, because they ship through different
+mechanisms and can land independently. Exit status is 0
 only if everything passed. CI runs it against `walletrc` after every `dev`
 deploy, so drift there is caught automatically; production has to be checked by
 hand after each manual deploy.

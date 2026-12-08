@@ -16,7 +16,7 @@ release checkout.
 | `web/bench_serve.py`, `web/bench_recorder.js` | Serve and record the real web app | Browser |
 | `bench_web_jank.sh` | Repeat and compare login frame captures | Browser |
 | `evm_ws_probe.py` | Probe WebSocket endpoints with/without Origin and compare baseline | Network |
-| `verify_web_deploy.sh` | Verify served wallet wrappers and security/cache headers | Network |
+| `verify_web_deploy.sh` | Verify served wallet wrappers, security/cache headers and passkey association files | Network |
 | `web/bitrefill_widget.test.mjs` | Regression-test payment wrapper behavior | Node |
 
 ## Common commands
