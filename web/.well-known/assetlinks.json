@@ -7,7 +7,7 @@
     "target": {
       "namespace": "android_app",
       "package_name": "com.gleec.gleecdex",
-      "sha256_cert_fingerprints": ["PLAY_APP_SIGNING_SHA256_FINGERPRINT"]
+      "sha256_cert_fingerprints": ["F4:9A:59:C9:94:05:DE:E2:31:72:C7:0F:8D:71:08:6D:7D:75:1B:AA:6E:31:8C:B5:D9:77:8D:36:01:36:00:99"]
     }
   }
 ]

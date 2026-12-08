@@ -163,10 +163,11 @@ ignores `.well-known`, and each file is served as `application/json`.
 
 - `apple-app-site-association` lists `B52ZCS7TMQ.com.GleecDEX.wallet` under
   `webcredentials`.
-- `assetlinks.json` grants `com.gleec.gleecdex` the two relations below. Its
-  fingerprint is a placeholder until the Play app signing key's SHA-256
-  replaces it. Until then `tool/test_verify_web_deploy.py`, which CI runs,
-  fails.
+- `assetlinks.json` grants `com.gleec.gleecdex` the two relations below,
+  for the Play app signing key. On 2026-12-08 its SHA-256 was read from
+  GleecDEX 0.10.0 installed from Google Play, with `apksigner verify
+  --print-certs`. Use the signer's certificate, not the source stamp's:
+  the stamp is Play's own key.
 
 On 2026-11-18 production served neither association. The 0.10.0 deploy skipped
 dot-folders and let Firebase generate its own files:

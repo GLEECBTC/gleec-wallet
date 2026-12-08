@@ -133,8 +133,6 @@ class VerifyWebDeployTest(unittest.TestCase):
             self.assertNotIn(check, result.stdout)
 
     def test_repository_wrapper_and_hosting_config_pass(self):
-        # Fails until web/.well-known/assetlinks.json holds the Play app
-        # signing key's fingerprint in place of its placeholder.
         shutil.copy(ROOT / 'web/.well-known/assetlinks.json', self.site / '.well-known')
         result = self.verify()
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
