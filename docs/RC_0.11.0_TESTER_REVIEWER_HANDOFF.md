@@ -47,6 +47,9 @@ The [4 December RC record][rc-record] covers head `6f8d0efd`. Since then:
   commit in use as Active, in Settings > Coin Assets.
 - `AGENTS.md` now says KDF is read-only for agents, and `CLAUDE.md` imports it
   ([Wallet #3675][#3675]).
+- [Wallet #3683][#3683] offers Swap on the coin page and in the wallet home's
+  long-press sheet for wallet-only coins a route takes, such as TRX and
+  USDT-TRC20. Before, only the Swap form offered them.
 - The release notes, changelog, checklist, input manifest and Windows records
   describe these changes.
 - KDF #52, which changed the Windows DLL's startup and shutdown, is not part of
@@ -194,6 +197,7 @@ keys, wallet databases, private balances and receipts out of public reports.
 [#3672]: https://github.com/GLEECBTC/gleec-wallet/pull/3672
 [#3674]: https://github.com/GLEECBTC/gleec-wallet/pull/3674
 [#3675]: https://github.com/GLEECBTC/gleec-wallet/pull/3675
+[#3683]: https://github.com/GLEECBTC/gleec-wallet/pull/3683
 [SDK #448]: https://github.com/GLEECBTC/komodo-defi-sdk-flutter/pull/448
 [SDK #456]: https://github.com/GLEECBTC/komodo-defi-sdk-flutter/pull/456
 [SDK #458]: https://github.com/GLEECBTC/komodo-defi-sdk-flutter/pull/458

@@ -67,6 +67,10 @@ handoff](RC_0.11.0_TESTER_REVIEWER_HANDOFF.md) gives the scope, pins and open ga
   were reverted in KDF `dev` by [KDF #53](https://github.com/GLEECBTC/kdf-internal/pull/53).
   The Wallet no longer loads the DLL on Windows, so the DLL fix tracked in
   [KDF #51](https://github.com/GLEECBTC/kdf-internal/issues/51) doesn't gate this release.
+- [x] Carry the Swap entry fix from [Wallet #3683](https://github.com/GLEECBTC/gleec-wallet/pull/3683)
+  as a fresh commit. The coin page and the wallet home's long-press sheet offer
+  Swap for wallet-only coins a route takes, such as TRX and USDT-TRC20, as the
+  Swap form already does.
 - [ ] Repeat the Windows close and startup checks with the executable engine and
   the release defines, including on the NVIDIA host. The 4 December results
   cover the DLL only. [Windows evidence](AUTH_WINDOWS_VALIDATION.md)
