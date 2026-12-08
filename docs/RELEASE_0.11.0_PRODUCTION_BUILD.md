@@ -33,12 +33,14 @@ only stops new bindings; existing ones keep working.
    official KDF, the SDK promoted first, the Wallet repinned to SDK `main`,
    `SolanaBuildConfig.productionEngineCommit` updated and `kdf_pin_releasable`
    passing.
-2. **Accounts.** Get the Play app signing fingerprint and regenerate the Apple
-   profiles ([accounts](#2-apple-and-google-accounts)).
-3. **Gate changes.** Squash the [site association](#1-site-association)
-   changes ([#3678](https://github.com/GLEECBTC/gleec-wallet/pull/3678)) into
-   `dev`, then carry them into `release-0.11.0` as a fresh commit in a focused
-   PR. Never merge `dev` into the release branch.
+2. **Accounts.** Regenerate the Apple profiles
+   ([accounts](#2-apple-and-google-accounts)). The Play app signing
+   fingerprint is already committed.
+3. **Gate changes.** Done: the [site association](#1-site-association)
+   changes ([#3678](https://github.com/GLEECBTC/gleec-wallet/pull/3678)) went
+   into `dev` as `5379373e` and into `release-0.11.0` as a fresh commit. Carry
+   any later gate change the same way, and never merge `dev` into the release
+   branch.
 4. **Promote.** Merge [#3659](https://github.com/GLEECBTC/gleec-wallet/pull/3659)
    into `main` with a merge commit after an independent approval, and tag the
    verified `main` commit.
@@ -59,19 +61,17 @@ only stops new bindings; existing ones keep working.
 ## 1. Site association
 
 Passkeys made on the web wallet belong to `dex.gleec.com`. An app may use them
-only while the site names it. Once the Android change below is carried, the
-0.11.0 web build holds both association files in `web/.well-known/`, and its
-`firebase.json` serves them unchanged.
+only while the site names it. The 0.11.0 web build holds both association
+files in `web/.well-known/`, and its `firebase.json` serves them unchanged.
 Production still runs the 0.10.0 deploy, whose generated files name no app: on
 7 December Google's Digital Asset Links API listed no statements for the site.
 [Passkey reuse](AUTH_PASSKEY_REUSE.md) has the background.
 
-- **Android** ([#3678](https://github.com/GLEECBTC/gleec-wallet/pull/3678),
-  into `dev`). It adds `web/.well-known/assetlinks.json` with a
-  placeholder fingerprint and teaches `tool/verify_web_deploy.sh` to check
-  both files. Before it merges, replace `PLAY_APP_SIGNING_SHA256_FINGERPRINT`
-  with the Play app signing key's SHA-256 as `AA:BB:…`. CI's tool tests fail
-  until then.
+- **Android** ([#3678](https://github.com/GLEECBTC/gleec-wallet/pull/3678)).
+  It adds `web/.well-known/assetlinks.json` for the Play app signing key and
+  teaches `tool/verify_web_deploy.sh` to check both files. The key's SHA-256,
+  `F4:9A:…:00:99`, was read on 8 December from GleecDEX 0.10.0 installed
+  from Google Play.
 - **iPhone and iPad.** Nothing to change: `ios/Runner/Runner.entitlements`
   claims `webcredentials:dex.gleec.com`, and the site's Apple file names
   `B52ZCS7TMQ.com.GleecDEX.wallet`.
@@ -86,18 +86,21 @@ Production still runs the 0.10.0 deploy, whose generated files name no app: on
 
 ## 2. Apple and Google accounts
 
-- **Google Play:** copy the SHA-256 of the **app signing** key from Play
-  Console → App integrity. It is not the upload key, and it is public, so it
-  is committed. To cross-check, on a phone with the Play Store build:
+- **Google Play:** `assetlinks.json` holds the SHA-256 of the **app signing**
+  key, read on 8 December from the Play Store build. It is not the upload key,
+  and it is public, so it is committed. Play Console lists it under App
+  integrity. To check it again, on a phone with the Play Store build:
 
   ```bash
-  adb shell pm path com.gleec.gleecdex
+  adb shell pm path --user 0 com.gleec.gleecdex
   adb pull <base.apk path from above> base.apk
   apksigner verify --print-certs base.apk
   ```
 
-  The certificate's SHA-256 digest is the same value, in lower case without
-  colons.
+  The signer's certificate SHA-256 digest is the same value, in lower case
+  without colons. Skip the source stamp certificate in the same output: that
+  key is Play's own. `--user 0` avoids a permission error on phones with a
+  Samsung Secure Folder.
 - **Apple Developer (team `B52ZCS7TMQ`):** enable Associated Domains on the
   App ID `com.GleecDEX.wallet`, which iOS and macOS share. Then regenerate:
   - the iOS App Store profile. 0.11.0 needs this whatever the gates, because
@@ -331,8 +334,9 @@ Backups stay off without a backup domain. To turn them on:
 1. Register a domain outside `gleec.com`. The app refuses `gleec.com`, its
    subdomains, and any parent or child of `dex.gleec.com`.
 2. In `hosting/passkey-backup/`, replace `BACKUP_DOMAIN` in
-   `.well-known/passkey-endpoints` and `PLAY_APP_SIGNING_SHA256_FINGERPRINT` in
-   `.well-known/assetlinks.json`. Deploy the folder to a Hosting site of its
+   `.well-known/passkey-endpoints`, and `PLAY_APP_SIGNING_SHA256_FINGERPRINT` in
+   `.well-known/assetlinks.json` with the fingerprint in
+   `web/.well-known/assetlinks.json`. Deploy the folder to a Hosting site of its
    own (`firebase target:apply hosting passkey-backup <site>` maps its target),
    and connect the domain.
 3. Add `webcredentials:<backup domain>` to `ios/Runner/Runner.entitlements` and
