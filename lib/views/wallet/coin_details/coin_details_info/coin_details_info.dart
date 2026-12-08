@@ -434,7 +434,7 @@ class _DesktopCoinDetails extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tradingState = context.watch<TradingStatusBloc>().state;
-    final canTradeCoin = tradingState.canTradeAssets([coin.id]);
+    final canTradeCoin = canOpenSwapWithAsset(tradingState, coin);
 
     return Padding(
       padding: const EdgeInsets.only(right: 8.0),
@@ -568,7 +568,7 @@ class _CoinDetailsInfoHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tradingState = context.watch<TradingStatusBloc>().state;
-    final canTradeCoin = tradingState.canTradeAssets([coin.id]);
+    final canTradeCoin = canOpenSwapWithAsset(tradingState, coin);
 
     return Container(
       padding: const EdgeInsets.fromLTRB(15, 18, 15, 16),

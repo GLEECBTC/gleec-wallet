@@ -11,6 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:komodo_defi_sdk/komodo_defi_sdk.dart';
+import 'package:komodo_ui_kit/komodo_ui_kit.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:web_dex/bloc/analytics/analytics_bloc.dart';
 import 'package:web_dex/bloc/auth_bloc/auth_bloc.dart';
@@ -64,12 +65,23 @@ void main() {
 
     // A test-network coin: its page's charts settle as unsupported at once.
     final coin = docAsset.toCoin().copyWith(state: CoinState.active);
+    final routedOnly = walletOnlySepoliaAsset.toCoin().copyWith(
+      state: CoinState.active,
+    );
+    final assets = [docAsset, walletOnlySepoliaAsset];
 
-    Future<void> pumpCoinPage(WidgetTester tester, Size size) async {
+    Future<void> pumpCoinPage(
+      WidgetTester tester,
+      Size size, {
+      Coin? shown,
+      TradingStatusState? tradingStatus,
+    }) async {
       final user = softwareUser();
       final auth = FakeAuthBloc(AuthBlocState.loggedIn(user));
       final settings = FakeSettingsBloc();
-      final trading = FakeTradingStatusBloc();
+      final trading = FakeTradingStatusBloc(
+        tradingStatus ?? appTradingStatus(assets),
+      );
       final coins = FakeCoinsBloc();
       final history = FakeTransactionHistoryBloc();
       for (final bloc in [auth, settings, trading, coins, history]) {
@@ -79,7 +91,9 @@ void main() {
         tester,
         MultiRepositoryProvider(
           providers: [
-            RepositoryProvider<KomodoDefiSdk>.value(value: CoinPageSdk(user)),
+            RepositoryProvider<KomodoDefiSdk>.value(
+              value: CoinPageSdk(user, assets: assets),
+            ),
             RepositoryProvider<AnalyticsBloc>.value(value: SilentAnalytics()),
             RepositoryProvider<PortfolioGrowthRepository>.value(
               value: NoGrowthCharts(),
@@ -100,7 +114,7 @@ void main() {
             ],
             child: Scaffold(
               body: CoinDetailsInfo(
-                coin: coin,
+                coin: shown ?? coin,
                 setPageType: (_) {},
                 onBackButtonPressed: () {},
               ),
@@ -113,6 +127,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 500));
     }
 
+    final swapButton = find.byKey(const Key('coin-details-swap-button'));
+
     for (final (layout, size) in const [
       ('desktop', Size(1440, 1000)),
       ('phone', Size(390, 1400)),
@@ -123,7 +139,7 @@ void main() {
         routingState.selectedMenu = MainMenuValue.wallet;
         await pumpCoinPage(tester, size);
 
-        await tester.tap(find.byKey(const Key('coin-details-swap-button')));
+        await tester.tap(swapButton);
         await tester.pump();
 
         expect(services.requestedIntents, [
@@ -134,6 +150,64 @@ void main() {
         expect((taker.events.single as TakerSetSellCoin).coin, coin);
         expect(routingState.selectedMenu, MainMenuValue.dex);
       });
+
+      testWidgets('on $layout, a wallet-only coin routes take opens Swap', (
+        tester,
+      ) async {
+        routingState.selectedMenu = MainMenuValue.wallet;
+        await pumpCoinPage(tester, size, shown: routedOnly);
+
+        await tester.tap(swapButton);
+        await tester.pump();
+
+        expect(services.requestedIntents, [
+          (pay: 'SEPOLIAETH', receive: null, amount: null, fiat: false),
+        ]);
+        expect(routingState.selectedMenu, MainMenuValue.dex);
+      });
+
+      testWidgets('on $layout, a wallet-only coin no route takes has no Swap', (
+        tester,
+      ) async {
+        await pumpCoinPage(
+          tester,
+          size,
+          shown: coin.copyWith(walletOnly: true),
+        );
+
+        expect(swapButton, findsNothing);
+      });
     }
+
+    final restricted = appTradingStatus(
+      assets,
+      disallowedAssets: {walletOnlySepoliaAsset.id},
+    );
+
+    testWidgets('on desktop, Swap is hidden where the coin is restricted', (
+      tester,
+    ) async {
+      await pumpCoinPage(
+        tester,
+        const Size(1440, 1000),
+        shown: routedOnly,
+        tradingStatus: restricted,
+      );
+
+      expect(swapButton, findsNothing);
+    });
+
+    testWidgets('on phone, Swap is disabled where the coin is restricted', (
+      tester,
+    ) async {
+      await pumpCoinPage(
+        tester,
+        const Size(390, 1400),
+        shown: routedOnly,
+        tradingStatus: restricted,
+      );
+
+      expect(tester.widget<UiPrimaryButton>(swapButton).onPressed, isNull);
+    });
   });
 }

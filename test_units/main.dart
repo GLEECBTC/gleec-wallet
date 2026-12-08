@@ -578,6 +578,8 @@ import 'tests/swap/swap_wiring_desktop_menu_test.dart'
 import 'tests/swap/swap_wiring_layout_test.dart' as swap_wiring_layout_test;
 import 'tests/swap/swap_wiring_mobile_menu_test.dart'
     as swap_wiring_mobile_menu_test;
+import 'tests/swap/swap_wiring_routed_entry_test.dart'
+    as swap_wiring_routed_entry_test;
 import 'tests/swap/swap_wiring_router_test.dart' as swap_wiring_router_test;
 import 'tests/swap/swap_wiring_swap_data_test.dart'
     as swap_wiring_swap_data_test;
@@ -1158,6 +1160,7 @@ void main() {
   swap_wiring_desktop_menu_test.main();
   swap_wiring_layout_test.main();
   swap_wiring_mobile_menu_test.main();
+  swap_wiring_routed_entry_test.main();
   swap_wiring_router_test.main();
   swap_wiring_swap_data_test.main();
   swap_catalog_arrivals_test.main();
