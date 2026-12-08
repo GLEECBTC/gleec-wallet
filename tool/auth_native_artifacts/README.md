@@ -72,8 +72,19 @@ only the matching `kdf` companion and shared library into a new immutable ZIP.
 The executable is retained for the build transformer's artifact identity; the
 Linux and macOS application bundles use only their shared libraries.
 
-Use an explicit new artifact revision such as `native-v1`; preserve old release
-archives. Publish hashes and sanitized provenance separately, without source
+The suffix names the packaging revision, not the KDF source. Bump it whenever
+the archive layout changes for an unchanged commit, so a published URL never
+changes bytes; preserve old release archives.
+
+- `native-v1`: `kdf` plus the shared library.
+- `native-v2` (macOS): as v1, but both dylib slices use the install name
+  `@rpath/libkdflib.dylib`. v1 slices carried absolute linker paths, which the
+  wallet's macOS Swift Package prefetch rejects. Build it with
+  `build_macos.sh <source-dir> <full-commit> <kdf-universal-binary> <output-dir>`,
+  which also checks both slices, the install name, the required exports and the
+  ad-hoc signature. Linux stays `native-v1`.
+
+Publish hashes and sanitized provenance separately, without source
 archives, local paths, credentials or temporary wallet data. Regenerate the
 extraction marker using the actual new archive and runtime bytes, and validate
 the full Flutter application with those exact bytes before updating release
