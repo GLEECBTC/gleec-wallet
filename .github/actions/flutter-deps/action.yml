@@ -52,6 +52,49 @@ runs:
         fi
         echo "All Flutter pins agree."
 
+    # Git for Windows 2.56.1.windows.2 (windows-2022 image 20261207) no longer
+    # puts `unzip` on Git Bash's PATH, and flutter-action's setup.sh unpacks
+    # the SDK with `unzip -q -o ARCHIVE -d DIR`. Until the image or the action
+    # is fixed (actions/runner-images#15504, subosito/flutter-action#408),
+    # supply that one call with the image's 7-Zip, or Windows' own tar.exe.
+    # An image that still has `unzip` is left alone.
+    - name: Provide unzip on Windows
+      if: runner.os == 'Windows'
+      shell: bash
+      run: |
+        set -euo pipefail
+        if command -v unzip >/dev/null 2>&1; then
+          echo "unzip is available: $(command -v unzip)"
+          exit 0
+        fi
+        shim_dir="$RUNNER_TEMP/unzip-shim"
+        mkdir -p "$shim_dir"
+        cat > "$shim_dir/unzip" <<'SHIM'
+        #!/usr/bin/env bash
+        # Handles only `unzip [-q] [-o] ARCHIVE [-d DIR]`, as flutter-action calls it.
+        set -euo pipefail
+        archive='' dest=.
+        while [ "$#" -gt 0 ]; do
+          case "$1" in
+            -q|-o) shift ;;
+            -d) dest=$2; shift 2 ;;
+            -*) echo "unzip shim: unsupported option $1" >&2; exit 2 ;;
+            *) [ -z "$archive" ] || { echo "unzip shim: one archive only" >&2; exit 2; }
+               archive=$1; shift ;;
+          esac
+        done
+        [ -n "$archive" ] || { echo "unzip shim: no archive" >&2; exit 2; }
+        mkdir -p "$dest"
+        if command -v 7z >/dev/null 2>&1; then
+          7z x -y -bso0 -bsp0 -o"$dest" "$archive"
+        else
+          "$SYSTEMROOT/System32/tar.exe" -xf "$archive" -C "$dest"
+        fi
+        SHIM
+        chmod +x "$shim_dir/unzip"
+        cygpath -w "$shim_dir" >> "$GITHUB_PATH"
+        echo "unzip shim installed; extractor: $(command -v 7z || echo "$SYSTEMROOT/System32/tar.exe")"
+
     - name: Get stable flutter
       id: setup_flutter
       uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
