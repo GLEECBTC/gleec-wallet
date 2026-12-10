@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:feedback/feedback.dart';
 import 'package:flutter/material.dart';
 import 'package:web_dex/services/feedback/custom_feedback_form.dart';
@@ -14,6 +15,7 @@ class AppFeedbackWrapper extends StatelessWidget {
   Widget build(BuildContext context) {
     final brightness = Theme.of(context).brightness;
     return BetterFeedback(
+      localeOverride: context.locale,
       feedbackBuilder: CustomFeedbackForm.feedbackBuilder,
       themeMode: ThemeMode.system,
       theme: _buildFeedbackTheme(brightness),
