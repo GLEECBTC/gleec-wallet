@@ -279,6 +279,7 @@ class MyApp extends StatefulWidget {
 class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   final _sensitivityController = ScreenshotSensitivityController();
   LegalDocumentsRepository? _legalDocuments;
+  Locale? _lastLoggedLocale;
 
   @override
   void initState() {
@@ -289,6 +290,11 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    final locale = context.locale;
+    if (locale != _lastLoggedLocale) {
+      _lastLoggedLocale = locale;
+      debugPrint('[Localization] Selected locale: ${locale.toLanguageTag()}');
+    }
     final repository = context.read<LegalDocumentsRepository>();
     if (!identical(repository, _legalDocuments)) {
       _legalDocuments = repository;

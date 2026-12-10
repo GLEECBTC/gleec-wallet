@@ -124,6 +124,8 @@ import 'services/file_loader/legacy_export_residue_test.dart'
     as legacy_export_residue_test;
 import 'services/logger/safe_log_exporter_test.dart' as safe_log_exporter_test;
 import 'services/logger/logger_privacy_test.dart' as logger_privacy_test;
+import 'services/feedback/app_feedback_wrapper_test.dart'
+    as app_feedback_wrapper_test;
 import 'services/feedback/feedback_diagnostics_test.dart'
     as feedback_diagnostics_test;
 import 'services/feedback/feedback_screenshot_privacy_test.dart'
@@ -770,6 +772,7 @@ void main() {
   legacy_export_residue_test.main();
   safe_log_exporter_test.main();
   logger_privacy_test.main();
+  app_feedback_wrapper_test.main();
   feedback_diagnostics_test.main();
   feedback_screenshot_privacy_test.main();
   private_key_export_bloc_test.main();
