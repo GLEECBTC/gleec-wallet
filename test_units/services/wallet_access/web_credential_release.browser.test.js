@@ -114,6 +114,29 @@ async function virtualAuthenticator(browser,page) {
 const passkeyUnlock='Unlock with passkey';
 const passwordFace=`Array.from(document.querySelectorAll('input')).some(el=>{const r=el.getBoundingClientRect();return (el.getAttribute('aria-label')||'').split('\\n').some(part=>part.trim()==='Wallet password')&&!el.closest('[aria-hidden=true]')&&r.width>0&&r.height>0;})`;
 
+const vaultIdle=`navigator.locks.query().then(state=>
+  ![...state.held,...state.pending].some(lock=>lock.name==='gleec-wallet-credentials-v1'))`;
+
+// Public state for a retried or failed step: flags and counts only.
+const vaultState=`(async()=>{
+  const locks=await navigator.locks.query();
+  const metrics=__gleecReleaseProbe.metrics();
+  return {focused:document.hasFocus(),visibility:document.visibilityState,
+    vaultLocks:[...locks.held,...locks.pending].filter(lock=>lock.name==='gleec-wallet-credentials-v1').length,
+    challenges:metrics.challenges,fulfilledAssertions:metrics.fulfilledAssertions,
+    busyMessage:document.body.textContent.includes('Finish the current device'),
+    pendingRead:window.__pendingSettled??null};
+})()`;
+
+async function waitOrReport(browser,page,expression,options) {
+  try {
+    return await browser.wait(page,expression,options);
+  } catch(error) {
+    console.log('STEP_STATUS',options.label,JSON.stringify(await page.evaluate(vaultState).catch(()=>null)));
+    throw error;
+  }
+}
+
 async function unlockApp(browser,page) {
   // Status loading and automatic return can finish between CDP requests. Wait
   // for a live choice and activate it atomically, once per explicit stage.
@@ -123,6 +146,7 @@ async function unlockApp(browser,page) {
     if(${buttonPresent('Gleec Wallet')})return 'wallet';
     const element=Array.from(document.querySelectorAll('[role=button]')).find(el=>(el.getAttribute('aria-label')||el.textContent||'').trim()===${JSON.stringify(passkeyUnlock)}&&el.getAttribute('aria-disabled')!=='true');
     if(!element)return false;
+    window.__unlockChallenges=__gleecReleaseProbe.metrics().challenges;
     const stage=(${passwordFace})?'face':'unlock';element.click();return stage;
   })()`;
   let stage=await browser.wait(page,activate,{timeout:60000,label:'wallet unlock entry'});
@@ -131,7 +155,19 @@ async function unlockApp(browser,page) {
     stage=await browser.wait(page,activate,{timeout:60000,label:'passkey unlock entry'});
     assert.notEqual(stage,'face','The passkey face must not ask for a password');
   }
-  await browser.wait(page,buttonPresent('Gleec Wallet'),{timeout:60000,label:'wallet unlocked'});
+  // A click can land while the app's own automatic return holds the vault.
+  // The app then refuses it before any prompt and asks to try again, and the
+  // same choice comes back. Try again as a person would, but only while no
+  // ceremony has started since the click, so no assertion is ever repeated.
+  for(let retry=0;stage!=='wallet'&&retry<3;retry++){
+    const outcome=await browser.wait(page,`(${buttonPresent('Gleec Wallet')})?'wallet':
+      (__gleecReleaseProbe.metrics().challenges>window.__unlockChallenges?'started':false)`,
+    {timeout:10000,label:'unlock outcome'}).catch(()=>'idle');
+    if(outcome!=='idle')break;
+    console.log('RETRY: the unlock click started no passkey ceremony',JSON.stringify(await page.evaluate(vaultState)));
+    stage=await browser.wait(page,activate,{timeout:60000,label:'wallet unlock entry after a refused click'});
+  }
+  await waitOrReport(browser,page,buttonPresent('Gleec Wallet'),{timeout:60000,label:'wallet unlocked'});
 }
 
 async function verifiedBrowserReturn(browser,page,before) {
@@ -318,11 +354,29 @@ async function main() {
       const db=await new Promise(resolve=>{const request=indexedDB.open('gleec-wallet-credentials-v1');request.onsuccess=()=>resolve(request.result);});
       window.__walletKey=await new Promise(resolve=>{const request=db.transaction('credentials').objectStore('credentials').getAll();request.onsuccess=()=>resolve(request.result.find(row=>row.slot.startsWith('active:')).walletKey);});db.close();return true;
     })()`);
-    await page.send('WebAuthn.setAutomaticPresenceSimulation',{authenticatorId:virtual.authenticatorId,enabled:false});
-    const challengesBeforePendingRead=await page.evaluate('__gleecReleaseProbe.metrics().challenges');
-    await page.evaluate("window.__pendingRead=gleecWalletCredentials.read({key:window.__walletKey}).then(()=> 'unexpectedSuccess',error=>error.code);true");
-    await browser.wait(page,`__gleecReleaseProbe.metrics().challenges===${challengesBeforePendingRead+1}`,
+    // Returning to this tab can start the app's own automatic unlock, which
+    // holds the vault for a moment. A test read that starts then is refused
+    // before its prompt ('busy', or 'notCompleted' while focus settles); start
+    // it again once the vault is idle. Presence comes back between attempts
+    // so an app prompt caught without it can finish and release the vault.
+    let challengesBeforePendingRead;
+    for(let attempt=1;;attempt++){
+      await page.send('WebAuthn.setAutomaticPresenceSimulation',{authenticatorId:virtual.authenticatorId,enabled:true});
+      await waitOrReport(browser,page,vaultIdle,{timeout:10000,label:'idle vault before the test read'});
+      await page.send('WebAuthn.setAutomaticPresenceSimulation',{authenticatorId:virtual.authenticatorId,enabled:false});
+      challengesBeforePendingRead=await page.evaluate('__gleecReleaseProbe.metrics().challenges');
+      await page.evaluate(`window.__pendingSettled=undefined;
+        window.__pendingRead=gleecWalletCredentials.read({key:window.__walletKey}).then(()=> 'unexpectedSuccess',error=>error.code);
+        window.__pendingRead.then(code=>{window.__pendingSettled=code;});true`);
+      const reached=await waitOrReport(browser,page,`window.__pendingSettled??
+        (__gleecReleaseProbe.metrics().challenges>${challengesBeforePendingRead}&&'outstanding')`,
       {label:'the test read has reached an outstanding passkey assertion'});
+      if(reached==='outstanding')break;
+      console.log('RETRY: the test read ended before its passkey assertion',JSON.stringify(await page.evaluate(vaultState)));
+      assert.ok(['busy','notCompleted'].includes(reached)&&attempt<5,`The test read must reach its assertion, not end with ${reached}`);
+      await delay(250);
+    }
+    assert.equal(await page.evaluate('__gleecReleaseProbe.metrics().challenges'),challengesBeforePendingRead+1);
     // An external revision notification must invalidate an in-flight result,
     // even if it arrives while the browser's system ceremony is outstanding.
     const revisionKey=await page.evaluate('window.__walletKey');
@@ -338,9 +392,7 @@ async function main() {
     // app return can still own or be requesting a challenge on a slow runner.
     await browser.command('Target.closeTarget',{targetId:second.targetId});
     await page.evaluate('gleecWalletCredentials.cancel();true');
-    await browser.wait(page,`navigator.locks.query().then(state=>
-      ![...state.held,...state.pending].some(lock=>lock.name==='gleec-wallet-credentials-v1'))`,
-      {timeout:5000,label:'aborted ceremony releases the vault lock'});
+    await browser.wait(page,vaultIdle,{timeout:5000,label:'aborted ceremony releases the vault lock'});
     const corrupted=await page.evaluate(`(async()=>{
       const db=await new Promise(resolve=>{const request=indexedDB.open('gleec-wallet-credentials-v1');request.onsuccess=()=>resolve(request.result);});
       const slot='active:'+window.__walletKey;
@@ -364,9 +416,7 @@ async function main() {
     evidence.corruptEnvelope={authenticatedDecryptionRejected:true,recordPreserved:true};
     console.log('PASS: corrupt protected ciphertext fails closed without deleting or downgrading the wallet');
     if(process.env.GLEEC_TEST_LIFECYCLE==='true'){
-      await browser.wait(page,`navigator.locks.query().then(state=>
-        ![...state.held,...state.pending].some(lock=>lock.name==='gleec-wallet-credentials-v1'))`,
-        {timeout:5000,label:'corrupt-envelope probe releases the vault lock'});
+      await browser.wait(page,vaultIdle,{timeout:5000,label:'corrupt-envelope probe releases the vault lock'});
       await unlockApp(browser,page);
       // On desktop and web another window taking focus is not leaving: the
       // wallet stays readable. Only a hidden page is covered, at once, and a
