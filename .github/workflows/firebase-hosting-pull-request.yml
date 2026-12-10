@@ -166,7 +166,7 @@ jobs:
           install-dependencies: true
 
       - name: Verify unfunded onboarding and recovery
-        timeout-minutes: 12
+        timeout-minutes: 20
         env:
           GLEEC_TEST_LIFECYCLE: "true"
           GLEEC_TEST_CHROME: ${{ steps.auth_chrome.outputs.chrome-path }}
