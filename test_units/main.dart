@@ -1,10 +1,131 @@
+import 'views/common/wallet_access/auth_setup_flow_test.dart'
+    as auth_setup_flow_test;
+import 'services/wallet_access/passkey/passkey_envelope_test.dart'
+    as passkey_envelope_test;
+import 'services/wallet_access/passkey/passkey_credential_backend_test.dart'
+    as passkey_credential_backend_test;
+import 'views/common/wallet_access/wallet_protection_native_passkey_test.dart'
+    as wallet_protection_native_passkey_test;
+import 'services/wallet_access/passkey/security_key/linux_security_key_authenticator_test.dart'
+    as linux_security_key_authenticator_test;
+import 'services/wallet_access/passkey/security_key/security_key_bridge_test.dart'
+    as security_key_bridge_test;
+import 'views/common/wallet_access/security_key_prompt_host_test.dart'
+    as security_key_prompt_host_test;
+import 'services/wallet_transfer/wallet_transfer_config_test.dart'
+    as wallet_transfer_config_test;
+import 'views/wallet_transfer_strings_test.dart'
+    as wallet_transfer_strings_test;
+import 'views/wallet_move/read_wallet_transfer_secret_test.dart'
+    as read_wallet_transfer_secret_test;
+import 'views/wallet_move/wallet_move_receive_test.dart'
+    as wallet_move_receive_test;
+import 'views/wallet_move/wallet_move_send_test.dart' as wallet_move_send_test;
+import 'views/wallet_move/wallet_transfer_entry_points_test.dart'
+    as wallet_transfer_entry_points_test;
+import 'views/wallet_backup/passkey_backup_section_test.dart'
+    as passkey_backup_section_test;
+import 'views/wallet_backup/passkey_backup_setup_test.dart'
+    as passkey_backup_setup_test;
+import 'views/wallet_backup/passkey_backup_restore_test.dart'
+    as passkey_backup_restore_test;
+import 'services/wallet_transfer/wallet_transfer_secret_test.dart'
+    as wallet_transfer_secret_test;
+import 'services/wallet_move/wallet_move_protocol_test.dart'
+    as wallet_move_protocol_test;
+import 'services/wallet_move/wallet_move_vector_test.dart'
+    as wallet_move_vector_test;
+import 'services/wallet_access/passkey/passkey_registration_test.dart'
+    as passkey_registration_test;
+import 'services/wallet_backup/passkey_backup_record_test.dart'
+    as passkey_backup_record_test;
+import 'services/wallet_backup/passkey_backup_service_test.dart'
+    as passkey_backup_service_test;
+import 'services/wallet_backup/stores/backup_stores_test.dart'
+    as backup_stores_test;
+import 'bloc/wallet_protection_bloc_test.dart' as wallet_protection_bloc_test;
+import 'services/wallet_access/swap_submission_lock_test.dart'
+    as swap_submission_lock_test;
+import 'services/wallet_access/wallet_credential_cleanup_test.dart'
+    as wallet_credential_cleanup_test;
+import 'services/wallet_access/wallet_access_service_test.dart'
+    as wallet_access_service_test;
+import 'services/wallet_access/wallet_access_rollback_test.dart'
+    as wallet_access_rollback_test;
+import 'services/wallet_access/artifact_privacy_test.dart'
+    as artifact_privacy_test;
+import 'bloc/update_bloc_dismissal_test.dart' as update_bloc_dismissal_test;
+import 'bloc/version_info_bloc_test.dart' as version_info_bloc_test;
+import 'sdk/window_close_handler_test.dart' as window_close_handler_test;
+import 'services/wallet_access/native_credential_backend_channel_test.dart'
+    as native_credential_backend_channel_test;
+import 'services/wallet_access/native_credential_backend_linux_test.dart'
+    as native_credential_backend_linux_test;
+import 'services/wallet_access/password_rotation_envelope_test.dart'
+    as password_rotation_envelope_test;
+import 'tests/wallet/recovery_evidence_test.dart';
+import 'views/common/wallet_access/managed_wallet_access_test.dart'
+    as managed_wallet_access_test;
+import 'views/common/wallet_access/auth_accessibility_test.dart'
+    as auth_accessibility_test;
+import 'views/common/wallet_access/auth_recovery_accessibility_test.dart'
+    as auth_recovery_accessibility_test;
+import 'views/common/wallet_access/auth_settings_accessibility_test.dart'
+    as auth_settings_accessibility_test;
+import 'services/wallet_access/web_credential_bridge_test.dart'
+    as web_credential_bridge_test;
+import 'services/wallet_access/financial_operation_gate_test.dart'
+    as financial_operation_gate_test;
+import 'services/wallet_access/app_lock_boundary_test.dart'
+    as app_lock_boundary_test;
+import 'services/wallet_access/wallet_operation_gate_test.dart'
+    as wallet_operation_gate_test;
+import 'services/wallet_access/unlock_coordinator_test.dart'
+    as unlock_coordinator_test;
+import 'views/settings/wallet_display_name_section_test.dart'
+    as wallet_display_name_section_test;
+import 'views/settings/passkey_replacement_section_test.dart'
+    as passkey_replacement_section_tests;
+import 'views/settings/password_update_provider_test.dart'
+    as password_update_provider_tests;
+import 'views/settings/wallet_removal_section_test.dart'
+    as wallet_removal_section_tests;
+import 'tests/integration_test_runner_test.dart'
+    as integration_test_runner_test;
+import 'tests/mm2/prefetch_native_kdf_test.dart' as prefetch_native_kdf_test;
+import 'tests/swap/solana_trade_dispatch_test.dart'
+    as solana_trade_dispatch_test;
+import 'tests/mm2/mm2_initialization_test.dart' as mm2_initialization_test;
+import 'tests/mm2/kdf_data_directory_test.dart' as kdf_data_directory_test;
+import 'tests/mm2/solana_build_config_test.dart' as solana_build_config_test;
+import 'tests/swap/solana_trading_test.dart' as solana_trading_test;
+import 'tests/swap/solana_atomic_lifecycle_test.dart'
+    as solana_atomic_lifecycle_test;
+
 import 'package:flutter_test/flutter_test.dart';
+
+import 'views/wallets_manager/widgets/wallet_list_item_test.dart'
+    as wallet_list_item_test;
+import 'views/settings/security_recovery_flow_test.dart'
+    as security_recovery_flow_test;
+import 'views/settings/recovery_plates_test.dart' as recovery_plates_test;
+import 'views/common/wallet_access/wallet_protection_states_test.dart'
+    as wallet_protection_states_test;
+import 'views/common/wallet_access/wallet_lock_screen_test.dart'
+    as wallet_lock_screen_test;
+import 'views/common/wallet_access/wallet_authorization_form_test.dart'
+    as wallet_authorization_form_test;
+
 import 'services/file_loader/diagnostic_artifacts_test.dart'
     as diagnostic_artifacts_test;
 import 'services/file_loader/guarded_file_saver_test.dart'
     as guarded_file_saver_test;
+import 'services/file_loader/legacy_export_residue_test.dart'
+    as legacy_export_residue_test;
 import 'services/logger/safe_log_exporter_test.dart' as safe_log_exporter_test;
 import 'services/logger/logger_privacy_test.dart' as logger_privacy_test;
+import 'services/feedback/app_feedback_wrapper_test.dart'
+    as app_feedback_wrapper_test;
 import 'services/feedback/feedback_diagnostics_test.dart'
     as feedback_diagnostics_test;
 import 'services/feedback/feedback_screenshot_privacy_test.dart'
@@ -36,8 +157,17 @@ import 'views/wallets_manager/widgets/inline_legal_acceptance_test.dart'
 
 import 'services/initializer/app_error_handling_test.dart'
     as app_error_handling_test;
+import 'services/storage/app_storage_test.dart' as app_storage_test;
+import 'tests/fiat/fiat_provider_availability_test.dart'
+    as fiat_provider_availability_test;
+import 'views/settings/widgets/security_settings/legacy_migration_cleanup_plate_test.dart'
+    as legacy_migration_cleanup_plate_test;
+import 'views/wallets_manager/widgets/legacy_migration_compatibility_dialog_test.dart'
+    as legacy_migration_compatibility_dialog_test;
 import 'views/wallets_manager/widgets/wallet_simple_import_test.dart'
     as wallet_simple_import_test;
+import 'views/wallets_manager/widgets/seed_restore_passkey_prompt_test.dart'
+    as seed_restore_passkey_prompt_test;
 
 // Suites that only expose `main()`, imported with a prefix so they can be
 // aggregated here. CI runs *only* this file
@@ -45,12 +175,24 @@ import 'views/wallets_manager/widgets/wallet_simple_import_test.dart'
 // reachable from here never runs - these 18 were silently skipped.
 import 'bloc/cex_market_data/common/update_frequency_backoff_strategy_test.dart'
     as update_frequency_backoff_strategy_test;
+import 'bloc/cex_market_data/profit_loss/profit_loss_calculator_test.dart'
+    as profit_loss_calculator_test;
+import 'bloc/cex_market_data/profit_loss/profit_loss_repository_test.dart'
+    as profit_loss_repository_test;
+import 'bloc/assets_overview/asset_overview_bloc_test.dart'
+    as asset_overview_bloc_test;
+import 'bloc/cex_market_data/portfolio_growth/portfolio_growth_repository_test.dart'
+    as portfolio_growth_repository_test;
+import 'views/wallet/portfolio_profit_loss_views_test.dart'
+    as portfolio_profit_loss_views_test;
 import 'services/initializer/legacy_app_settings_migration_service_test.dart'
     as legacy_app_settings_migration_service_test;
 import 'shared/utils/formatters_test.dart' as formatters_test;
 import 'shared/widgets/connect_wallet_button_test.dart'
     as connect_wallet_button_test;
-import 'shared/widgets/quick_login_switch_test.dart' as quick_login_switch_test;
+import 'shared/widgets/remember_wallet_service_test.dart'
+    as remember_wallet_service_test;
+import 'shared/widgets/app_dialog_test.dart' as app_dialog_test;
 import 'shared/widgets/terms_consent_text_test.dart' as terms_consent_text_test;
 import 'tests/analytics/firebase_config_test.dart' as firebase_config_test;
 import 'tests/analytics/firebase_analytics_api_test.dart'
@@ -66,6 +208,7 @@ import 'tests/fiat/tron_fiat_mapping_test.dart' as tron_fiat_mapping_test;
 import 'tests/fiat/fiat_provider_failure_test.dart'
     as fiat_provider_failure_test;
 import 'tests/mm2/lifi_proxy_url_test.dart' as lifi_proxy_url_test;
+import 'tests/mm2/prefetch_native_kdf_test.dart' as prefetch_native_kdf_test;
 import 'tests/mm2/sdk_build_manifest_test.dart' as sdk_build_manifest_test;
 import 'tests/ci/lifi_workflow_contract_test.dart'
     as lifi_workflow_contract_test;
@@ -81,6 +224,8 @@ import 'tests/views/dex/simple/form/tables/coins_table_item_key_test.dart'
     as coins_table_item_key_test;
 import 'tests/views/dex/simple/form/tables/table_utils_test.dart'
     as table_utils_test;
+import 'tests/views/dex/swap_terminal_status_test.dart'
+    as swap_terminal_status_test;
 import 'tests/wallet/coin_details/gasless_pending_transfer_panel_test.dart'
     as gasless_pending_transfer_panel_test;
 import 'tests/wallet/coin_details/gasless_recovery_banner_scope_test.dart'
@@ -93,14 +238,24 @@ import 'views/wallets_manager/widgets/hardware_wallets_manager_test.dart'
     as hardware_wallets_manager_test;
 import 'views/wallets_manager/widgets/wallet_login_test.dart'
     as wallet_login_test;
+import 'views/wallets_manager/widgets/wallet_login_unlock_lost_test.dart'
+    as wallet_login_unlock_lost_test;
 import 'views/wallets_manager/widgets/wallets_manager_entry_test.dart'
     as wallets_manager_entry_test;
+import 'views/wallets_manager/widgets/wallet_opened_elsewhere_test.dart'
+    as wallet_opened_elsewhere_test;
 import 'views/wallets_manager/widgets/wallets_manager_test.dart'
     as wallets_manager_test;
 
 import 'tests/dex/order_model_validation_test.dart';
 import 'tests/dex/trading_entities_guards_test.dart';
+import 'tests/dex/history_list_test.dart' as history_list_test;
 import 'tests/encryption/encrypt_data_tests.dart';
+import 'tests/wallet_file/wallet_file_codec_test.dart';
+import 'tests/wallet_file/wallet_file_format_test.dart';
+import 'tests/wallet_file/wallet_file_vectors_test.dart';
+import 'views/wallets_manager/widgets/wallet_import_by_file_test.dart'
+    as wallet_import_by_file_test;
 import 'tests/fiat/fiat_checkout_url_allowlist_test.dart'
     as fiat_checkout_url_allowlist_test;
 import 'tests/formatter/compare_dex_to_cex_tests.dart';
@@ -109,6 +264,7 @@ import 'tests/formatter/duration_format_tests.dart';
 import 'tests/formatter/format_amount_tests.dart';
 import 'tests/formatter/format_amount_test_alt_tests.dart';
 import 'tests/formatter/format_dex_amt_tests.dart';
+import 'tests/formatter/fiat_format_tests.dart';
 import 'tests/formatter/formatted_date_tests.dart';
 import 'tests/formatter/leading_zeros_tests.dart';
 import 'tests/formatter/number_without_exponent_tests.dart';
@@ -163,6 +319,16 @@ import 'tests/swap/swap_sources_test.dart' as swap_sources_test;
 import 'tests/swap/swap_atomic_exact_price_test.dart'
     as swap_atomic_exact_price_test;
 import 'tests/swap/swap_widgets_test.dart' as swap_widgets_test;
+import 'tests/swap/swap_surface_ui_waiting_test.dart'
+    as swap_surface_ui_waiting_test;
+import 'tests/swap/swap_ux_capture_test.dart' as swap_ux_capture_test;
+import 'tests/swap/wallet_swap_status_test.dart' as wallet_swap_status_test;
+import 'tests/swap/swap_bloc_preparation_test.dart'
+    as swap_bloc_preparation_test;
+import 'tests/swap/swap_bloc_stream_test.dart' as swap_bloc_stream_test;
+import 'tests/swap/swap_preferences_mode_test.dart'
+    as swap_preferences_mode_test;
+import 'tests/swap/swap_quote_stream_test.dart' as swap_quote_stream_test;
 import 'tests/swap/unified_swap_bloc_test.dart' as unified_swap_bloc_test;
 import 'tests/swap/unified_swap_catalog_bloc_test.dart'
     as unified_swap_catalog_bloc_test;
@@ -276,6 +442,7 @@ import 'tests/swap/swap_bloc_fix_doubt_test.dart' as swap_bloc_fix_doubt_test;
 import 'tests/swap/swap_bloc_fix_review_test.dart' as swap_bloc_fix_review_test;
 import 'tests/swap/swap_bloc_fix_timers_test.dart' as swap_bloc_fix_timers_test;
 import 'tests/swap/swap_bloc_intent_test.dart' as swap_bloc_intent_test;
+import 'tests/swap/swap_bloc_max_silent_test.dart' as swap_bloc_max_silent_test;
 import 'tests/swap/swap_bloc_offers_test.dart' as swap_bloc_offers_test;
 import 'tests/swap/swap_bloc_opening_test.dart' as swap_bloc_opening_test;
 import 'tests/swap/swap_bloc_review_test.dart' as swap_bloc_review_test;
@@ -298,6 +465,11 @@ import 'tests/swap/swap_entry_ui_cards_test.dart' as swap_entry_ui_cards_test;
 import 'tests/swap/swap_entry_ui_cta_side_test.dart'
     as swap_entry_ui_cta_side_test;
 import 'tests/swap/swap_entry_ui_cta_test.dart' as swap_entry_ui_cta_test;
+import 'tests/swap/swap_entry_delight_test.dart' as swap_entry_delight_test;
+import 'tests/swap/swap_entry_ui_stability_test.dart'
+    as swap_entry_ui_stability_test;
+import 'tests/swap/swap_review_changes_test.dart' as swap_review_changes_test;
+import 'tests/swap/swap_review_commit_test.dart' as swap_review_commit_test;
 import 'tests/swap/swap_entry_ui_decimals_test.dart'
     as swap_entry_ui_decimals_test;
 import 'tests/swap/swap_entry_ui_failures_test.dart'
@@ -305,6 +477,8 @@ import 'tests/swap/swap_entry_ui_failures_test.dart'
 import 'tests/swap/swap_entry_ui_fee_shortfall_test.dart'
     as swap_entry_ui_fee_shortfall_test;
 import 'tests/swap/swap_entry_ui_form_test.dart' as swap_entry_ui_form_test;
+import 'tests/swap/swap_entry_ui_max_announce_test.dart'
+    as swap_entry_ui_max_announce_test;
 import 'tests/swap/swap_entry_ui_messages_test.dart'
     as swap_entry_ui_messages_test;
 import 'tests/swap/swap_entry_ui_offers_test.dart' as swap_entry_ui_offers_test;
@@ -406,6 +580,8 @@ import 'tests/swap/swap_wiring_desktop_menu_test.dart'
 import 'tests/swap/swap_wiring_layout_test.dart' as swap_wiring_layout_test;
 import 'tests/swap/swap_wiring_mobile_menu_test.dart'
     as swap_wiring_mobile_menu_test;
+import 'tests/swap/swap_wiring_routed_entry_test.dart'
+    as swap_wiring_routed_entry_test;
 import 'tests/swap/swap_wiring_router_test.dart' as swap_wiring_router_test;
 import 'tests/swap/swap_wiring_swap_data_test.dart'
     as swap_wiring_swap_data_test;
@@ -464,10 +640,23 @@ import 'tests/wallet/coin_details/transaction_views_widget_test.dart';
 import 'tests/wallet/coin_details/withdraw_form_bloc_test.dart';
 import 'tests/wallet/coin_details/withdraw_form_confirm_receipt_test.dart';
 import 'tests/wallet/coin_details/withdraw_form_fill_section_test.dart';
+import 'tests/wallet/coin_details/withdraw_solana_unknown_status_test.dart'
+    as withdraw_solana_unknown_status_test;
 import 'tests/wallet/coin_details/coin_addresses_bloc_gasless_revalidation_test.dart';
 import 'tests/wallet/coin_activation_state_bridge_test.dart';
 import 'tests/auth/auth_bloc_test.dart';
 import 'tests/wallet/wallet_operation_identity_test.dart';
+import 'tests/wallet/wallet_data_loader_test.dart' as wallet_data_loader_test;
+import 'tests/wallet/wallet_home/wallet_home_assets_test.dart'
+    as wallet_home_assets_test;
+import 'tests/wallet/wallet_home/wallet_home_hero_test.dart'
+    as wallet_home_hero_test;
+import 'tests/wallet/wallet_home/wallet_home_logic_test.dart'
+    as wallet_home_logic_test;
+import 'tests/wallet/wallet_home/wallet_home_wide_test.dart'
+    as wallet_home_wide_test;
+import 'tests/design_system/app_palette_theme_test.dart'
+    as app_palette_theme_test;
 import 'tests/wallet/coins_bloc_activation_recovery_test.dart';
 import 'tests/wallet/coins_bloc_pubkeys_retry_test.dart';
 import 'tests/utils/convert_double_to_string_tests.dart';
@@ -497,10 +686,93 @@ import 'tests/utils/transaction_history/sanitize_transaction_tests.dart';
 ///   --dart-define=TRON_GASLESS_SERVICE_PROVIDER=TLntW9Z59LYY5KEi9cmwk3PKjQga828ird
 /// ```
 void main() {
+  group('wallet_list_item_test', wallet_list_item_test.main);
+  group('security_recovery_flow_test', security_recovery_flow_test.main);
+  group('recovery_plates_test', recovery_plates_test.main);
+  group('wallet_protection_states_test', wallet_protection_states_test.main);
+  group('passkey_envelope_test', passkey_envelope_test.main);
+  group(
+    'passkey_credential_backend_test',
+    passkey_credential_backend_test.main,
+  );
+  group(
+    'wallet_protection_native_passkey_test',
+    wallet_protection_native_passkey_test.main,
+  );
+  group(
+    'linux_security_key_authenticator_test',
+    linux_security_key_authenticator_test.main,
+  );
+  group('security_key_bridge_test', security_key_bridge_test.main);
+  group('security_key_prompt_host_test', security_key_prompt_host_test.main);
+  group('wallet_transfer_config_test', wallet_transfer_config_test.main);
+  group('wallet_transfer_strings_test', wallet_transfer_strings_test.main);
+  group(
+    'read_wallet_transfer_secret_test',
+    read_wallet_transfer_secret_test.main,
+  );
+  group('wallet_move_receive_test', wallet_move_receive_test.main);
+  group('wallet_move_send_test', wallet_move_send_test.main);
+  group(
+    'wallet_transfer_entry_points_test',
+    wallet_transfer_entry_points_test.main,
+  );
+  group('passkey_backup_section_test', passkey_backup_section_test.main);
+  group('passkey_backup_setup_test', passkey_backup_setup_test.main);
+  group('passkey_backup_restore_test', passkey_backup_restore_test.main);
+  group('wallet_transfer_secret_test', wallet_transfer_secret_test.main);
+  group('wallet_move_protocol_test', wallet_move_protocol_test.main);
+  group('wallet_move_vector_test', wallet_move_vector_test.main);
+  group('passkey_registration_test', passkey_registration_test.main);
+  group('passkey_backup_record_test', passkey_backup_record_test.main);
+  group('passkey_backup_service_test', passkey_backup_service_test.main);
+  group('backup_stores_test', backup_stores_test.main);
+  group('wallet_lock_screen_test', wallet_lock_screen_test.main);
+  group('wallet_authorization_form_test', wallet_authorization_form_test.main);
+  auth_setup_flow_test.main();
+  wallet_protection_bloc_test.main();
+  swap_submission_lock_test.main();
+  wallet_credential_cleanup_test.main();
+  wallet_access_service_test.main();
+  wallet_access_rollback_test.main();
+  artifact_privacy_test.main();
+  update_bloc_dismissal_test.main();
+  version_info_bloc_test.main();
+  window_close_handler_test.main();
+  group(
+    'native_credential_backend_channel_test',
+    native_credential_backend_channel_test.main,
+  );
+  native_credential_backend_linux_test.main();
+  password_rotation_envelope_test.main();
+  testRecoveryEvidence();
+  managed_wallet_access_test.main();
+  auth_accessibility_test.main();
+  auth_recovery_accessibility_test.main();
+  auth_settings_accessibility_test.main();
+  web_credential_bridge_test.main();
+  financial_operation_gate_test.main();
+  app_lock_boundary_test.main();
+  wallet_operation_gate_test.main();
+  unlock_coordinator_test.main();
+  wallet_display_name_section_test.main();
+  passkey_replacement_section_tests.main();
+  password_update_provider_tests.main();
+  wallet_removal_section_tests.main();
+  solana_build_config_test.main();
+  solana_trade_dispatch_test.main();
+  mm2_initialization_test.main();
+  kdf_data_directory_test.main();
+  prefetch_native_kdf_test.main();
+  integration_test_runner_test.main();
+  solana_trading_test.main();
+  solana_atomic_lifecycle_test.main();
   diagnostic_artifacts_test.main();
   guarded_file_saver_test.main();
+  legacy_export_residue_test.main();
   safe_log_exporter_test.main();
   logger_privacy_test.main();
+  app_feedback_wrapper_test.main();
   feedback_diagnostics_test.main();
   feedback_screenshot_privacy_test.main();
   private_key_export_bloc_test.main();
@@ -516,7 +788,12 @@ void main() {
   auto_scroll_text_test.main();
   scale_down_or_scroll_test.main();
   app_error_handling_test.main();
+  app_storage_test.main();
+  fiat_provider_availability_test.main();
+  legacy_migration_cleanup_plate_test.main();
+  legacy_migration_compatibility_dialog_test.main();
   wallet_simple_import_test.main();
+  seed_restore_passkey_prompt_test.main();
   group('App update:', () {
     testUpdateVersionCompare();
     testUpdateDownloadUri();
@@ -532,6 +809,7 @@ void main() {
     testToStringAmount();
     testLeadingZeros();
     testFormatDexAmount();
+    testFiatFormat();
     testDecimalTextInputFormatter();
     testDurationFormat();
     testNumberWithoutExponent();
@@ -580,6 +858,9 @@ void main() {
 
   group('Crypto:', () {
     testEncryptDataTool();
+    testWalletFileFormat();
+    testWalletFileCodec();
+    testWalletFileVectors();
   });
 
   group('MyRecentSwaps:', () {
@@ -588,6 +869,7 @@ void main() {
 
   group('Dex trading safety:', () {
     testTradingEntitiesGuards();
+    history_list_test.main();
     testOrderModelValidation();
   });
 
@@ -618,6 +900,12 @@ void main() {
   testCoinActivationStateBridge();
   testAuthBloc();
   testWalletOperationIdentity();
+  wallet_data_loader_test.main();
+  wallet_home_assets_test.main();
+  wallet_home_hero_test.main();
+  wallet_home_logic_test.main();
+  group('wallet_home_wide_test', wallet_home_wide_test.main);
+  group('app_palette_theme_test', app_palette_theme_test.main);
   activated_coin_id_migration_test.testActivatedCoinIdMigration();
   nft_main_bloc_test.testNftMainBloc();
   nft_main_repo_test.testNftMainRepo();
@@ -634,6 +922,7 @@ void main() {
   legal_refresh_test.main();
   legal_hosting_test.main();
   legal_document_gate_test.main();
+  wallet_import_by_file_test.main();
   trading_status_service_test.main();
   trading_status_disabled_policy_test.main();
   wallet_deleting_test.main();
@@ -649,10 +938,22 @@ void main() {
   // Previously unreachable suites. Each declares its own groups inside its
   // `main()`, so calling it here is equivalent to running the file directly.
   update_frequency_backoff_strategy_test.main();
+  profit_loss_calculator_test.main();
+  profit_loss_repository_test.main();
+  asset_overview_bloc_test.main();
+  group(
+    'portfolio_growth_repository_test',
+    portfolio_growth_repository_test.main,
+  );
+  group(
+    'portfolio_profit_loss_views_test',
+    portfolio_profit_loss_views_test.main,
+  );
   legacy_app_settings_migration_service_test.main();
   formatters_test.main();
-  quick_login_switch_test.main();
+  remember_wallet_service_test.main();
   connect_wallet_button_test.main();
+  app_dialog_test.main();
   analytics_test.main();
   firebase_config_test.main();
   firebase_analytics_api_test.main();
@@ -662,6 +963,10 @@ void main() {
   fiat_default_preference_test.main();
   tron_fiat_mapping_test.main();
   fiat_provider_failure_test.main();
+  group(
+    'withdraw_solana_unknown_status_test',
+    withdraw_solana_unknown_status_test.main,
+  );
   tron_gasless_provider_config_test.main();
   lifi_proxy_url_test.main();
   unified_swap_repository_test.main();
@@ -680,6 +985,13 @@ void main() {
   swap_slippage_test.main();
   swap_route_alias_test.main();
   swap_widgets_test.main();
+  swap_ux_capture_test.main();
+  wallet_swap_status_test.main();
+  group('swap_surface_ui_waiting_test', swap_surface_ui_waiting_test.main);
+  swap_bloc_preparation_test.main();
+  swap_bloc_stream_test.main();
+  swap_preferences_mode_test.main();
+  swap_quote_stream_test.main();
   swap_accessibility_test.main();
   swap_history_repository_test.main();
   swap_shell_test.main();
@@ -711,6 +1023,7 @@ void main() {
   swap_routed_funding_test.main();
   swap_release_integration_test.main();
   lifi_integrator_policy_test.main();
+  prefetch_native_kdf_test.main();
   sdk_build_manifest_test.main();
   lifi_workflow_contract_test.main();
   swap_routed_payout_test.main();
@@ -767,6 +1080,7 @@ void main() {
   swap_bloc_fix_review_test.main();
   swap_bloc_fix_timers_test.main();
   swap_bloc_intent_test.main();
+  swap_bloc_max_silent_test.main();
   swap_bloc_offers_test.main();
   swap_bloc_opening_test.main();
   swap_bloc_review_test.main();
@@ -783,10 +1097,15 @@ void main() {
   swap_entry_ui_cards_test.main();
   swap_entry_ui_cta_side_test.main();
   swap_entry_ui_cta_test.main();
+  group('swap_entry_delight_test', swap_entry_delight_test.main);
+  group('swap_entry_ui_stability_test', swap_entry_ui_stability_test.main);
+  group('swap_review_changes_test', swap_review_changes_test.main);
+  group('swap_review_commit_test', swap_review_commit_test.main);
   swap_entry_ui_decimals_test.main();
   swap_entry_ui_failures_test.main();
   swap_entry_ui_fee_shortfall_test.main();
   swap_entry_ui_form_test.main();
+  swap_entry_ui_max_announce_test.main();
   swap_entry_ui_messages_test.main();
   swap_entry_ui_offers_test.main();
   swap_entry_ui_options_test.main();
@@ -844,6 +1163,7 @@ void main() {
   swap_wiring_desktop_menu_test.main();
   swap_wiring_layout_test.main();
   swap_wiring_mobile_menu_test.main();
+  swap_wiring_routed_entry_test.main();
   swap_wiring_router_test.main();
   swap_wiring_swap_data_test.main();
   swap_catalog_arrivals_test.main();
@@ -854,12 +1174,15 @@ void main() {
   swap_sign_in_surface_test.main();
   table_utils_test.main();
   coins_table_item_key_test.main();
+  swap_terminal_status_test.main();
   gasless_pending_transfer_panel_test.main();
   gasless_support_diagnostics_test.main();
   gasless_recovery_banner_scope_test.main();
   trezor_dialog_select_wallet_test.main();
   hardware_wallets_manager_test.main();
   wallet_login_test.main();
+  wallet_login_unlock_lost_test.main();
   wallets_manager_entry_test.main();
+  wallet_opened_elsewhere_test.main();
   wallets_manager_test.main();
 }

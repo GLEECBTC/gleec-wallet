@@ -7,6 +7,10 @@ extension _AtomicSwapMax on AtomicSwapQuoteSource {
     AssetId to,
     Decimal balance,
   ) async {
+    if (!_canTradePair(from, to) ||
+        (_tradingAllowed != null && !_tradingAllowed(from, to))) {
+      return null;
+    }
     final asked = _now();
     try {
       // KDF's own answer already keeps back the trading fee and, for a coin
@@ -18,9 +22,10 @@ extension _AtomicSwapMax on AtomicSwapQuoteSource {
             onError: (Object _) => null,
           );
       final book = _readOffers(from, to);
+      final precision = _spendDecimals(from);
       final max = await response;
       if (max == null) return null;
-      final decimals = from.chainId.decimals;
+      final decimals = await precision;
       // KDF's figures seldom end within the asset's decimals.
       Decimal sellableOf(Decimal value) {
         final kept = value < Decimal.zero ? Decimal.zero : value;
@@ -29,7 +34,14 @@ extension _AtomicSwapMax on AtomicSwapQuoteSource {
 
       var sellable = sellableOf(max > balance ? balance : max);
       final claim = await _claimFee(from, to, sellable, asked);
-      final offers = await book;
+      // The offers may take as long as the claim. Past that, Max goes on
+      // without them, as when no one offers the pair.
+      final left =
+          AtomicSwapQuoteSource.claimFeeDeadline - _now().difference(asked);
+      final offers = await book.timeout(
+        left.isNegative ? Duration.zero : left,
+        onTimeout: () => null,
+      );
       // On top of the refund gas KDF kept, though a swap pays only one of the
       // two: the overlap is Max's margin for gas rising before its quote.
       if (claim != null) sellable = sellableOf(sellable - claim);
@@ -44,8 +56,23 @@ extension _AtomicSwapMax on AtomicSwapQuoteSource {
             ? SwapMaxReserve.tradingAndNetworkFees
             : SwapMaxReserve.tradingFee,
         offerLimit: fillable != null && fillable < sellable,
-        coversRefund: true,
+        coversRefund: !isSolanaTradingAsset(from) && !isSolanaTradingAsset(to),
       );
+    } on Object {
+      return null;
+    }
+  }
+
+  /// The decimals the form holds an amount of [asset] to: those its config
+  /// declares, else the resolved ones. Most UTXO coins declare none. Null
+  /// when neither is known, which leaves KDF's figure as it is.
+  Future<int?> _spendDecimals(AssetId asset) async {
+    bool valid(int? value) => value != null && value >= 0 && value <= 255;
+    final declared = asset.chainId.decimals;
+    if (valid(declared)) return declared;
+    try {
+      final resolved = await _spendDecimalsOf?.call(asset);
+      return valid(resolved) ? resolved : null;
     } on Object {
       return null;
     }

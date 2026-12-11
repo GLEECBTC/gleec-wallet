@@ -37,11 +37,15 @@ import 'package:web_dex/views/wallet/coin_details/withdraw_form/widgets/gasless_
 import 'package:web_dex/views/wallet/coin_details/withdraw_form/widgets/gasless_clear_recovery_action.dart';
 import 'package:web_dex/views/wallet/coin_details/withdraw_form/widgets/gasless_pending_transfer_panel.dart';
 import 'package:web_dex/views/wallet/coin_details/withdraw_form/widgets/trezor_withdraw_progress_dialog.dart';
+import 'package:web_dex/views/wallet/coin_details/withdraw_form/widgets/solana_withdrawal_fee_details.dart';
 import 'package:web_dex/views/wallet/coin_details/withdraw_form/widgets/withdraw_form_header.dart';
 
 bool _isMemoSupportedProtocol(Asset asset) {
   final protocol = asset.protocol;
-  return protocol is TendermintProtocol || protocol is ZhtlcProtocol;
+  return protocol is TendermintProtocol ||
+      protocol is ZhtlcProtocol ||
+      protocol is SolanaProtocol ||
+      protocol is SolanaTokenProtocol;
 }
 
 bool _shouldStackWithdrawActions(BuildContext context, double maxWidth) {
@@ -65,6 +69,16 @@ AssetId _resolveFeeAssetId(BuildContext context, Asset asset, FeeInfo fee) {
 /// here read as a mismatch against the on-chain transfer. Native sends keep
 /// the signing address.
 String? _effectiveWithdrawSourceAddress(WithdrawFormState state) {
+  if (state.asset.protocol is SolanaProtocol ||
+      state.asset.protocol is SolanaTokenProtocol) {
+    // A refreshed review may change its signing owner. Show the signed
+    // transaction's source instead of the stale source loaded by the form.
+    final reviewedSource =
+        state.preview?.from.firstOrNull ?? state.solanaReviewedSourceAddress;
+    if (reviewedSource != null && reviewedSource.isNotEmpty) {
+      return reviewedSource;
+    }
+  }
   if (state.useGasless) {
     final custody =
         state.gaslessAccountStatus?.gasfreeAddress ??
@@ -442,6 +456,7 @@ class WithdrawFormContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
     return BlocBuilder<WithdrawFormBloc, WithdrawFormState>(
       buildWhen: (prev, curr) =>
           prev.step != curr.step ||
@@ -465,10 +480,7 @@ class WithdrawFormContent extends StatelessWidget {
                   padding: const EdgeInsets.all(16),
                   child: Container(
                     padding: const EdgeInsets.all(24),
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).cardColor,
-                      borderRadius: BorderRadius.circular(18),
-                    ),
+                    decoration: AppSurface.card(palette),
                     child: _buildStep(state.step),
                   ),
                 ),
@@ -646,6 +658,10 @@ class WithdrawPreviewDetails extends StatelessWidget {
                 useWideLayout: useWideLayout,
               ),
             ),
+            if (preview.fee case final SolanaFeeInfo fee) ...[
+              const SizedBox(height: 16),
+              _WithdrawSectionCard(child: SolanaWithdrawalFeeDetails(fee: fee)),
+            ],
             if (preview.fee is FeeInfoTronGasless) ...[
               const SizedBox(height: 16),
               _WithdrawGaslessDetailsCard(
@@ -682,6 +698,7 @@ class _WithdrawPreviewSummary extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final palette = AppPalette.of(context);
     final fee = preview.fee;
     final feeAssetId = _resolveFeeAssetId(context, state.asset, fee);
     final symbol = state.asset.id.symbol.configSymbol;
@@ -693,7 +710,7 @@ class _WithdrawPreviewSummary extends StatelessWidget {
     final sameAssetFee = feeAssetId == state.asset.id;
     final totalDeducted = sameAssetFee ? recipientAmount + fee.totalFee : null;
     final labelStyle = theme.textTheme.labelLarge?.copyWith(
-      color: theme.textTheme.bodySmall?.color?.withValues(alpha: 0.72),
+      color: palette.textTertiary,
       fontWeight: FontWeight.w600,
       letterSpacing: 0.2,
     );
@@ -833,6 +850,7 @@ class _WithdrawPreviewDestination extends StatelessWidget {
     required Widget child,
   }) {
     final theme = Theme.of(context);
+    final palette = AppPalette.of(context);
 
     return Container(
       width: double.infinity,
@@ -852,9 +870,7 @@ class _WithdrawPreviewDestination extends StatelessWidget {
               Text(
                 label,
                 style: theme.textTheme.labelLarge?.copyWith(
-                  color: theme.textTheme.bodySmall?.color?.withValues(
-                    alpha: 0.72,
-                  ),
+                  color: palette.textTertiary,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -914,6 +930,7 @@ class _WithdrawPreviewDestination extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final palette = AppPalette.of(context);
     final destinationTitle = Text(
       LocaleKeys.withdrawDestination.tr(),
       style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
@@ -978,9 +995,7 @@ class _WithdrawPreviewDestination extends StatelessWidget {
                 Text(
                   LocaleKeys.memo.tr(),
                   style: theme.textTheme.labelLarge?.copyWith(
-                    color: theme.textTheme.bodySmall?.color?.withValues(
-                      alpha: 0.72,
-                    ),
+                    color: palette.textTertiary,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -2456,6 +2471,7 @@ class WithdrawSuccessReceipt extends StatelessWidget {
     required Widget child,
   }) {
     final theme = Theme.of(context);
+    final palette = AppPalette.of(context);
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
@@ -2465,7 +2481,7 @@ class WithdrawSuccessReceipt extends StatelessWidget {
           Text(
             label,
             style: theme.textTheme.labelLarge?.copyWith(
-              color: theme.textTheme.bodySmall?.color?.withValues(alpha: 0.72),
+              color: palette.textTertiary,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -2479,6 +2495,7 @@ class WithdrawSuccessReceipt extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final palette = AppPalette.of(context);
     final txHash = result.txHash;
     final explorerUrl = txHash == null || txHash.isEmpty
         ? null
@@ -2511,6 +2528,7 @@ class WithdrawSuccessReceipt extends StatelessWidget {
               const SizedBox(height: 16),
               Semantics(
                 header: true,
+                headingLevel: 1,
                 liveRegion: true,
                 child: Text(
                   LocaleKeys.successPageHeadline.tr(),
@@ -2550,9 +2568,7 @@ class WithdrawSuccessReceipt extends StatelessWidget {
                     args: [_formatTrimmedDecimal(totalDeducted), symbol],
                   ),
                   style: theme.textTheme.labelLarge?.copyWith(
-                    color: theme.textTheme.bodySmall?.color?.withValues(
-                      alpha: 0.72,
-                    ),
+                    color: palette.textTertiary,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -2563,9 +2579,7 @@ class WithdrawSuccessReceipt extends StatelessWidget {
                 child: Text(
                   LocaleKeys.recipientAddress.tr(),
                   style: theme.textTheme.labelLarge?.copyWith(
-                    color: theme.textTheme.bodySmall?.color?.withValues(
-                      alpha: 0.72,
-                    ),
+                    color: palette.textTertiary,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -2922,14 +2936,18 @@ class WithdrawFormFailedSection extends StatelessWidget {
         );
 
         final backButton = OutlinedButton(
-          onPressed: () => context.read<WithdrawFormBloc>().add(
-            const WithdrawFormStepReverted(),
-          ),
+          onPressed: state.hasUncertainSolanaSubmission
+              ? null
+              : () => context.read<WithdrawFormBloc>().add(
+                  const WithdrawFormStepReverted(),
+                ),
           child: Text(LocaleKeys.back.tr()),
         );
 
         final tryAgainButton = FilledButton(
-          onPressed: state.canRetryGaslessTransfer
+          onPressed:
+              state.canRetryGaslessTransfer &&
+                  !state.hasUncertainSolanaSubmission
               ? () => context.read<WithdrawFormBloc>().add(
                   const WithdrawFormReset(),
                 )
@@ -2949,7 +2967,9 @@ class WithdrawFormFailedSection extends StatelessWidget {
             ),
             const SizedBox(height: 24),
             Text(
-              LocaleKeys.transactionFailed.tr(),
+              state.hasUncertainSolanaSubmission
+                  ? 'withdrawSolanaSubmissionUnknownTitle'.tr()
+                  : LocaleKeys.transactionFailed.tr(),
               style: theme.textTheme.headlineSmall?.copyWith(
                 color: theme.colorScheme.error,
               ),
@@ -2958,11 +2978,40 @@ class WithdrawFormFailedSection extends StatelessWidget {
             const SizedBox(height: 24),
             if (state.transactionError != null)
               WithdrawErrorCard(error: state.transactionError!),
+            if (state.solanaSubmissionUnknownTxHash
+                case final String signature) ...[
+              const SizedBox(height: 16),
+              Center(
+                child: CopiedText(
+                  key: const Key('withdraw-solana-unknown-signature'),
+                  copiedValue: signature,
+                  isTruncated: true,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 12,
+                  ),
+                ),
+              ),
+              if (state.asset.protocol.explorerTxUrl(signature)
+                  case final Uri explorerUrl) ...[
+                const SizedBox(height: 8),
+                Center(
+                  child: TextButton.icon(
+                    key: const Key('withdraw-solana-unknown-explorer'),
+                    onPressed: () => openUrl(explorerUrl),
+                    icon: const Icon(Icons.open_in_new_rounded),
+                    label: Text(LocaleKeys.viewOnExplorer.tr()),
+                  ),
+                ),
+              ],
+            ],
             const SizedBox(height: 16),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8),
               child: Text(
-                LocaleKeys.errorTryAgainSupportHint.tr(),
+                state.hasUncertainSolanaSubmission
+                    ? 'withdrawSolanaSubmissionUnknownAdvice'.tr()
+                    : LocaleKeys.errorTryAgainSupportHint.tr(),
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
@@ -3127,6 +3176,7 @@ class _RecipientAddressWithNotificationState
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final palette = AppPalette.of(context);
     final statusColor = theme.colorScheme.primary;
 
     return Column(
@@ -3159,7 +3209,7 @@ class _RecipientAddressWithNotificationState
                 child: Text(
                   LocaleKeys.addressConvertedToMixedCase.tr(),
                   style: theme.textTheme.labelMedium?.copyWith(
-                    color: statusColor,
+                    color: palette.text,
                   ),
                 ),
               ),

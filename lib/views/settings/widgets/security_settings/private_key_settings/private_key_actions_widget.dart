@@ -7,6 +7,7 @@ import 'package:web_dex/bloc/security_settings/private_key_export_event.dart';
 import 'package:web_dex/bloc/security_settings/private_key_export_state.dart';
 import 'package:web_dex/generated/codegen_loader.g.dart';
 import 'package:web_dex/services/security/private_key_export_delivery.dart';
+import 'package:web_dex/views/common/wallet_access/wallet_access_feedback.dart';
 
 /// Bulk export actions.
 ///
@@ -94,6 +95,7 @@ class _ActionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
     final key = Key('private-key-export-${action.name}');
     final onPressed = enabled
         ? () => context.read<PrivateKeyExportBloc>().add(
@@ -113,9 +115,15 @@ class _ActionButton extends StatelessWidget {
     // old Wrap it could reflow onto its own line, detached from whatever it
     // was reporting on.
     final child = busy
-        ? const SizedBox.square(
-            dimension: 20,
-            child: CircularProgressIndicator(strokeWidth: 2),
+        ? Builder(
+            // Drawn in the label's colour, read inside the button: the
+            // theme's progress colour is the primary button's own fill.
+            builder: (context) => ProgressIndicatorTheme(
+              data: ProgressIndicatorThemeData(
+                color: DefaultTextStyle.of(context).style.color,
+              ),
+              child: WalletAccessProgress(label: LocaleKeys.pleaseWait.tr()),
+            ),
           )
         : Row(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -134,10 +142,13 @@ class _ActionButton extends StatelessWidget {
         child: child,
       );
     }
+    // The kit draws the label in its border colour, brand by default, which
+    // is under 4.5:1 as text in the dark theme.
     return UiSecondaryButton(
       key: key,
       onPressed: onPressed,
       height: 44,
+      borderColor: palette.brandHover,
       child: child,
     );
   }

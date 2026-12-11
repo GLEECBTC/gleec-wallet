@@ -32,6 +32,8 @@ extension _UnifiedSwapStart on UnifiedSwapBloc {
       );
     } on SwapStartRejectedException {
       return null;
+    } on WalletOperationDenied {
+      return null;
     }
   }
 
@@ -105,12 +107,14 @@ extension _UnifiedSwapStart on UnifiedSwapBloc {
 
     if (termsRequired) {
       try {
-        await _terms.recordAcceptance(
-          at: _now(),
-          snapshot: legalSnapshot,
-          walletKey: confirmation.submission.walletKey,
-          stillCurrent: () => _stillConfirmed(emit, confirmation),
-        );
+        await _terms
+            .recordAcceptance(
+              at: _now(),
+              snapshot: legalSnapshot,
+              walletKey: confirmation.submission.walletKey,
+              stillCurrent: () => _stillConfirmed(emit, confirmation),
+            )
+            .timeout(_evaluationTimeout);
       } on Object {
         _abandonStart(emit, confirmation);
         return;
@@ -160,6 +164,7 @@ extension _UnifiedSwapStart on UnifiedSwapBloc {
         state.copyWith(
           review: state.review?.copyWith(
             status: SwapReviewStatus.rejected,
+            rejectionReason: error.reason,
             rejectionDetail: error.detail,
           ),
         ),

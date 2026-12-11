@@ -45,9 +45,15 @@ Live swap tests with real funds are a manual round on the PR's preview: follow "
 
 Follow the existing architecture and style of the codebase: BLoC where applicable, general OOP/SOLID guidelines. Commit messages and PR titles follow Conventional Commits (`type(scope): summary`).
 
+### Platform interop
+
+Prefer implementing platform interop in Dart as far as supported APIs allow. Use `dart:ffi` or generated platform bindings for native APIs, and `dart:js_interop` with `package:web` in browsers. Keep required host-language code thin behind a Dart interface and keep orchestration and tests in Dart where practical.
+
 ### Gleec Wallet
 
 Detailed instructions for building and running the app can be found in `docs/BUILD_RUN_APP.md` and other files in the `docs/` directory. See `README.md` for an overview of available documentation, and `docs/TESTING.md` for every test surface.
+
+Agents may pass `--dart-define=GEO_BLOCK=disabled` to Flutter for any local Gleec Wallet build, including release-mode qualification builds.
 
 The majority of the crypto/API-related operations are abstracted out to the `komodo_defi_sdk` and its associated packages e.g. `komodo_defi_types`.
 
@@ -56,6 +62,17 @@ The majority of the crypto/API-related operations are abstracted out to the `kom
 The SDK is vendored into this repo as the `sdk/` submodule (upstream: `komodo-defi-sdk-flutter`). Its packages live in `sdk/packages/` — `komodo_defi_sdk`, `komodo_defi_types`, `komodo_defi_framework`, `komodo_defi_rpc_methods` and others. The top-level `packages/` directory is *not* the SDK; it holds app-owned packages (`komodo_ui_kit`, `komodo_persistence_layer`).
 
 For features involving RPC requests, the typed request/response classes in `sdk/packages/komodo_defi_rpc_methods/lib/src/rpc_methods/` are the reference — they are grouped by domain (`activation/`, `hd_wallet/`, `transaction_history/`, `trading/`, …). Read the applicable request, its response shape, and its existing callers before adding one.
+
+## KDF is read-only
+
+KDF, the Komodo DeFi Framework engine, belongs to the KDF team. Agents never write to a KDF repository: `GLEECBTC/kdf-internal`, `GLEECBTC/komodo-defi-framework` or `KomodoPlatform/komodo-defi-framework`.
+
+- No pushes, branches, tags, pull requests, merges, reviews, comments, issues or CI runs there, whether by git, `gh`, the GitHub API, an MCP tool or a browser.
+- Write KDF code only to debug a problem locally. Never commit it to a KDF branch or to any other repository, and never ship it in a build meant for others.
+- Hand what you find to the maintainer you work for: the problem, the evidence and your local patch if you have one. The KDF team decides what changes in KDF.
+- Reading KDF is fine, and so is building a downloaded copy locally for tests.
+- Wallet and SDK code that uses KDF changes as usual. The SDK's `komodo_defi_framework` package is SDK code, and moving the SDK's KDF pin to a build the KDF team published is an SDK change.
+- If a task seems to need a change in KDF, stop and say what would have to change there.
 
 ## PR Guidance
 

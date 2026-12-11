@@ -1,0 +1,109 @@
+{
+  "status": "Review candidate with the published Solana catalog, wallet defaults, SwiftPM Apple builds and the Wallet-owned Windows engine. KDF is the release build of kdf-internal dev e4003149; the final SDK pin is pending.",
+  "prepared_on": "2026-12-02",
+  "updated_on": "2026-12-11",
+  "app": {
+    "version": "0.11.0+0",
+    "release_branch": "release-0.11.0",
+    "dev_source": "2f7d6b4a06be7258c70ed23128270cf13c9e9f6f",
+    "previous_published_tag": "0.10.0",
+    "previous_main": "74aba090005868240bb90f63446e4223a2d766ad",
+    "lockfile_sha256": "eac565cd3729c15543b666eb72d714d4c38a0f478ce4837643da16545ef1c3d8",
+    "initial_dev_source": "2fc929d27a5c46dce454d12d74dbab5ad2b5b3bd",
+    "initial_rc_commit": "4a4f66f52631493f7e30ad5b3234f649686061fc"
+  },
+  "sdk": {
+    "preview_commit": "79c0857be9daee37fa0c13e63d73d3b9c2263e92",
+    "previous_preview_commit": "de4e006d6be8541832e8004c9b8b1ca1671b9961",
+    "package_version": "0.10.0",
+    "final_main_pin": null,
+    "initial_preview_commit": "9eddb263168c0e4e5de7d06d96558efc33dc345c"
+  },
+  "kdf": {
+    "preview_branch": "temp-preview/dev-lifi-utxo-tron",
+    "preview_commit": "887a3c24810d1fcf54a7463da5d231d80742836d",
+    "official_release_branch": "dev",
+    "official_release_commit": "e40031491d3f1b7a5cd6fcaabc5a17e2e51b16d8",
+    "official_release_build_run": "https://github.com/GLEECBTC/kdf-internal/actions/runs/48615219629",
+    "archive_source_urls": [
+      "https://devbuilds.gleec.com",
+      "https://nebula.decker.im"
+    ],
+    "archive_sha256_allowlists": {
+      "web": [
+        "8f218affd35ec860fbc16fcf97bc0496137a2a7c82ad71e743da4b3fec3fd036"
+      ],
+      "ios": [
+        "bd2dfc958452ebe8b8cf3da67025677bb9388609c80e61e7a2ba6fe6430bcb79"
+      ],
+      "macos": [
+        "854a098efd26684fd14f6ede2f6d80ff291c9edcf1463d133e2f73997a7747dc"
+      ],
+      "android-armv7": [
+        "23d81fe89df7d746fceb9ebe7d17f6e3a07ab5b65d614370bed627b374af92e8"
+      ],
+      "android-aarch64": [
+        "e6f961f3268661d97660559dac33f264a0b17f9d801fc3dd462ee7b151f80584"
+      ],
+      "linux": [
+        "4fa0f32957ac66342e42c180f5714fc08567ca919533f363f4dd011b8580acb0"
+      ],
+      "windows": [
+        "59397b8e3be7b62bda52cb01c081b9218fd0c0007251e551d09e14c9ae1ca7a0"
+      ]
+    }
+  },
+  "coins": {
+    "bundled_preview_commit": "b4e3fbfb0d3071a3045ef6bd7d45af6569d5955e",
+    "build_time_auto_update": false,
+    "runtime_updates_enabled": true,
+    "release_catalog_commit": null,
+    "generated_file_sha256": {
+      "coins_config.json": "9bb8cdb2dd54641d7919d55d0d092b085277f41c7db6b43b2cb0fc16c56b6e61",
+      "coins.json": "7f54e8bc314fe608f3716c375f03d0ac8b73b763e2d9ab3e340bfb445b4e7d73",
+      "seed_nodes.json": "9ea280c53a6c37fe2915fe98b874c7509ee5295dc791db6a501bc15608789ebe"
+    }
+  },
+  "toolchain": {
+    "flutter": "3.50.0",
+    "dart": "3.14.0"
+  },
+  "release_profile": {
+    "lifi": "production",
+    "preview_legal_availability_bypass": false,
+    "existing_passkey_enrollment": {
+      "default_platforms": [
+        "linux",
+        "windows"
+      ],
+      "requires_eligible_backend": true,
+      "release_define": "WALLET_EXISTING_PASSKEY_ENABLED=true",
+      "release_define_platforms": [
+        "android",
+        "ios",
+        "macos"
+      ],
+      "release_define_requires": "live dex.gleec.com site association and a passed signed-build round"
+    },
+    "wallet_move": {
+      "default_platforms": [
+        "android",
+        "ios"
+      ]
+    },
+    "passkey_backup": {
+      "enabled_by_default": true,
+      "requires_configured_relying_party": true,
+      "relying_party": null,
+      "google_drive_default": false,
+      "google_drive_in_release": false
+    },
+    "solana_devnet_trading": true,
+    "windows_kdf": {
+      "transport": "executable",
+      "dart_define": "GLEEC_WINDOWS_EXECUTABLE_KDF=true",
+      "bundled_executable": "kdf.exe",
+      "startup_handoff": "current-user named pipe"
+    }
+  }
+}

@@ -30,17 +30,25 @@ import 'package:web_dex/bloc/trading_status/trading_status_service.dart';
 import 'package:web_dex/blocs/wallets_repository.dart';
 import 'package:web_dex/mm2/mm2.dart';
 import 'package:web_dex/mm2/mm2_api/mm2_api.dart';
+import 'package:web_dex/shared/trading/trading_asset_policy.dart';
 import 'package:web_dex/model/stored_settings.dart';
 import 'package:web_dex/performance_analytics/performance_analytics.dart';
 import 'package:web_dex/sdk/widgets/window_close_handler.dart';
 import 'package:web_dex/services/arrr_activation/arrr_activation_service.dart';
 import 'package:web_dex/services/fd_monitor_service.dart';
 import 'package:web_dex/services/feedback/app_feedback_wrapper.dart';
+import 'package:web_dex/services/file_loader/legacy_export_residue.dart';
 import 'package:web_dex/services/legal_documents/legal_documents_repository.dart';
 import 'package:web_dex/services/logger/get_logger.dart';
 import 'package:web_dex/services/initializer/legacy_app_settings_migration_service.dart';
 import 'package:web_dex/services/initializer/app_error_handling.dart';
 import 'package:web_dex/services/storage/get_storage.dart';
+import 'package:web_dex/services/wallet_access/wallet_access_service.dart';
+import 'package:web_dex/services/device/device_controls.dart';
+import 'package:web_dex/services/wallet_backup/passkey_backup_types.dart';
+import 'package:web_dex/services/wallet_move/wallet_move_types.dart';
+import 'package:web_dex/services/wallet_transfer/wallet_transfer_config.dart';
+import 'package:web_dex/services/wallet_transfer/wallet_transfer_services.dart';
 import 'package:web_dex/shared/constants.dart';
 import 'package:web_dex/shared/screenshot/screenshot_sensitivity.dart';
 import 'package:web_dex/shared/utils/platform_tuner.dart';
@@ -76,7 +84,20 @@ Future<void> runWalletApp({LegalDocumentsRepository? legalDocuments}) async {
     // Note: SDK debug logging is now controlled by the diagnostic logging toggle
     // in Settings. The flags are initialized in SettingsBloc from stored settings.
 
-    final mm2Api = Mm2Api(mm2: mm2, sdk: komodoDefiSdk);
+    final tradingPolicy = TradingAssetPolicy(
+      assetOf: (id) {
+        for (final asset in komodoDefiSdk.assets.available.values) {
+          if (asset.id.id == id) return asset;
+        }
+        return null;
+      },
+      solanaCapabilities: () => komodoDefiSdk.solanaCapabilities,
+    );
+    final mm2Api = Mm2Api(
+      mm2: mm2,
+      sdk: komodoDefiSdk,
+      tradingPolicy: tradingPolicy,
+    );
     // Sparkline is dependent on Hive initialization, so we pass it on to the
     // bootstrapper here
     final sparklineRepository = SparklineRepository.defaultInstance();
@@ -113,11 +134,22 @@ Future<void> runWalletApp({LegalDocumentsRepository? legalDocuments}) async {
       tradingStatusService: tradingStatusService,
       arrrActivationService: arrrActivationService,
     );
+    final walletAccess = WalletAccessService(
+      sdk: komodoDefiSdk,
+      storage: getStorage(),
+    );
+    await walletAccess.initialize();
+    const transferConfig = WalletTransferConfig.fromEnvironment;
+    final transfer = createWalletTransferServices(
+      config: transferConfig,
+      storage: getStorage(),
+    );
     final walletsRepository = WalletsRepository(
       komodoDefiSdk,
       mm2Api,
       getStorage(),
       legacyNativeWalletMigration: legacyNativeWalletMigration,
+      walletAccess: walletAccess,
     );
 
     // Start FD monitoring on iOS (works in both Debug and Release).
@@ -145,6 +177,18 @@ Future<void> runWalletApp({LegalDocumentsRepository? legalDocuments}) async {
             RepositoryProvider.value(value: arrrActivationService),
             RepositoryProvider.value(value: coinsRepo),
             RepositoryProvider.value(value: walletsRepository),
+            RepositoryProvider.value(value: walletAccess),
+            RepositoryProvider<WalletTransferConfig>.value(
+              value: transferConfig,
+            ),
+            if (transfer.move case final move?) ...[
+              RepositoryProvider<WalletMoveProtocol>.value(value: move),
+              RepositoryProvider<DeviceControls>.value(
+                value: const MethodChannelDeviceControls(),
+              ),
+            ],
+            if (transfer.backup case final backup?)
+              RepositoryProvider<PasskeyBackupController>.value(value: backup),
             RepositoryProvider.value(value: sparklineRepository),
             RepositoryProvider.value(value: tradingStatusRepository),
             RepositoryProvider.value(value: tradingStatusService),
@@ -235,6 +279,7 @@ class MyApp extends StatefulWidget {
 class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   final _sensitivityController = ScreenshotSensitivityController();
   LegalDocumentsRepository? _legalDocuments;
+  Locale? _lastLoggedLocale;
 
   @override
   void initState() {
@@ -245,6 +290,11 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    final locale = context.locale;
+    if (locale != _lastLoggedLocale) {
+      _lastLoggedLocale = locale;
+      debugPrint('[Localization] Selected locale: ${locale.toLanguageTag()}');
+    }
     final repository = context.read<LegalDocumentsRepository>();
     if (!identical(repository, _legalDocuments)) {
       _legalDocuments = repository;
@@ -283,6 +333,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
               walletsRepository,
               SettingsRepository(),
               tradingStatusService,
+              walletAccessService: context.read<WalletAccessService?>(),
             );
             bloc.add(const AuthLifecycleCheckRequested());
             return bloc;
