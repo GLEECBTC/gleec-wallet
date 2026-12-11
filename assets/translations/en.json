@@ -1549,7 +1549,7 @@
   "swapFailApprovalTitle": "Token permission failed",
   "swapFailApprovalBody": "The approval didn't complete, so nothing was swapped. Its network fee may be spent.",
   "swapFailRevertedTitle": "Transaction reverted",
-  "swapFailRevertedBody": "The network rejected this transaction. Your {} didn't leave; the network fee was spent.",
+  "swapFailRevertedBody": "The price most likely moved past your slippage limit before the swap confirmed. Your {} didn't leave; the network fee was spent. If the price is still moving, raise slippage before you try again.",
   "swapFailNotConfirmedTitle": "Still waiting for confirmation",
   "swapFailNotConfirmedBody": "The transaction was sent but hasn't confirmed yet. It may still confirm — check the explorer before trying again.",
   "swapFailRejectedTitle": "Request declined",
