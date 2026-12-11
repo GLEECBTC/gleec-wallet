@@ -313,6 +313,7 @@ void main() {
         '46769c4df3b043669eee59508bf1af017157dcdd',
         'fd8249c904ae1c75d66fce1c1e361686f13d723c',
         '362c5d1b6a2f486cfe03b77d0ec842f85e66372b',
+        '887a3c24810d1fcf54a7463da5d231d80742836d',
         production,
       });
       for (final commit in SolanaBuildConfig.enginesWithOpenWithdrawalDefects) {

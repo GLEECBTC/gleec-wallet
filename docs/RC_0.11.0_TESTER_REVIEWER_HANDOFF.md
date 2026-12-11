@@ -1,6 +1,6 @@
 # Gleec Wallet 0.11.0 RC: tester and reviewer handoff
 
-Updated 7 December 2026. The candidate is ready for code review. Promotion to
+Updated 11 December 2026. The candidate is ready for code review. Promotion to
 `main` waits for review and for the gates under "Before promotion". The release
 owner requests reviews; this document doesn't.
 
@@ -11,8 +11,8 @@ owner requests reviews; this document doesn't.
 | App 0.11.0+0 | [Release PR #3659][#3659], `main...release-0.11.0` |
 | Exact head | The latest RC record on #3659 gives the head, GitHub's test merge and their tree. Review that head. |
 | SDK 0.10.0 | [SDK RC #464][SDK #464], `main...release-0.10.0` |
-| SDK gitlink | `de4e006d6be8541832e8004c9b8b1ca1671b9961`, the head of SDK `release-0.10.0`: the KDF preview carry from [SDK #476] merged onto `71f6a3b7`, which merged the SDK RC `595f96a6` from [SDK #470] with the Windows executable engine from [SDK #472] |
-| KDF | Preview `887a3c24810d1fcf54a7463da5d231d80742836d` from `temp-preview/dev-lifi-utxo-tron`: kdf-internal `dev` with KDF PR 49 merged in. The official release build is still to come. |
+| SDK gitlink | `79c0857be9daee37fa0c13e63d73d3b9c2263e92`, the head of SDK `release-0.10.0`: the KDF release-build carry from [SDK #478] merged onto `de4e006d`, which carried the KDF preview from [SDK #476] onto `71f6a3b7`, the merge of the SDK RC `595f96a6` from [SDK #470] with the Windows executable engine from [SDK #472] |
+| KDF | `e40031491d3f1b7a5cd6fcaabc5a17e2e51b16d8` on kdf-internal `dev`, built by KDF's Release builds workflow in [run 48615219629][kdf-run]. KDF PR 49 is merged. Apart from KDF's two build workflow files, its files are identical to the preview `887a3c24` this RC was tested on. |
 | Bundled coins | `b4e3fbfb0d3071a3045ef6bd7d45af6569d5955e`; runtime updates enabled |
 | Toolchain | Flutter 3.50.0, Dart 3.14.0 |
 | Inputs | The [input manifest](RELEASE_0.11.0_INPUTS.json), with archive, catalog and lockfile hashes |
@@ -43,6 +43,12 @@ The [4 December RC record][rc-record] covers head `6f8d0efd`. Since then:
   backoff) and PR 49's newer Bitcoin fixes. The library's startup code and the
   Solana withdrawal and activation sources are unchanged. macOS now uses the
   `native-v2` archive.
+- The KDF preview `887a3c24` gave way to KDF's own release build of `dev` at
+  `e4003149`, through [SDK #478] (SDK `79c0857b`) and [Wallet #3696][#3696].
+  KDF PR 49 is now merged into `dev`. Apart from KDF's two build workflow
+  files, the source is identical to the preview's. The archives now come from
+  devbuilds.gleec.com, with nebula.decker.im as the fallback, and the SDK no
+  longer lists the Nitride mirror.
 - [Wallet #3670][#3670] shows the commit built into the app as Bundled, and the
   commit in use as Active, in Settings > Coin Assets.
 - `AGENTS.md` now says KDF is read-only for agents, and `CLAUDE.md` imports it
@@ -100,13 +106,19 @@ into an approval claim.
   browser integrations and the dependency scans.
 - **#3670's head `cc2c66e5`:** all 16 hosted checks that ran passed. Its new
   tests cover the mislabelled commit (QA finding F2).
+- **KDF `e4003149`, 11 December:** all seven pinned archives match KDF CI's
+  workflow artifacts and their `.sha256` files, and both file servers serve the
+  same bytes. All ten binaries in them report `3.2.0-beta_e400314`. The macOS
+  library is universal with the `@rpath` install name the SDK requires. The
+  LI.FI quote smoke passed on the macOS engine for ETH-ARB20 and ETH-BASE to
+  USDC: exact quote, included fee, gas funding and unfunded Max. Bitcoin and
+  TRON routes weren't quoted on this build.
 - **The final head** gets its own RC record on #3659 once its checks finish.
   Pending or running jobs are not passes.
 
-`kdf_pin_releasable` passes on the preview KDF `887a3c24`. The check rejects
-only the `local/` and `charl-temp/` labels, and this preview uses
-`temp-preview/`. The pass doesn't make it a release engine: KDF PR 49 is still
-unmerged, and promotion still waits for the official KDF build.
+`kdf_pin_releasable` passes on KDF `e4003149`, whose label is `dev`. KDF's
+release job publishes a GitHub release only from `main`, so this build has
+none. Its archives are on the file servers only.
 
 ## Owner-authorized exceptions
 
@@ -136,14 +148,14 @@ These have no recorded results yet. Report them as open, not as passes.
 
 The [release checklist](RELEASE_0.11.0_CHECKLIST.md) has the full list. In order:
 
-1. Qualify the official KDF. It must include Solana, production EVM LI.FI and
-   Bitcoin/TRON LI.FI ([KDF #49]). Verify its source, build and all seven
-   archive hashes.
-2. Promote the SDK first, repin the Wallet to SDK `main`, update
-   `SolanaBuildConfig.productionEngineCommit` and requalify.
+1. Done on 11 December: KDF's release build `e4003149` includes Solana,
+   production EVM LI.FI and Bitcoin/TRON LI.FI ([KDF #49]). Its source, build
+   and seven archive hashes are verified, and
+   `SolanaBuildConfig.productionEngineCommit` names it.
+2. Promote the SDK first, repin the Wallet to SDK `main` and requalify.
    `kdf_pin_releasable` must then pass.
 3. Build Windows with `--dart-define=GLEEC_WINDOWS_EXECUTABLE_KDF=true` and
-   check that the bundle holds `kdf.exe` from the official archive.
+   check that the bundle holds `kdf.exe` from the pinned archive.
 4. Run the funded swap round, the Solana sends, and the signed install and
    0.10.0 upgrade rounds. Record the signed packages, detached signatures and a
    signed `SHA256SUMS`.
@@ -198,6 +210,8 @@ keys, wallet databases, private balances and receipts out of public reports.
 [#3674]: https://github.com/GLEECBTC/gleec-wallet/pull/3674
 [#3675]: https://github.com/GLEECBTC/gleec-wallet/pull/3675
 [#3683]: https://github.com/GLEECBTC/gleec-wallet/pull/3683
+[#3696]: https://github.com/GLEECBTC/gleec-wallet/pull/3696
+[kdf-run]: https://github.com/GLEECBTC/kdf-internal/actions/runs/48615219629
 [SDK #448]: https://github.com/GLEECBTC/komodo-defi-sdk-flutter/pull/448
 [SDK #456]: https://github.com/GLEECBTC/komodo-defi-sdk-flutter/pull/456
 [SDK #458]: https://github.com/GLEECBTC/komodo-defi-sdk-flutter/pull/458
@@ -208,6 +222,7 @@ keys, wallet databases, private balances and receipts out of public reports.
 [SDK #470]: https://github.com/GLEECBTC/komodo-defi-sdk-flutter/pull/470
 [SDK #472]: https://github.com/GLEECBTC/komodo-defi-sdk-flutter/pull/472
 [SDK #476]: https://github.com/GLEECBTC/komodo-defi-sdk-flutter/pull/476
+[SDK #478]: https://github.com/GLEECBTC/komodo-defi-sdk-flutter/pull/478
 [KDF #49]: https://github.com/GLEECBTC/kdf-internal/pull/49
 [KDF #51]: https://github.com/GLEECBTC/kdf-internal/issues/51
 [KDF #53]: https://github.com/GLEECBTC/kdf-internal/pull/53
