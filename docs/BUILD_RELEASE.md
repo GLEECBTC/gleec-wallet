@@ -133,6 +133,12 @@ sh .docker/build.sh apk release
 sh .docker/build.sh appbundle release
 ```
 
+A `linux` build then checks its bundle in the same image with
+`tool/verify_linux_runtime.py`, as desktop CI does. The check fails if the
+bundle needs a newer glibc than Ubuntu 22.04's, has an unresolved library, or
+lacks the security-key bridge, which is built only when `libfido2-dev` is
+installed.
+
 ## WebAssembly hosting headers
 
 For Flutter web `--wasm` builds with multi-threading, set these response headers:

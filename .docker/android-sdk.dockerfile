@@ -44,7 +44,7 @@ RUN set -o xtrace \
     xz-utils acl \
     binutils clang cmake git lld llvm \
     ninja-build pkg-config \
-    libgtk-3-dev liblzma-dev libwebkit2gtk-4.1-dev \
+    libgtk-3-dev liblzma-dev libwebkit2gtk-4.1-dev libfido2-dev \
     libstdc++-12-dev libsecret-1-dev \
     # for x86 emulators
     libxtst6 libnss3-dev libnspr4 libxss1 libatk-bridge2.0-0 libgtk-3-0 libgdk-pixbuf2.0-0 \
