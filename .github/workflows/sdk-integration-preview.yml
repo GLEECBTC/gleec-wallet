@@ -198,10 +198,10 @@ jobs:
             
             # Take the mirror from the manifest's own source_urls rather than
             # naming one here: a hardcoded host silently stops hosting the pin.
-            # devbuilds.gleec.com was hardcoded here and does not carry the dev
-            # artifacts, so every dispatch on that pin failed at the strict
-            # download. This is read BEFORE the rewrite below, so it is the
-            # pristine value.
+            # devbuilds.gleec.com was once hardcoded here while the pinned
+            # archives lived on another mirror, so every dispatch on that pin
+            # failed at the strict download. This is read BEFORE the rewrite
+            # below, so it is the pristine value.
             mirror_url=$(jq -er '.api.source_urls[0]' \
               packages/komodo_defi_framework/app_build/build_config.json)
             echo "Using mirror: $mirror_url"

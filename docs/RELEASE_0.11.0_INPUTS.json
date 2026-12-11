@@ -1,7 +1,7 @@
 {
-  "status": "Review candidate with the published Solana catalog, wallet defaults, SwiftPM Apple builds and the Wallet-owned Windows engine. The official KDF and final SDK pin are pending.",
+  "status": "Review candidate with the published Solana catalog, wallet defaults, SwiftPM Apple builds and the Wallet-owned Windows engine. KDF is the release build of kdf-internal dev e4003149; the final SDK pin is pending.",
   "prepared_on": "2026-12-02",
-  "updated_on": "2026-12-07",
+  "updated_on": "2026-12-11",
   "app": {
     "version": "0.11.0+0",
     "release_branch": "release-0.11.0",
@@ -13,8 +13,8 @@
     "initial_rc_commit": "4a4f66f52631493f7e30ad5b3234f649686061fc"
   },
   "sdk": {
-    "preview_commit": "de4e006d6be8541832e8004c9b8b1ca1671b9961",
-    "previous_preview_commit": "71f6a3b7d81c276318f284f0e73b44bef702858b",
+    "preview_commit": "79c0857be9daee37fa0c13e63d73d3b9c2263e92",
+    "previous_preview_commit": "de4e006d6be8541832e8004c9b8b1ca1671b9961",
     "package_version": "0.10.0",
     "final_main_pin": null,
     "initial_preview_commit": "9eddb263168c0e4e5de7d06d96558efc33dc345c"
@@ -22,28 +22,34 @@
   "kdf": {
     "preview_branch": "temp-preview/dev-lifi-utxo-tron",
     "preview_commit": "887a3c24810d1fcf54a7463da5d231d80742836d",
-    "official_release_commit": null,
+    "official_release_branch": "dev",
+    "official_release_commit": "e40031491d3f1b7a5cd6fcaabc5a17e2e51b16d8",
+    "official_release_build_run": "https://github.com/GLEECBTC/kdf-internal/actions/runs/48615219629",
+    "archive_source_urls": [
+      "https://devbuilds.gleec.com",
+      "https://nebula.decker.im"
+    ],
     "archive_sha256_allowlists": {
       "web": [
-        "ed0f7f3038dd68c188737fcc9dfa42018c6b2fe75b41fbd59ffe402ec702a573"
+        "8f218affd35ec860fbc16fcf97bc0496137a2a7c82ad71e743da4b3fec3fd036"
       ],
       "ios": [
-        "e03229d786254aa0992b3d3578244fd9373bfcd97f6100184be7d384b941fdd2"
+        "bd2dfc958452ebe8b8cf3da67025677bb9388609c80e61e7a2ba6fe6430bcb79"
       ],
       "macos": [
-        "06ed1e05ccfa44a36f8343254222fb7ec5c76f33ddaf3b0e8c0afe5226a39b44"
+        "854a098efd26684fd14f6ede2f6d80ff291c9edcf1463d133e2f73997a7747dc"
       ],
       "android-armv7": [
-        "bf0da158f0df105c344f98657ab631079565c835f298aeab581adc3e3bf3173f"
+        "23d81fe89df7d746fceb9ebe7d17f6e3a07ab5b65d614370bed627b374af92e8"
       ],
       "android-aarch64": [
-        "a88b4a4ce65c10bd9b8bb009ebec7d081c9ab9017f0ebed5a1b1d917fbdba12c"
+        "e6f961f3268661d97660559dac33f264a0b17f9d801fc3dd462ee7b151f80584"
       ],
       "linux": [
-        "45bf99ad268a2b492e987cdfbcf95b7ff118b2fb714533313a4c75d890c564a7"
+        "4fa0f32957ac66342e42c180f5714fc08567ca919533f363f4dd011b8580acb0"
       ],
       "windows": [
-        "f2d092b5893e9a5e6a8fb82589092827fc59b3040667347bf7a6aae49383c20d"
+        "59397b8e3be7b62bda52cb01c081b9218fd0c0007251e551d09e14c9ae1ca7a0"
       ]
     }
   },

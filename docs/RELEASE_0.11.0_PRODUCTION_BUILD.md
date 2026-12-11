@@ -5,8 +5,9 @@ private machine with every new feature open that the release can support. No
 workflow in this repository publishes or signs: CI builds unsigned validation
 artifacts, because the repository holds none of the signing secrets its
 workflows read. Every value below was checked against `release-0.11.0` at
-`b55abea6` on 7 December 2026. The official KDF and the final SDK pin are still
-pending, so the [official input freeze](RELEASE_0.11.0_CHECKLIST.md#official-input-freeze)
+`b55abea6` on 7 December 2026. KDF's release build `e4003149` was pinned on
+11 December. The final SDK pin is still pending, so the
+[official input freeze](RELEASE_0.11.0_CHECKLIST.md#official-input-freeze)
 comes first.
 
 ## Feature gates
@@ -29,10 +30,10 @@ only stops new bindings; existing ones keep working.
 
 ## Order
 
-1. **Official inputs.** Finish the checklist's official input freeze: the
-   official KDF, the SDK promoted first, the Wallet repinned to SDK `main`,
-   `SolanaBuildConfig.productionEngineCommit` updated and `kdf_pin_releasable`
-   passing.
+1. **Official inputs.** Finish the checklist's official input freeze: the SDK
+   promoted first, the Wallet repinned to SDK `main` and `kdf_pin_releasable`
+   passing. The KDF release build and
+   `SolanaBuildConfig.productionEngineCommit` were done on 11 December.
 2. **Accounts.** Regenerate the Apple profiles
    ([accounts](#2-apple-and-google-accounts)). The Play app signing
    fingerprint is already committed.

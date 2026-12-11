@@ -32,13 +32,11 @@ test waits for its own swap UUID to appear in History.
   These were still open at the 7 December hand-over, with no results recorded.
   [Authentication release gates](AUTH_RELEASE_GATES.md)
 
-The initial RC used `charl-temp/solana-combined` at `fd8249c9` for preview. It
-now uses `temp-preview/dev-lifi-utxo-tron` at `887a3c24`: kdf-internal `dev`
-with KDF PR 49 merged in. The
-[KDF release guard](../.github/workflows/kdf-pin-releasable.yml) doesn't reject
-the `temp-preview/` label, so it passes on this preview; promotion still needs
-the official KDF build. The current preview SDK pin is on the long-lived SDK
-`release-0.10.0` branch.
+The initial RC used `charl-temp/solana-combined` at `fd8249c9` for preview, and
+then `temp-preview/dev-lifi-utxo-tron` at `887a3c24`. It now uses KDF's release
+build of kdf-internal `dev` at `e4003149`, which the
+[KDF release guard](../.github/workflows/kdf-pin-releasable.yml) accepts. The
+SDK pin is on the long-lived SDK `release-0.10.0` branch.
 
 ## Review hand-over — 7 December 2026
 
@@ -71,17 +69,39 @@ handoff](RC_0.11.0_TESTER_REVIEWER_HANDOFF.md) gives the scope, pins and open ga
   as a fresh commit. The coin page and the wallet home's long-press sheet offer
   Swap for wallet-only coins a route takes, such as TRX and USDT-TRC20, as the
   Swap form already does.
+- [x] Pin SDK `79c0857be9daee37fa0c13e63d73d3b9c2263e92`, the merge of
+  [SDK #478](https://github.com/GLEECBTC/komodo-defi-sdk-flutter/pull/478) on `release-0.10.0`.
+  It carries KDF `e4003149` on kdf-internal `dev`, built by KDF's [Release builds run](https://github.com/GLEECBTC/kdf-internal/actions/runs/48615219629),
+  with the seven archive digests. The archives come from devbuilds.gleec.com,
+  with nebula.decker.im as the fallback; the SDK no longer lists the Nitride
+  mirror. The repin reached `dev` through
+  [Wallet #3695](https://github.com/GLEECBTC/gleec-wallet/pull/3695) and this branch through
+  [Wallet #3696](https://github.com/GLEECBTC/gleec-wallet/pull/3696).
 - [ ] Repeat the Windows close and startup checks with the executable engine and
   the release defines, including on the NVIDIA host. The 4 December results
   cover the DLL only. [Windows evidence](AUTH_WINDOWS_VALIDATION.md)
 
 ## Official input freeze
 
-- [ ] Qualify the official equivalent KDF release after Bitcoin/TRON routes
+- [x] Qualify the official equivalent KDF release after Bitcoin/TRON routes
   land. Check that the release engine includes Solana, production EVM LI.FI and
   Bitcoin/TRON LI.FI behavior. Verify the official source revision and build,
   all seven archive hashes and contents, and matching engine markers on each
   platform. [KDF #35](https://github.com/GLEECBTC/kdf-internal/pull/35) · [KDF #49](https://github.com/GLEECBTC/kdf-internal/pull/49)
+  - Source: kdf-internal `dev` at `e4003149` has KDF #35 and #49 merged. Apart
+    from KDF's two build workflow files its tree is identical to the tested
+    preview `887a3c24`, and `main` (`f9632e0`) has no file change that it lacks.
+  - Build: KDF's [Release builds run](https://github.com/GLEECBTC/kdf-internal/actions/runs/48615219629) passed all ten jobs on
+    10 December. Its GitHub release job runs only on `main`, so the archives
+    are on the file servers only.
+  - Archives: all seven match the run's workflow artifacts and their `.sha256`
+    files, on devbuilds.gleec.com and nebula.decker.im alike. macOS is
+    `native-v2` (universal `kdf` and `libkdflib.dylib`, `@rpath` install name),
+    Linux `native-v1`, and Windows holds only `kdf.exe` and `kdflib.dll`.
+  - Markers: all ten binaries report `3.2.0-beta_e400314`.
+  - Behavior: the LI.FI quote smoke passed on the macOS engine (ETH-ARB20 and
+    ETH-BASE to USDC). Bitcoin/TRON routes and Solana weren't exercised on this
+    build; the funded rounds still cover them.
 - [x] Carry the published catalog `b4e3fbfb`, with wallet-only SOL and
   USDC-SOL, plus the testnet assets TESTSOL, TESTUSDC-TESTSOL and MARTY.
   The preview manifest records the generated file hashes. [SDK #463](https://github.com/GLEECBTC/komodo-defi-sdk-flutter/pull/463)
@@ -96,6 +116,12 @@ handoff](RC_0.11.0_TESTER_REVIEWER_HANDOFF.md) gives the scope, pins and open ga
   `enginesWithOpenWithdrawalDefects` until the corresponding withdrawal tests
   pass. Document the versioned-history and late-token backfill disposition.
   [Solana engine dependencies](SOLANA_KDF_DEPENDENCIES.md)
+  - Done on 11 December: both SDK manifests
+    ([SDK #477](https://github.com/GLEECBTC/komodo-defi-sdk-flutter/pull/477),
+    [SDK #478](https://github.com/GLEECBTC/komodo-defi-sdk-flutter/pull/478)),
+    the app repin into `dev` and its carry here, and the Solana constants.
+    Still open: SDK promotion, the repin to SDK `main` and the history
+    disposition.
 - [ ] Replace the preview input record with final source, package, archive and
   catalog evidence, and rerun the gates on the repinned head. Verify the
   released SDK pin and KDF guard, sealed app build provenance, and hosted
