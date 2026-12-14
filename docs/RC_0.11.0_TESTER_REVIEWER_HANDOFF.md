@@ -1,6 +1,6 @@
 # Gleec Wallet 0.11.0 RC: tester and reviewer handoff
 
-Updated 11 December 2026. The candidate is ready for code review. Promotion to
+Updated 14 December 2026. The candidate is ready for code review. Promotion to
 `main` waits for review and for the gates under "Before promotion". The release
 owner requests reviews; this document doesn't.
 
@@ -11,9 +11,9 @@ owner requests reviews; this document doesn't.
 | App 0.11.0+0 | [Release PR #3659][#3659], `main...release-0.11.0` |
 | Exact head | The latest RC record on #3659 gives the head, GitHub's test merge and their tree. Review that head. |
 | SDK 0.10.0 | [SDK RC #464][SDK #464], `main...release-0.10.0` |
-| SDK gitlink | `79c0857be9daee37fa0c13e63d73d3b9c2263e92`, the head of SDK `release-0.10.0`: the KDF release-build carry from [SDK #478] merged onto `de4e006d`, which carried the KDF preview from [SDK #476] onto `71f6a3b7`, the merge of the SDK RC `595f96a6` from [SDK #470] with the Windows executable engine from [SDK #472] |
-| KDF | `e40031491d3f1b7a5cd6fcaabc5a17e2e51b16d8` on kdf-internal `dev`, built by KDF's Release builds workflow in [run 48615219629][kdf-run]. KDF PR 49 is merged. Apart from KDF's two build workflow files, its files are identical to the preview `887a3c24` this RC was tested on. |
-| Bundled coins | `b4e3fbfb0d3071a3045ef6bd7d45af6569d5955e`; runtime updates enabled |
+| SDK gitlink | `09d0294a4b6ab44e35a185b5845383399c9f14ac`, the head of SDK `release-0.10.0`: the KDF v3.3.0-beta and coins carry from [SDK #481] merged onto `79c0857b`, which carried the KDF release build from [SDK #478] onto `de4e006d`, which carried the KDF preview from [SDK #476] onto `71f6a3b7`, the merge of the SDK RC `595f96a6` from [SDK #470] with the Windows executable engine from [SDK #472] |
+| KDF | `bbe81f87c09a0ca273c5c2950d0df1e05d781599`, the KDF team's [`v3.3.0-beta` release][kdf-release] on kdf-internal `main`. KDF PR 49 is merged. Against `e4003149`, the `dev` build this RC carried from 11 December, it changes only the KDF changelog, `Cargo.lock` and the `mm2_bin_lib` version. Apart from those three files and KDF's two build workflow files, its files are identical to the preview `887a3c24` this RC was tested on. |
+| Bundled coins | `43c696e9bb2626ebdd24c5b0a4e7e14c5dd9c4a7`, coins master on 14 December; runtime updates enabled |
 | Toolchain | Flutter 3.50.0, Dart 3.14.0 |
 | Inputs | The [input manifest](RELEASE_0.11.0_INPUTS.json), with archive, catalog and lockfile hashes |
 
@@ -49,6 +49,14 @@ The [4 December RC record][rc-record] covers head `6f8d0efd`. Since then:
   files, the source is identical to the preview's. The archives now come from
   devbuilds.gleec.com, with nebula.decker.im as the fallback, and the SDK no
   longer lists the Nitride mirror.
+- KDF's `v3.3.0-beta` release (`bbe81f87` on `main`) replaced the `dev` build
+  `e4003149`, and the bundled coins moved from `b4e3fbfb` to `43c696e9`,
+  through [SDK #481] (SDK `09d0294a`) and [Wallet #3698][#3698]. The engine
+  code is unchanged; only KDF's changelog and version change. The archives
+  now come from the file servers' `main/` folders and are the release's
+  assets. The catalog lists MEOWS and PEPEW, removes EMC2, delists FLUX,
+  keeps only TRX nodes that serve the TRON HTTP API, and changes many EVM
+  and electrum nodes.
 - [Wallet #3670][#3670] shows the commit built into the app as Bundled, and the
   commit in use as Active, in Settings > Coin Assets.
 - `AGENTS.md` now says KDF is read-only for agents, and `CLAUDE.md` imports it
@@ -113,12 +121,22 @@ into an approval claim.
   LI.FI quote smoke passed on the macOS engine for ETH-ARB20 and ETH-BASE to
   USDC: exact quote, included fee, gas funding and unfunded Max. Bitcoin and
   TRON routes weren't quoted on this build.
+- **KDF `bbe81f87` (`v3.3.0-beta`) and coins `43c696e9`, 14 December:** all
+  seven pinned archives match their `.sha256` files and the release's asset
+  digests, and both file servers serve the same bytes. All ten binaries in
+  them report `3.3.0-beta_bbe81f8`. The macOS library is universal with the
+  `@rpath` install name. The LI.FI quote smoke passed on the macOS engine
+  with the new catalog for ETH-ARB20 and ETH-BASE to USDC. Bitcoin and TRON
+  routes weren't quoted on this build. The SDK's provider parses 752 of 788
+  coins in the new catalog; the 36 it leaves out are the same as at
+  `b4e3fbfb`. The Wallet unit suite passed locally on this branch at
+  `786687d9` with the SDK pin's identical tree: 6,018 passed, 28 skipped.
 - **The final head** gets its own RC record on #3659 once its checks finish.
   Pending or running jobs are not passes.
 
-`kdf_pin_releasable` passes on KDF `e4003149`, whose label is `dev`. KDF's
-release job publishes a GitHub release only from `main`, so this build has
-none. Its archives are on the file servers only.
+`kdf_pin_releasable` passes on KDF `bbe81f87`, whose label is `main`. It is
+the GitHub release `v3.3.0-beta`, and the file servers carry the same
+archives.
 
 ## Owner-authorized exceptions
 
@@ -126,13 +144,13 @@ None of the merges that built this candidate had an independent approval. Each
 was merged from the owner's account with the review bypass. Review them with
 the rest of the candidate.
 
-- Into `release-0.11.0`: [#3662], [#3663], [#3665], [#3668], [#3669], [#3674]
-  and the 7 December review-prep carry.
+- Into `release-0.11.0`: [#3662], [#3663], [#3665], [#3668], [#3669], [#3674],
+  the 7 December review-prep carry, [#3696] and [#3698].
 - Into `dev`, then carried to the release: [#3660], [#3661], [#3664], [#3666],
   [#3667], [#3670] and [#3675]. The fix from [#3672] reached the release
   through #3674.
-- Into SDK `release-0.10.0`: [SDK #466], [SDK #469], [SDK #470] and
-  [SDK #472]. SDK #472 had only an automated Codex review comment.
+- Into SDK `release-0.10.0`: [SDK #466], [SDK #469], [SDK #470],
+  [SDK #472], [SDK #478] and [SDK #481]. SDK #472 had only an automated Codex review comment.
 
 ## Open at hand-over
 
@@ -148,9 +166,9 @@ These have no recorded results yet. Report them as open, not as passes.
 
 The [release checklist](RELEASE_0.11.0_CHECKLIST.md) has the full list. In order:
 
-1. Done on 11 December: KDF's release build `e4003149` includes Solana,
-   production EVM LI.FI and Bitcoin/TRON LI.FI ([KDF #49]). Its source, build
-   and seven archive hashes are verified, and
+1. Done on 14 December: KDF's `v3.3.0-beta` release `bbe81f87` includes
+   Solana, production EVM LI.FI and Bitcoin/TRON LI.FI ([KDF #49]). Its
+   source, release and seven archive hashes are verified, and
    `SolanaBuildConfig.productionEngineCommit` names it.
 2. Promote the SDK first, repin the Wallet to SDK `main` and requalify.
    `kdf_pin_releasable` must then pass.
@@ -211,7 +229,9 @@ keys, wallet databases, private balances and receipts out of public reports.
 [#3675]: https://github.com/GLEECBTC/gleec-wallet/pull/3675
 [#3683]: https://github.com/GLEECBTC/gleec-wallet/pull/3683
 [#3696]: https://github.com/GLEECBTC/gleec-wallet/pull/3696
+[#3698]: https://github.com/GLEECBTC/gleec-wallet/pull/3698
 [kdf-run]: https://github.com/GLEECBTC/kdf-internal/actions/runs/48615219629
+[kdf-release]: https://github.com/GLEECBTC/kdf-internal/releases/tag/v3.3.0-beta
 [SDK #448]: https://github.com/GLEECBTC/komodo-defi-sdk-flutter/pull/448
 [SDK #456]: https://github.com/GLEECBTC/komodo-defi-sdk-flutter/pull/456
 [SDK #458]: https://github.com/GLEECBTC/komodo-defi-sdk-flutter/pull/458
@@ -223,6 +243,7 @@ keys, wallet databases, private balances and receipts out of public reports.
 [SDK #472]: https://github.com/GLEECBTC/komodo-defi-sdk-flutter/pull/472
 [SDK #476]: https://github.com/GLEECBTC/komodo-defi-sdk-flutter/pull/476
 [SDK #478]: https://github.com/GLEECBTC/komodo-defi-sdk-flutter/pull/478
+[SDK #481]: https://github.com/GLEECBTC/komodo-defi-sdk-flutter/pull/481
 [KDF #49]: https://github.com/GLEECBTC/kdf-internal/pull/49
 [KDF #51]: https://github.com/GLEECBTC/kdf-internal/issues/51
 [KDF #53]: https://github.com/GLEECBTC/kdf-internal/pull/53
