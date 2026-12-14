@@ -165,7 +165,7 @@ void main() {
 
     expect(
       pinned,
-      'e40031491d3f1b7a5cd6fcaabc5a17e2e51b16d8',
+      'bbe81f87c09a0ca273c5c2950d0df1e05d781599',
       reason:
           'KDF was repinned. Check ETH_PAYMENT and ETH_SENDER_REFUND in '
           "eth.rs's gas_limit module at the new commit against the defaults "
