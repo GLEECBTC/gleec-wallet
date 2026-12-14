@@ -199,9 +199,10 @@ void main() {
         ),
         returnsNormally,
       );
+      final otherTenth = production[9] == '0' ? '1' : '0';
       expect(
         () => config.verifyEngineVersion(
-          '3.2.0-beta_${production.substring(0, 9)}0',
+          '3.2.0-beta_${production.substring(0, 9)}$otherTenth',
         ),
         throwsStateError,
       );
@@ -314,6 +315,7 @@ void main() {
         'fd8249c904ae1c75d66fce1c1e361686f13d723c',
         '362c5d1b6a2f486cfe03b77d0ec842f85e66372b',
         '887a3c24810d1fcf54a7463da5d231d80742836d',
+        'e40031491d3f1b7a5cd6fcaabc5a17e2e51b16d8',
         production,
       });
       for (final commit in SolanaBuildConfig.enginesWithOpenWithdrawalDefects) {
