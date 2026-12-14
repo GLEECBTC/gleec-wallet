@@ -63,7 +63,7 @@ class SolanaBuildConfig {
   /// [enginesWithOpenWithdrawalDefects] until SPL Max and Token-2022
   /// withdrawals are verified there.
   static const productionEngineCommit =
-      'e40031491d3f1b7a5cd6fcaabc5a17e2e51b16d8';
+      'bbe81f87c09a0ca273c5c2950d0df1e05d781599';
 
   /// These revisions share the withdrawal code with unresolved SPL Max
   /// and Token-2022 defects.
@@ -74,6 +74,7 @@ class SolanaBuildConfig {
     '362c5d1b6a2f486cfe03b77d0ec842f85e66372b',
     '887a3c24810d1fcf54a7463da5d231d80742836d',
     'e40031491d3f1b7a5cd6fcaabc5a17e2e51b16d8',
+    'bbe81f87c09a0ca273c5c2950d0df1e05d781599',
   };
 
   static const _candidateNamespacePrefix = 'solana-preview-';

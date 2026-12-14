@@ -33,8 +33,9 @@ test waits for its own swap UUID to appear in History.
   [Authentication release gates](AUTH_RELEASE_GATES.md)
 
 The initial RC used `charl-temp/solana-combined` at `fd8249c9` for preview, and
-then `temp-preview/dev-lifi-utxo-tron` at `887a3c24`. It now uses KDF's release
-build of kdf-internal `dev` at `e4003149`, which the
+then `temp-preview/dev-lifi-utxo-tron` at `887a3c24`, then KDF's release
+build of kdf-internal `dev` at `e4003149`. It now uses KDF's `v3.3.0-beta`
+release at `bbe81f87` on `main`, which the
 [KDF release guard](../.github/workflows/kdf-pin-releasable.yml) accepts. The
 SDK pin is on the long-lived SDK `release-0.10.0` branch.
 
@@ -77,6 +78,14 @@ handoff](RC_0.11.0_TESTER_REVIEWER_HANDOFF.md) gives the scope, pins and open ga
   mirror. The repin reached `dev` through
   [Wallet #3695](https://github.com/GLEECBTC/gleec-wallet/pull/3695) and this branch through
   [Wallet #3696](https://github.com/GLEECBTC/gleec-wallet/pull/3696).
+- [x] Pin SDK `09d0294a4b6ab44e35a185b5845383399c9f14ac`, the merge of
+  [SDK #481](https://github.com/GLEECBTC/komodo-defi-sdk-flutter/pull/481) on `release-0.10.0`.
+  It carries KDF's [`v3.3.0-beta` release](https://github.com/GLEECBTC/kdf-internal/releases/tag/v3.3.0-beta) (`bbe81f87` on kdf-internal
+  `main`) with the seven archive digests, taken from the `main/` folders of
+  devbuilds.gleec.com and nebula.decker.im, and the bundled coins `43c696e9`.
+  The repin reached `dev` through
+  [Wallet #3697](https://github.com/GLEECBTC/gleec-wallet/pull/3697) and this branch through
+  [Wallet #3698](https://github.com/GLEECBTC/gleec-wallet/pull/3698).
 - [ ] Repeat the Windows close and startup checks with the executable engine and
   the release defines, including on the NVIDIA host. The 4 December results
   cover the DLL only. [Windows evidence](AUTH_WINDOWS_VALIDATION.md)
@@ -88,23 +97,31 @@ handoff](RC_0.11.0_TESTER_REVIEWER_HANDOFF.md) gives the scope, pins and open ga
   Bitcoin/TRON LI.FI behavior. Verify the official source revision and build,
   all seven archive hashes and contents, and matching engine markers on each
   platform. [KDF #35](https://github.com/GLEECBTC/kdf-internal/pull/35) · [KDF #49](https://github.com/GLEECBTC/kdf-internal/pull/49)
-  - Source: kdf-internal `dev` at `e4003149` has KDF #35 and #49 merged. Apart
-    from KDF's two build workflow files its tree is identical to the tested
-    preview `887a3c24`, and `main` (`f9632e0`) has no file change that it lacks.
-  - Build: KDF's [Release builds run](https://github.com/GLEECBTC/kdf-internal/actions/runs/48615219629) passed all ten jobs on
-    10 December. Its GitHub release job runs only on `main`, so the archives
-    are on the file servers only.
-  - Archives: all seven match the run's workflow artifacts and their `.sha256`
+  - Source: the `v3.3.0-beta` release `bbe81f87` on kdf-internal `main` is
+    `dev` at `e4003149`, which has KDF #35 and #49 merged, plus the release's
+    changelog, `Cargo.lock` and version. Apart from those three files and
+    KDF's two build workflow files, its tree is identical to the tested
+    preview `887a3c24`.
+  - Build: KDF published the [`v3.3.0-beta` release](https://github.com/GLEECBTC/kdf-internal/releases/tag/v3.3.0-beta) on 11 December
+    with the seven archives. The `dev` build `e4003149` before it came from
+    KDF's [Release builds run](https://github.com/GLEECBTC/kdf-internal/actions/runs/48615219629) on 10 December.
+  - Archives: all seven match the release's asset digests and their `.sha256`
     files, on devbuilds.gleec.com and nebula.decker.im alike. macOS is
     `native-v2` (universal `kdf` and `libkdflib.dylib`, `@rpath` install name),
     Linux `native-v1`, and Windows holds only `kdf.exe` and `kdflib.dll`.
-  - Markers: all ten binaries report `3.2.0-beta_e400314`.
-  - Behavior: the LI.FI quote smoke passed on the macOS engine (ETH-ARB20 and
-    ETH-BASE to USDC). Bitcoin/TRON routes and Solana weren't exercised on this
+  - Markers: all ten binaries report `3.3.0-beta_bbe81f8`.
+  - Behavior: the LI.FI quote smoke passed on the macOS engine with the
+    `43c696e9` catalog (ETH-ARB20 and ETH-BASE to USDC). Bitcoin/TRON routes and Solana weren't exercised on this
     build; the funded rounds still cover them.
 - [x] Carry the published catalog `b4e3fbfb`, with wallet-only SOL and
   USDC-SOL, plus the testnet assets TESTSOL, TESTUSDC-TESTSOL and MARTY.
   The preview manifest records the generated file hashes. [SDK #463](https://github.com/GLEECBTC/komodo-defi-sdk-flutter/pull/463)
+- [x] Roll the bundled catalog to `43c696e9`, coins master on 14 December.
+  It lists MEOWS and PEPEW, removes EMC2, delists FLUX and keeps only TRX
+  nodes that serve the TRON HTTP API; no coin config gains a new key. The
+  SDK's provider parses 752 of 788 coins, leaving out the same 36 as at
+  `b4e3fbfb`. The input manifest records the new file hashes.
+  [SDK #481](https://github.com/GLEECBTC/komodo-defi-sdk-flutter/pull/481)
 - [ ] Verify the packaged and served catalog and icons with the official
   engine, including wallet startup offline and with updates available.
   [Solana catalog integration](SOLANA_INTEGRATION.md)
@@ -120,6 +137,9 @@ handoff](RC_0.11.0_TESTER_REVIEWER_HANDOFF.md) gives the scope, pins and open ga
     ([SDK #477](https://github.com/GLEECBTC/komodo-defi-sdk-flutter/pull/477),
     [SDK #478](https://github.com/GLEECBTC/komodo-defi-sdk-flutter/pull/478)),
     the app repin into `dev` and its carry here, and the Solana constants.
+    Repeated on 14 December for `v3.3.0-beta`
+    ([SDK #480](https://github.com/GLEECBTC/komodo-defi-sdk-flutter/pull/480),
+    [SDK #481](https://github.com/GLEECBTC/komodo-defi-sdk-flutter/pull/481)).
     Still open: SDK promotion, the repin to SDK `main` and the history
     disposition.
 - [ ] Replace the preview input record with final source, package, archive and
