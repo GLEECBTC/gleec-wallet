@@ -93,68 +93,79 @@ class _WalletAssetPickerSheetState extends State<WalletAssetPickerSheet> {
     final isSend = widget.purpose == CoinQuickAction.send;
     final height = MediaQuery.sizeOf(context).height * 0.86;
 
-    return ConstrainedBox(
-      constraints: BoxConstraints(maxHeight: height),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const _Handle(),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Semantics(
-                  header: true,
-                  child: Text(
-                    isSend ? LocaleKeys.send.tr() : LocaleKeys.receive.tr(),
-                    style: SwapText.heading(context),
+    // The route keeps the sheet clear of the status bar only. The list must
+    // also end above the navigation bar or home indicator, and above the
+    // keyboard the search field brings up.
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: SafeArea(
+        top: false,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: height),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const _Handle(),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Semantics(
+                      header: true,
+                      child: Text(
+                        isSend ? LocaleKeys.send.tr() : LocaleKeys.receive.tr(),
+                        style: SwapText.heading(context),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      LocaleKeys.walletHomeChooseAsset.tr(),
+                      style: WalletHomeText.caption(context),
+                    ),
+                  ],
+                ),
+              ),
+              if (candidates.length >= WalletAssetPickerSheet.searchFrom)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                  child: _SearchField(
+                    onChanged: (value) =>
+                        setState(() => _phrase = value.trim().toLowerCase()),
                   ),
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  LocaleKeys.walletHomeChooseAsset.tr(),
-                  style: WalletHomeText.caption(context),
+              if (candidates.isEmpty)
+                isSend ? const _NothingToSend() : const _NoAssets()
+              else
+                Flexible(
+                  child: shown.isEmpty
+                      ? _NoMatch()
+                      : ListView.builder(
+                          shrinkWrap: true,
+                          padding: const EdgeInsets.fromLTRB(4, 8, 4, 16),
+                          itemCount: shown.length,
+                          itemBuilder: (context, index) {
+                            final coin = shown[index];
+                            return WalletAssetRow(
+                              key: Key(
+                                'wallet-asset-picker-${coin.abbr.toLowerCase()}',
+                              ),
+                              coin: coin,
+                              showDivider: index > 0,
+                              borderRadius: BorderRadius.circular(16),
+                              onTap: () => Navigator.of(context)
+                                  .pop<WalletAssetPick>((
+                                    coin: coin,
+                                    instead: null,
+                                  )),
+                            );
+                          },
+                        ),
                 ),
-              ],
-            ),
+            ],
           ),
-          if (candidates.length >= WalletAssetPickerSheet.searchFrom)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-              child: _SearchField(
-                onChanged: (value) =>
-                    setState(() => _phrase = value.trim().toLowerCase()),
-              ),
-            ),
-          if (candidates.isEmpty)
-            isSend ? const _NothingToSend() : const _NoAssets()
-          else
-            Flexible(
-              child: shown.isEmpty
-                  ? _NoMatch()
-                  : ListView.builder(
-                      shrinkWrap: true,
-                      padding: const EdgeInsets.fromLTRB(4, 8, 4, 16),
-                      itemCount: shown.length,
-                      itemBuilder: (context, index) {
-                        final coin = shown[index];
-                        return WalletAssetRow(
-                          key: Key(
-                            'wallet-asset-picker-${coin.abbr.toLowerCase()}',
-                          ),
-                          coin: coin,
-                          showDivider: index > 0,
-                          borderRadius: BorderRadius.circular(16),
-                          onTap: () => Navigator.of(
-                            context,
-                          ).pop<WalletAssetPick>((coin: coin, instead: null)),
-                        );
-                      },
-                    ),
-            ),
-        ],
+        ),
       ),
     );
   }
