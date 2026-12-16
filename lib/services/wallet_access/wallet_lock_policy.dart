@@ -40,3 +40,15 @@ bool lifecycleLeavesApp(AppLifecycleState state) => switch (state) {
   AppLifecycleState.paused ||
   AppLifecycleState.detached => true,
 };
+
+/// Whether [state] wipes a password that was typed but not yet submitted.
+///
+/// iOS goes inactive for Password AutoFill, and for the Face ID check before
+/// it, then types the saved password into the focused field. It reports
+/// hidden and paused whenever the user really leaves, so only those wipe the
+/// field there. Android can come back from another app without reporting
+/// them, so inactivity wipes it.
+bool lifecycleDiscardsTypedPassword(AppLifecycleState state) =>
+    state == AppLifecycleState.inactive
+    ? !kIsWeb && defaultTargetPlatform == TargetPlatform.android
+    : lifecycleLeavesApp(state);

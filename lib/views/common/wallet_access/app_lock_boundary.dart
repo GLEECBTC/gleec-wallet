@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:komodo_ui_kit/komodo_ui_kit.dart';
 import 'package:web_dex/services/wallet_access/unlock_coordinator.dart';
 import 'package:web_dex/services/wallet_access/wallet_lock_policy.dart';
 import 'package:web_dex/views/common/wallet_access/wallet_access_feedback.dart';
@@ -179,6 +180,11 @@ class _AppLockBoundaryState extends State<AppLockBoundary>
   Widget build(BuildContext context) {
     final state = _state;
     final covered = state.coversContent;
+    final locked = covered && state.isLocked;
+    // iOS shows Password AutoFill, and its Face ID check, while the app is
+    // inactive, then types into the focused field. The privacy cover goes
+    // over what it hides, so that field stays mounted and keeps its focus.
+    final private = covered && !state.isForeground;
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -190,31 +196,46 @@ class _AppLockBoundaryState extends State<AppLockBoundary>
             canRequestFocus: false,
             skipTraversal: true,
             includeSemantics: false,
-            descendantsAreFocusable: !covered,
+            descendantsAreFocusable: !locked,
             child: IgnorePointer(
               ignoring: covered,
               child: TickerMode(enabled: !covered, child: widget.child),
             ),
           ),
         ),
-        if (covered)
+        // The covers sit above every page, so they take the palette the
+        // pages use: without it a focused field has no outline, and its
+        // floating label sits in a gap of an invisible border.
+        if (locked)
           Positioned.fill(
+            key: const ValueKey('wallet-lock-layer'),
             child: BlockSemantics(
-              child: !state.isForeground
-                  ? _PrivacyCover(label: widget.labels.privacy)
-                  : _CoverOverlay(
-                      child: _WalletLockSurface(
-                        busy: state.unlockInProgress,
-                        labels: widget.labels,
-                        errorMessage: widget.errorMessage,
-                        errorTone: widget.errorTone,
-                        authenticationContent: widget.authenticationContent,
-                        onUnlock: widget.onUnlock,
-                        onUsePassword: widget.onUsePassword,
-                        onSwitchWallet: widget.onSwitchWallet,
-                        onRecoverWallet: widget.onRecoverWallet,
-                      ),
-                    ),
+              child: AppPaletteScope(
+                paintCanvas: false,
+                child: _CoverOverlay(
+                  child: _WalletLockSurface(
+                    busy: state.unlockInProgress,
+                    labels: widget.labels,
+                    errorMessage: widget.errorMessage,
+                    errorTone: widget.errorTone,
+                    authenticationContent: widget.authenticationContent,
+                    onUnlock: widget.onUnlock,
+                    onUsePassword: widget.onUsePassword,
+                    onSwitchWallet: widget.onSwitchWallet,
+                    onRecoverWallet: widget.onRecoverWallet,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        if (private)
+          Positioned.fill(
+            key: const ValueKey('wallet-privacy-layer'),
+            child: BlockSemantics(
+              child: AppPaletteScope(
+                paintCanvas: false,
+                child: _PrivacyCover(label: widget.labels.privacy),
+              ),
             ),
           ),
       ],
