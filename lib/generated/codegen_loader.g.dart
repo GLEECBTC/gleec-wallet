@@ -884,6 +884,9 @@ abstract class LocaleKeys {
       'privateKeyExportSuccessDescription';
   static const iHaveSavedMyPrivateKeys = 'iHaveSavedMyPrivateKeys';
   static const copyWarning = 'copyWarning';
+  static const captureHiddenWhileRecording = 'captureHiddenWhileRecording';
+  static const captureScreenshotTitle = 'captureScreenshotTitle';
+  static const captureScreenshotBody = 'captureScreenshotBody';
   static const seedConfirmTitle = 'seedConfirmTitle';
   static const seedConfirmDescription = 'seedConfirmDescription';
   static const standardWallet = 'standardWallet';

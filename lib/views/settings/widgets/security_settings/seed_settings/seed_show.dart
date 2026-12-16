@@ -19,6 +19,7 @@ import 'package:web_dex/shared/widgets/coin_item/coin_item.dart';
 import 'package:web_dex/views/settings/widgets/security_settings/seed_settings/seed_back_button.dart';
 import 'package:web_dex/views/wallet/coin_details/receive/qr_code_address.dart';
 import 'package:web_dex/shared/screenshot/screenshot_sensitivity.dart';
+import 'package:web_dex/shared/screenshot/capture_protected.dart';
 
 class SeedShow extends StatelessWidget {
   const SeedShow({required this.seedPhrase, required this.privKeys});
@@ -28,71 +29,73 @@ class SeedShow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scrollController = ScrollController();
-    return ScreenshotSensitive(
-      child: DexScrollbar(
-        scrollController: scrollController,
-        child: SingleChildScrollView(
-          controller: scrollController,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.start,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              if (!isMobile)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 16.0),
-                  child: SeedBackButton(() {
-                    context.read<AnalyticsBloc>().add(
-                      AnalyticsBackupSkippedEvent(
-                        stageSkipped: 'seed_show',
-                        hdType:
-                            context
-                                .read<AuthBloc>()
-                                .state
-                                .currentUser
-                                ?.wallet
-                                .config
-                                .type
-                                .name ??
-                            '',
+    return CaptureProtected(
+      child: ScreenshotSensitive(
+        child: DexScrollbar(
+          scrollController: scrollController,
+          child: SingleChildScrollView(
+            controller: scrollController,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                if (!isMobile)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 16.0),
+                    child: SeedBackButton(() {
+                      context.read<AnalyticsBloc>().add(
+                        AnalyticsBackupSkippedEvent(
+                          stageSkipped: 'seed_show',
+                          hdType:
+                              context
+                                  .read<AuthBloc>()
+                                  .state
+                                  .currentUser
+                                  ?.wallet
+                                  .config
+                                  .type
+                                  .name ??
+                              '',
+                        ),
+                      );
+                      context.read<SecuritySettingsBloc>().add(
+                        const ResetEvent(),
+                      );
+                    }),
+                  ),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 680),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const _TitleRow(),
+                      const SizedBox(height: 16),
+                      SizedBox(
+                        width: double.infinity,
+                        child: Wrap(
+                          alignment: WrapAlignment.spaceBetween,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 12,
+                          runSpacing: 8,
+                          children: [
+                            _ShowingSwitcher(),
+                            _CopySeedButton(seed: seedPhrase),
+                          ],
+                        ),
                       ),
-                    );
-                    context.read<SecuritySettingsBloc>().add(
-                      const ResetEvent(),
-                    );
-                  }),
+                      const SizedBox(height: 16),
+                      Flexible(child: _SeedPlace(seedPhrase: seedPhrase)),
+                      const SizedBox(height: 20),
+                      _SeedPhraseConfirmButton(seedPhrase: seedPhrase),
+                      const SizedBox(height: 40),
+                      _PrivateKeysList(privKeys: privKeys),
+                    ],
+                  ),
                 ),
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 680),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const _TitleRow(),
-                    const SizedBox(height: 16),
-                    SizedBox(
-                      width: double.infinity,
-                      child: Wrap(
-                        alignment: WrapAlignment.spaceBetween,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        spacing: 12,
-                        runSpacing: 8,
-                        children: [
-                          _ShowingSwitcher(),
-                          _CopySeedButton(seed: seedPhrase),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Flexible(child: _SeedPlace(seedPhrase: seedPhrase)),
-                    const SizedBox(height: 20),
-                    _SeedPhraseConfirmButton(seedPhrase: seedPhrase),
-                    const SizedBox(height: 40),
-                    _PrivateKeysList(privKeys: privKeys),
-                  ],
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -325,10 +328,8 @@ class _ShowingSwitcher extends StatelessWidget {
                   Flexible(
                     child: Text(
                       LocaleKeys.seedPhraseShowingShowPhrase.tr(),
-                      style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                        fontWeight: FontWeight.w500,
-                        fontSize: 12,
-                      ),
+                      style: Theme.of(context).textTheme.labelLarge
+                          ?.copyWith(fontWeight: FontWeight.w500, fontSize: 12),
                     ),
                   ),
                 ],

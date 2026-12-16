@@ -4,6 +4,7 @@ import FlutterMacOS
 class MainFlutterWindow: NSWindow {
   private var reducedMotionChannel: FlutterMethodChannel?
   private var reducedMotionObserver: NSObjectProtocol?
+  private var deviceControlsChannel: FlutterMethodChannel?
   private var credentialVault: WalletCredentialVault?
   private var passkeyBridge: WalletPasskeyBridge?
   private var backupKeychainStore: WalletBackupKeychainStore?
@@ -17,6 +18,7 @@ class MainFlutterWindow: NSWindow {
 
     RegisterGeneratedPlugins(registry: flutterViewController)
     registerReducedMotion(messenger: flutterViewController.engine.binaryMessenger)
+    registerDeviceControls(messenger: flutterViewController.engine.binaryMessenger)
     credentialVault = WalletCredentialVault(messenger: flutterViewController.engine.binaryMessenger)
     passkeyBridge = WalletPasskeyBridge(messenger: flutterViewController.engine.binaryMessenger)
     backupKeychainStore = WalletBackupKeychainStore(messenger: flutterViewController.engine.binaryMessenger)
@@ -52,5 +54,23 @@ class MainFlutterWindow: NSWindow {
         "changed", arguments: NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
     }
     reducedMotionChannel = channel
+  }
+
+  /// Asks macOS to leave this window out of captures while a recovery phrase
+  /// or private key is shown. Best effort: on macOS 15 and later, capture
+  /// that uses ScreenCaptureKit can still include the window.
+  private func registerDeviceControls(messenger: FlutterBinaryMessenger) {
+    let channel = FlutterMethodChannel(
+      name: "gleec.wallet/device_controls", binaryMessenger: messenger)
+    channel.setMethodCallHandler { [weak self] call, result in
+      guard call.method == "protectFromCapture" else {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+      let on = (call.arguments as? [String: Any])?["on"] as? Bool ?? false
+      self?.sharingType = on ? .none : .readOnly
+      result(nil)
+    }
+    deviceControlsChannel = channel
   }
 }

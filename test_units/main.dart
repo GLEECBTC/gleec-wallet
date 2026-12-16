@@ -147,6 +147,8 @@ import 'theme/theme_color_roles_test.dart' as theme_color_roles_test;
 import 'shared/widgets/auto_scroll_text_test.dart' as auto_scroll_text_test;
 import 'shared/widgets/scale_down_or_scroll_test.dart'
     as scale_down_or_scroll_test;
+import 'shared/screenshot/capture_protected_test.dart'
+    as capture_protected_test;
 import 'shared/widgets/notice_banner_test.dart' as notice_banner_test;
 import 'shared/widgets/reduced_motion_scope_test.dart'
     as reduced_motion_scope_test;
@@ -778,6 +780,7 @@ void main() {
   app_feedback_wrapper_test.main();
   feedback_diagnostics_test.main();
   feedback_screenshot_privacy_test.main();
+  group('capture_protected_test', capture_protected_test.main);
   private_key_export_bloc_test.main();
   private_key_export_delivery_test.main();
   private_key_export_service_test.main();
