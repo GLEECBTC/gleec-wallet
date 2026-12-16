@@ -25,8 +25,10 @@ jobs:
         include:
           - platform: iOS
             runner: macos-latest
-            build_command: flutter build ios --no-pub --release --no-codesign
-            artifact_path: build/ios/iphoneos/Runner.app
+            # An archive, as TestFlight and the App Store get: only archiving
+            # strips the binary, so a plain build hides a missing export.
+            build_command: flutter build ipa --no-pub --release --no-codesign
+            artifact_path: build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app
             artifact_name: komodo-wallet-ios-unsigned.app
           - platform: Android
             runner: ubuntu-latest
@@ -111,10 +113,29 @@ jobs:
         if: ${{ matrix.platform == 'iOS' }}
         shell: bash
         run: |
-          exports="$(xcrun nm -gjU build/ios/iphoneos/Runner.app/Runner)"
-          for symbol in mm2_main mm2_main_status mm2_stop mm2_test; do
-            grep -Fx "_$symbol" <<< "$exports"
+          # Dart finds each function the SDK's bindings name only if the app
+          # executable or an embedded framework still exports it after archiving.
+          app=build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app
+          bindings=sdk/packages/komodo_defi_framework/lib/src/native/komodo_defi_framework_bindings_generated.dart
+          symbols="$(grep -oE "'[A-Za-z_][A-Za-z0-9_]*'" "$bindings" | tr -d "'" | sort -u)"
+          executable() { /usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$1/Info.plist"; }
+          shopt -s nullglob
+          exports="$(
+            xcrun dyld_info -exports "$app/$(executable "$app")"
+            for framework in "$app"/Frameworks/*.framework; do
+              xcrun dyld_info -exports "$framework/$(executable "$framework")"
+            done
+          )"
+          missing=0
+          for symbol in $symbols; do
+            if grep -Eq "[[:space:]]_${symbol}([[:space:]]|$)" <<< "$exports"; then
+              echo "exported: _$symbol"
+            else
+              echo "::error::_$symbol is not exported by the app or its frameworks"
+              missing=1
+            fi
           done
+          exit "$missing"
 
       - name: Verify Android native runtime coverage
         if: ${{ matrix.platform == 'Android' }}
