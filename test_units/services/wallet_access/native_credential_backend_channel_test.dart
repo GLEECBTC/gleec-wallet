@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:komodo_defi_types/komodo_defi_type_utils.dart';
 import 'package:logging/logging.dart';
+import 'package:web_dex/services/wallet_access/platform/credential_channel_failure.dart';
 import 'package:web_dex/services/wallet_access/platform/native_credential_backend.dart';
 import 'package:web_dex/services/wallet_access/wallet_access_types.dart';
 
