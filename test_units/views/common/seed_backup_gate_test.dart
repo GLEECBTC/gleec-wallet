@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:komodo_defi_local_auth/komodo_defi_local_auth.dart';
@@ -366,6 +367,22 @@ void testSeedBackupGate() {
         AuthBlocState.loggedIn(_user(hasBackup: false)),
       );
       addTearDown(authBloc.close);
+      const controls = MethodChannel('gleec.wallet/device_controls');
+      final captureProtection = <Object?>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(controls, (
+        call,
+      ) async {
+        if (call.method == 'protectFromCapture') {
+          captureProtection.add((call.arguments as Map)['on']);
+        }
+        return null;
+      });
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          controls,
+          null,
+        ),
+      );
       final results = await _pumpGate(tester, authBloc: authBloc);
 
       await tester.tap(find.text('reveal'));
@@ -377,6 +394,9 @@ void testSeedBackupGate() {
           .onSuccess('test-password');
       await tester.pumpAndSettle();
       expect(find.byType(SeedShow), findsOneWidget);
+      // Written down, never copied, and kept out of captures where possible.
+      expect(find.text('Copy seed'), findsNothing);
+      expect(captureProtection, [true]);
 
       authBloc.updateUser(
         _user(hasBackup: false, pubkeyHash: 'replacement-wallet-pubkey-hash'),
@@ -385,6 +405,7 @@ void testSeedBackupGate() {
 
       expect(results, [false]);
       expect(find.byType(SeedShow), findsNothing);
+      expect(captureProtection, [true, false]);
       expect(
         authBloc.addedEvents.whereType<AuthSeedBackupConfirmed>(),
         isEmpty,
@@ -653,7 +674,8 @@ void testSeedBackupGate() {
         expect(isMobile, isTrue);
         expect(find.byType(SeedShow), findsOneWidget);
         expect(find.text('Show my seed phrase'), findsOneWidget);
-        expect(find.text('Copy seed'), findsOneWidget);
+        // The phrase is written down, never copied.
+        expect(find.text('Copy seed'), findsNothing);
         expect(tester.takeException(), isNull);
         expect(find.byKey(const Key('back-button')), findsOneWidget);
         await tester.tap(find.byKey(const Key('back-button')));

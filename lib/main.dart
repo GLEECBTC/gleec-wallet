@@ -45,6 +45,7 @@ import 'package:web_dex/services/initializer/app_error_handling.dart';
 import 'package:web_dex/services/storage/get_storage.dart';
 import 'package:web_dex/services/wallet_access/wallet_access_service.dart';
 import 'package:web_dex/services/device/device_controls.dart';
+import 'package:web_dex/shared/screenshot/capture_protected.dart';
 import 'package:web_dex/services/wallet_backup/passkey_backup_types.dart';
 import 'package:web_dex/services/wallet_move/wallet_move_types.dart';
 import 'package:web_dex/services/wallet_transfer/wallet_transfer_config.dart';
@@ -189,6 +190,11 @@ Future<void> runWalletApp({LegalDocumentsRepository? legalDocuments}) async {
             ],
             if (transfer.backup case final backup?)
               RepositoryProvider<PasskeyBackupController>.value(value: backup),
+            RepositoryProvider<CaptureProtection>(
+              create: (_) =>
+                  CaptureProtection(const MethodChannelDeviceControls()),
+              dispose: (protection) => protection.dispose(),
+            ),
             RepositoryProvider.value(value: sparklineRepository),
             RepositoryProvider.value(value: tradingStatusRepository),
             RepositoryProvider.value(value: tradingStatusService),
