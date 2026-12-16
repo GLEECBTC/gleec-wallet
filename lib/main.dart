@@ -42,6 +42,7 @@ import 'package:web_dex/services/legal_documents/legal_documents_repository.dart
 import 'package:web_dex/services/logger/get_logger.dart';
 import 'package:web_dex/services/initializer/legacy_app_settings_migration_service.dart';
 import 'package:web_dex/services/initializer/app_error_handling.dart';
+import 'package:web_dex/services/initializer/startup_failure.dart';
 import 'package:web_dex/services/storage/get_storage.dart';
 import 'package:web_dex/services/wallet_access/wallet_access_service.dart';
 import 'package:web_dex/services/device/device_controls.dart';
@@ -54,6 +55,8 @@ import 'package:web_dex/shared/constants.dart';
 import 'package:web_dex/shared/screenshot/screenshot_sensitivity.dart';
 import 'package:web_dex/shared/utils/platform_tuner.dart';
 import 'package:web_dex/shared/utils/utils.dart';
+import 'package:web_dex/shared/utils/window/window.dart';
+import 'package:web_dex/views/startup_failure/startup_failure_app.dart';
 
 part 'services/initializer/app_bootstrapper.dart';
 
@@ -66,7 +69,8 @@ Future<void> main() => runWalletApp();
 
 /// The normal app bootstrap, with injectable legal hosting for browser QA.
 Future<void> runWalletApp({LegalDocumentsRepository? legalDocuments}) async {
-  Future<void> startApp() async {
+  /// Starts everything the wallet needs and returns its root widget.
+  Future<Widget> prepareApp() async {
     WalletLoadTimeline.instance.markProcessStart();
     usePathUrlStrategy();
     WidgetsFlutterBinding.ensureInitialized();
@@ -80,7 +84,7 @@ Future<void> runWalletApp({LegalDocumentsRepository? legalDocuments}) async {
     // Foundational dependencies / setup - everything else builds on these 3.
     // The current focus is migrating mm2Api to the new sdk, so that the sdk
     // is the only/primary API/repository for KDF
-    final KomodoDefiSdk komodoDefiSdk = await mm2.initialize();
+    final KomodoDefiSdk komodoDefiSdk = await startWalletEngine(mm2.initialize);
 
     // Note: SDK debug logging is now controlled by the diagnostic logging toggle
     // in Settings. The flags are initialized in SettingsBloc from stored settings.
@@ -164,56 +168,90 @@ Future<void> runWalletApp({LegalDocumentsRepository? legalDocuments}) async {
       WalletLoadTimeline.instance.mark(WalletLoadMark.appFirstFrame);
     });
 
-    runApp(
-      EasyLocalization(
-        supportedLocales: localeList,
-        fallbackLocale: localeList.first,
-        useFallbackTranslations: true,
-        useOnlyLangCode: true,
-        path: '$assetsPath/translations',
-        child: MultiRepositoryProvider(
-          providers: [
-            RepositoryProvider.value(value: komodoDefiSdk),
-            RepositoryProvider.value(value: mm2Api),
-            RepositoryProvider.value(value: arrrActivationService),
-            RepositoryProvider.value(value: coinsRepo),
-            RepositoryProvider.value(value: walletsRepository),
-            RepositoryProvider.value(value: walletAccess),
-            RepositoryProvider<WalletTransferConfig>.value(
-              value: transferConfig,
-            ),
-            if (transfer.move case final move?) ...[
-              RepositoryProvider<WalletMoveProtocol>.value(value: move),
-              RepositoryProvider<DeviceControls>.value(
-                value: const MethodChannelDeviceControls(),
-              ),
-            ],
-            if (transfer.backup case final backup?)
-              RepositoryProvider<PasskeyBackupController>.value(value: backup),
-            RepositoryProvider<CaptureProtection>(
-              create: (_) =>
-                  CaptureProtection(const MethodChannelDeviceControls()),
-              dispose: (protection) => protection.dispose(),
-            ),
-            RepositoryProvider.value(value: sparklineRepository),
-            RepositoryProvider.value(value: tradingStatusRepository),
-            RepositoryProvider.value(value: tradingStatusService),
-            RepositoryProvider<LegalDocumentsRepository>(
-              create: (_) => legalDocuments ?? LegalDocumentsRepository(),
-              dispose: (repository) => repository.dispose(),
+    return _localized(
+      MultiRepositoryProvider(
+        providers: [
+          RepositoryProvider.value(value: komodoDefiSdk),
+          RepositoryProvider.value(value: mm2Api),
+          RepositoryProvider.value(value: arrrActivationService),
+          RepositoryProvider.value(value: coinsRepo),
+          RepositoryProvider.value(value: walletsRepository),
+          RepositoryProvider.value(value: walletAccess),
+          RepositoryProvider<WalletTransferConfig>.value(value: transferConfig),
+          if (transfer.move case final move?) ...[
+            RepositoryProvider<WalletMoveProtocol>.value(value: move),
+            RepositoryProvider<DeviceControls>.value(
+              value: const MethodChannelDeviceControls(),
             ),
           ],
-          child: const MyApp(),
-        ),
+          if (transfer.backup case final backup?)
+            RepositoryProvider<PasskeyBackupController>.value(value: backup),
+          RepositoryProvider<CaptureProtection>(
+            create: (_) =>
+                CaptureProtection(const MethodChannelDeviceControls()),
+            dispose: (protection) => protection.dispose(),
+          ),
+          RepositoryProvider.value(value: sparklineRepository),
+          RepositoryProvider.value(value: tradingStatusRepository),
+          RepositoryProvider.value(value: tradingStatusService),
+          RepositoryProvider<LegalDocumentsRepository>(
+            create: (_) => legalDocuments ?? LegalDocumentsRepository(),
+            dispose: (repository) => repository.dispose(),
+          ),
+        ],
+        child: const MyApp(),
       ),
     );
   }
 
   await runWithAppErrorHandling(
-    startApp,
+    () => runWalletOrStartupFailure(
+      prepare: prepareApp,
+      failureApp: _startupFailureApp,
+    ),
     isTestMode: isTestMode,
     onError: catchUnhandledExceptions,
   );
+}
+
+/// The app's translations around [child], for the wallet and for the startup
+/// failure screen. [startLocale] stands in for a saved language that could
+/// not be read.
+Widget _localized(Widget child, {Locale? startLocale}) => EasyLocalization(
+  supportedLocales: localeList,
+  fallbackLocale: localeList.first,
+  startLocale: startLocale,
+  useFallbackTranslations: true,
+  useOnlyLangCode: true,
+  path: '$assetsPath/translations',
+  child: child,
+);
+
+/// Shown instead of the wallet when startup fails. On the web it can start
+/// the app over by reloading the page; see [StartupFailureApp.onRetry].
+Future<Widget> _startupFailureApp(StartupFailure failure) async {
+  WidgetsFlutterBinding.ensureInitialized();
+  return _localized(
+    StartupFailureApp(
+      failure: failure,
+      onRetry: kIsWeb ? () => unawaited(hardReloadPage()) : null,
+    ),
+    startLocale: await _loadSavedLanguage(),
+  );
+}
+
+/// Loads the saved language, which the bootstrapper may not have reached.
+/// [EasyLocalization] needs it, or a start language when it cannot be read,
+/// which this returns. Bounded: the failure screen must not wait on it.
+Future<Locale?> _loadSavedLanguage() async {
+  try {
+    await EasyLocalization.ensureInitialized().timeout(
+      const Duration(seconds: 2),
+    );
+    return null;
+  } on Object {
+    return localeList.first;
+  }
 }
 
 /// iOS file-descriptor monitoring. Bounded so a silent method channel costs a
