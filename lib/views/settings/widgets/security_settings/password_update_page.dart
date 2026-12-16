@@ -163,10 +163,12 @@ class _FormViewState extends State<_FormView> with WidgetsBindingObserver {
     // Clicking another window on desktop or web is not leaving: a password
     // being typed, or pasted from a manager beside the app, must survive it.
     if (!lifecycleLeavesApp(state)) return;
+    if (mounted) setState(() => _isObscured = true);
+    // iOS AutoFill also leaves the app inactive, then types into the field.
+    if (!lifecycleDiscardsTypedPassword(state)) return;
     _oldController.clear();
     _newController.clear();
     _confirmController.clear();
-    if (mounted) setState(() => _isObscured = true);
   }
 
   @override

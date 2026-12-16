@@ -120,7 +120,53 @@ void main() {
     expect(coordinator.operationGate.allowsOperations, isFalse);
     coordinator.inactive();
     await tester.pump();
-    expect(find.text('Confirm password'), findsNothing);
+    // The privacy cover goes over the form, which stays mounted: iOS fills
+    // it with a saved password while the app is inactive.
+    expect(find.byKey(const Key('wallet-privacy-cover')), findsOneWidget);
+    expect(find.text('Confirm password'), findsOneWidget);
+    expect(find.text('Confirm password').hitTestable(), findsNothing);
+  });
+
+  testWidgets('a focused field on the lock screen has a visible outline', (
+    tester,
+  ) async {
+    final coordinator = WalletUnlockCoordinator(
+      operationGate: WalletOperationGate(),
+    );
+    addTearDown(coordinator.dispose);
+    coordinator.attachWallet('a', requiresAuthentication: true);
+    // The app's own theme: every input border is transparent.
+    const none = OutlineInputBorder(
+      borderSide: BorderSide(color: Colors.transparent),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData(
+          inputDecorationTheme: const InputDecorationTheme(
+            border: none,
+            enabledBorder: none,
+            focusedBorder: none,
+          ),
+        ),
+        builder: (context, child) => AppLockBoundary(
+          coordinator: coordinator,
+          observeLifecycle: false,
+          onUnlock: () {},
+          authenticationContent: const TextField(
+            autofocus: true,
+            decoration: InputDecoration(labelText: 'Wallet password'),
+          ),
+          child: child!,
+        ),
+        home: const Scaffold(),
+      ),
+    );
+    await tester.pump();
+
+    final field = tester.element(find.byType(InputDecorator));
+    final focused = Theme.of(field).inputDecorationTheme.focusedBorder;
+    expect(focused, isNotNull);
+    expect(focused!.borderSide.color.a, greaterThan(0));
   });
 
   testWidgets('root lock excludes content and dialogs from semantics/actions', (
@@ -178,7 +224,12 @@ void main() {
     coordinator.inactive();
     await tester.pump();
     expect(find.byKey(const Key('wallet-privacy-cover')), findsOneWidget);
-    expect(find.byKey(const Key('wallet-lock-unlock')), findsNothing);
+    expect(
+      find.byKey(const Key('wallet-lock-unlock')).hitTestable(),
+      findsNothing,
+    );
+    expect(find.semantics.byLabel('Unlock'), findsNothing);
+    expect(find.semantics.byLabel('Wallet content hidden'), findsOne);
     semantics.dispose();
   });
 
@@ -386,13 +437,16 @@ void main() {
   );
 
   testWidgets(
-    'on a phone, inactivity covers the wallet and focus returns with it',
+    'on a phone, inactivity covers the wallet and keeps the field focused',
     (tester) async {
       final editing = _Editing(tester);
       await editing.pump();
       await editing.lifecycle(AppLifecycleState.inactive);
       expect(editing.cover, findsOneWidget);
-      expect(editing.field.hasFocus, isFalse);
+      // Password AutoFill types into the focused field while the app is
+      // inactive, so the cover leaves focus and the input connection alone.
+      expect(editing.field.hasFocus, isTrue);
+      expect(tester.testTextInput.hasAnyClients, isTrue);
       expect(editing.coordinator.operationGate.allowsOperations, isFalse);
 
       editing.now += const Duration(seconds: 5);
