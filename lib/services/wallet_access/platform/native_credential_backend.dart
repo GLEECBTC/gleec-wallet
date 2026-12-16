@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:logging/logging.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
@@ -43,6 +44,39 @@ WalletAccessFailure credentialChannelFailure(
   'busy' => WalletAccessFailure.busy,
   _ => WalletAccessFailure.storageFailed,
 };
+
+/// Steps the Apple vault names in a failure's details.
+const _vaultPhases = {
+  'preflight',
+  'authorize',
+  'accessControl',
+  'attributes',
+  'read',
+  'add',
+  'update',
+  'commit',
+  'verifyWrite',
+  'delete',
+  'confirm',
+};
+
+/// One diagnostic line for a failed vault call: the method, the failure it
+/// maps to, and only a known step and a numeric platform status. Messages,
+/// arguments and keys never leave the channel.
+String credentialChannelDiagnostic(
+  String method,
+  PlatformException error, {
+  required bool enrolling,
+}) {
+  final failure = credentialChannelFailure(error.code, enrolling: enrolling);
+  final result = error.code == 'interrupted' ? 'interrupted' : failure.name;
+  final details = error.details;
+  final phase = details is Map ? details['phase'] : null;
+  final status = details is Map ? details['status'] : null;
+  return 'Vault operation=$method result=$result'
+      '${phase is String && _vaultPhases.contains(phase) ? ' phase=$phase' : ''}'
+      '${status is int && status.abs() < 1000000 ? ' status=$status' : ''}';
+}
 
 /// Whether a Secret Service provider owns, or can be started for, its name on
 /// the session bus. False when the bus cannot be asked: the unattended tier
@@ -104,12 +138,39 @@ class NativeCredentialBackend extends CredentialBackend {
   final Future<Directory> Function() _supportDirectory;
   final Future<bool> Function() _linuxSecretServicePresent;
   final _deviceLocked = StreamController<void>.broadcast();
+  static final _log = Logger('DeviceUnlock');
   _LinuxSecretService? _linuxSecretService;
   @override
   Stream<void> get deviceLocked => _deviceLocked.stream;
 
+  /// The native vaults serve one call at a time and refuse another as busy.
+  /// Status lookups run outside the access lock: one fired as a prompt
+  /// closes would take the slot the operation's next step needs. Calls wait
+  /// their turn here instead. A cancel goes at once, to reach the prompt it
+  /// cancels, and capabilities takes no slot.
+  Future<void>? _lastInLine;
+
   /// [enrolling] marks a call that creates or confirms device protection.
   Future<T?> _invoke<T>(
+    String method, {
+    Map<String, Object?>? arguments,
+    bool enrolling = false,
+  }) {
+    Future<T?> send() =>
+        _call<T>(method, arguments: arguments, enrolling: enrolling);
+    if (method == 'cancel' || method == 'capabilities') return send();
+    final ahead = _lastInLine;
+    // With nothing in flight the call leaves now, before any later cancel.
+    final call = ahead == null ? send() : ahead.then((_) => send());
+    final settled = call.then<void>((_) {}, onError: (Object _) {});
+    _lastInLine = settled;
+    settled.whenComplete(() {
+      if (identical(_lastInLine, settled)) _lastInLine = null;
+    });
+    return call;
+  }
+
+  Future<T?> _call<T>(
     String method, {
     Map<String, Object?>? arguments,
     bool enrolling = false,
@@ -119,6 +180,9 @@ class NativeCredentialBackend extends CredentialBackend {
     } on MissingPluginException {
       throw const WalletAccessException(WalletAccessFailure.unavailable);
     } on PlatformException catch (error) {
+      _log.warning(
+        credentialChannelDiagnostic(method, error, enrolling: enrolling),
+      );
       throw WalletAccessException(
         credentialChannelFailure(error.code, enrolling: enrolling),
       );
