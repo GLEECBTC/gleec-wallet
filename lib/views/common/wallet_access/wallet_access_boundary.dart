@@ -76,7 +76,7 @@ class _WalletAccessBoundaryState extends State<WalletAccessBoundary>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (lifecycleLeavesApp(state)) _password.clear();
+    if (lifecycleDiscardsTypedPassword(state)) _password.clear();
   }
 
   @override
