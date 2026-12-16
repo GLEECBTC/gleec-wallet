@@ -9,7 +9,7 @@ unlock credential, not its recovery phrase. Device unlock is not a backup.
 | Method | Arguments | Result |
 | --- | --- | --- |
 | `capabilities` | None | `available`, `deviceAuthentication`, `protection` |
-| `metadata` | `key` | `null`, or `protection`, `enrolled`, positive `revision` |
+| `metadata` | `key` | `null`, or `protection`, `enrolled`, `revision` (positive; `0` for a protected Apple record) |
 | `write` | `key`, `value`, `requireAuthentication`; optional `reason` | `null` |
 | `read` | `key`, `requireAuthentication`; optional `reason`, `purpose: "delete"` or `"verifyWrite"` | Credential string or `null` |
 | `prepareDelete` | `key`; optional `reason` | One-use opaque authorization token |
@@ -20,9 +20,12 @@ unlock credential, not its recovery phrase. Device unlock is not a backup.
 
 Native lock notifications invoke `deviceLocked` on the same channel. Errors
 have a closed code (`canceled`, `interrupted`, `unavailable`, `invalidated`,
-`lockedOut`, `storageFailed`, `busy`), generic text and no platform details or
-credentials. `canceled` means the user dismissed the prompt; `interrupted`
-means the system did (app switch, call, screen lock, stopped Activity). Dart
+`lockedOut`, `storageFailed`, `busy`), generic text and no credentials. The
+Apple vault adds the step that failed and its numeric status as `phase` and
+`status`; Dart logs only a known step and a numeric status. Dart sends one
+vault call at a time; `cancel` and `capabilities` skip that queue. `canceled`
+means the user dismissed the prompt; `interrupted` means the system did (app
+switch, call, screen lock, stopped Activity). Dart
 maps `interrupted` to unavailable for enrollment writes and their readback, so
 an interruption never downgrades a new wallet, and to canceled elsewhere.
 An Android Keystore authorization that has expired is reported unavailable;
@@ -72,15 +75,26 @@ Protected generic-password items use `SecAccessControl.userPresence`, a fresh
 `WhenUnlockedThisDeviceOnly`. Unattended initial credentials remain device-local
 but are classified `osAccountProtected`, not biometric-protected.
 
-Keychain policy and revision metadata are stored on the item. Protected
-replacement and deletion perform a protected read first. Item updates do not
-delete the previous value before attempting the new write. Work runs on a
-serial queue, with completion delivered on Flutter's main thread. Cancellation
-and durable mutation share an operation-generation lock. A canceled queued write
-or delete cannot later commit. After authorization, the commit checks the same
-metadata and persistent Keychain reference under the operation lock, then runs
-a conditional, noninteractive update/delete matched on service, account and
-the record's random identifier, rejecting records changed during the prompt.
+Keychain policy and revision metadata are stored on the item. Keychain decodes
+a protected item only after its owner check, even for a lookup that returns
+attributes alone, so a noninteractive `metadata` lookup of a protected record
+fails with `errSecInteractionNotAllowed`. While protected data is available,
+the vault reports that refusal as an `authenticationBound` record with revision
+`0`. Where the vault only needs to know that a record exists, it asks without
+an owner check: a match and that refusal both mean the record is there. The iOS
+Simulator stores access control but never checks it, so simulator builds apply
+the owner check themselves (`simulateOwnerCheck`); device builds compile it
+away. Protected replacement and deletion perform a protected read first. Item
+updates do not delete the previous value before attempting the new write. Work
+runs on a serial queue, with completion delivered on Flutter's main thread.
+Cancellation and durable mutation share an operation-generation lock. A
+canceled queued write or delete cannot later commit. After authorization, an
+update, or a delete without an authorization token, checks the same metadata
+and persistent Keychain reference under the operation lock. `prepareDelete`
+checks instead that the record it authorized is still stored, without an owner
+check. Every update and delete is a conditional, noninteractive call matched
+on service, account and the record's random identifier, so it rejects a record
+changed during the prompt.
 The update/delete query carries no item-list match key, which the
 data-protection keychain does not accept for those calls. Cancellation also
 invalidates the context and ignores stale completions. Mutable native buffers

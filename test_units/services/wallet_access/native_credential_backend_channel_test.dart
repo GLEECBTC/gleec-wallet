@@ -1,7 +1,10 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:komodo_defi_types/komodo_defi_type_utils.dart';
+import 'package:logging/logging.dart';
 import 'package:web_dex/services/wallet_access/platform/native_credential_backend.dart';
 import 'package:web_dex/services/wallet_access/wallet_access_types.dart';
 
@@ -56,6 +59,99 @@ void main() {
         }
       }
     });
+  });
+
+  group('vault failure diagnostics', () {
+    test('keep only a known step and a numeric status', () {
+      final line = credentialChannelDiagnostic(
+        'metadata',
+        PlatformException(
+          code: 'unavailable',
+          message: 'free text the vault must never be trusted with',
+          details: {'phase': 'attributes', 'status': -25308, 'key': _key},
+        ),
+        enrolling: false,
+      );
+      expect(
+        line,
+        'Vault operation=metadata result=unavailable '
+        'phase=attributes status=-25308',
+      );
+      // The persisted diagnostics keep the line whole.
+      expect(DiagnosticSanitizer.sanitizeMessage(line), line);
+    });
+
+    test('drop unknown steps, text statuses and loose details', () {
+      expect(
+        credentialChannelDiagnostic(
+          'read',
+          PlatformException(
+            code: 'storageFailed',
+            details: {'phase': 'mnemonic', 'status': '-1'},
+          ),
+          enrolling: false,
+        ),
+        'Vault operation=read result=storageFailed',
+      );
+      expect(
+        credentialChannelDiagnostic(
+          'read',
+          PlatformException(
+            code: 'interrupted',
+            details: {'phase': 'verifyWrite'},
+          ),
+          enrolling: true,
+        ),
+        'Vault operation=read result=interrupted phase=verifyWrite',
+      );
+      expect(
+        credentialChannelDiagnostic(
+          'write',
+          PlatformException(code: 'canceled', details: 'raw text'),
+          enrolling: true,
+        ),
+        'Vault operation=write result=canceled',
+      );
+    });
+
+    test(
+      'a failed vault call logs that line and nothing else',
+      () async {
+        const channel = MethodChannel('test/credential-vault-diagnostics');
+        final messenger =
+            TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+        messenger.setMockMethodCallHandler(channel, (call) async {
+          throw PlatformException(
+            code: 'unavailable',
+            message: 'do not log this',
+            details: {'phase': 'attributes', 'status': -25308},
+          );
+        });
+        addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+        final records = <LogRecord>[];
+        final subscription = Logger.root.onRecord.listen(records.add);
+        addTearDown(subscription.cancel);
+
+        await expectLater(
+          NativeCredentialBackend(channel: channel).metadata(_key),
+          _fails(WalletAccessFailure.unavailable),
+        );
+
+        final logged = [
+          for (final record in records)
+            if (record.loggerName == 'DeviceUnlock') record,
+        ];
+        expect(logged.map((record) => record.message), [
+          'Vault operation=metadata result=unavailable '
+              'phase=attributes status=-25308',
+        ]);
+        expect(logged.single.level, Level.WARNING);
+        expect(logged.single.error, isNull);
+      },
+      skip: Platform.isLinux
+          ? 'Linux stores credentials without the native channel'
+          : false,
+    );
   });
 
   group(
@@ -160,6 +256,83 @@ void main() {
           _fails(WalletAccessFailure.canceled),
         );
         await expectLater(readback(), _fails(WalletAccessFailure.canceled));
+      });
+    },
+    skip: Platform.isLinux
+        ? 'Linux stores credentials without the native channel'
+        : false,
+  );
+
+  group(
+    'one vault call at a time',
+    () {
+      const channel = MethodChannel('test/credential-vault-queue');
+      final started = <String>[];
+      late Completer<void> prompt;
+      late NativeCredentialBackend backend;
+
+      Future<void> settle() async {
+        for (var i = 0; i < 5; i++) {
+          await Future<void>.delayed(Duration.zero);
+        }
+      }
+
+      setUp(() {
+        started.clear();
+        prompt = Completer<void>();
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(channel, (call) async {
+              started.add(call.method);
+              switch (call.method) {
+                case 'read':
+                  await prompt.future;
+                  return 'secret';
+                case 'metadata':
+                  throw PlatformException(code: 'unavailable');
+                case 'capabilities':
+                  return {
+                    'available': true,
+                    'protection': 'authenticationBound',
+                  };
+                default:
+                  return null;
+              }
+            });
+        backend = NativeCredentialBackend(channel: channel);
+      });
+      tearDown(() {
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(channel, null);
+      });
+
+      test('a status lookup during a prompt waits instead of failing '
+          'the next step as busy', () async {
+        final read = backend.read(
+          _key,
+          reason: 'Remove this wallet from this device',
+          purpose: 'delete',
+        );
+        final status = backend.metadata(_key);
+        final prepared = backend.prepareDelete(_key, reason: 'Remove');
+        await backend.capabilities();
+        await backend.cancel();
+        await settle();
+        // Only the prompt has reached the vault, first; a cancel reaches it
+        // now.
+        expect(started, ['read', 'capabilities', 'cancel']);
+
+        prompt.complete();
+        expect(await read, 'secret');
+        // A failed lookup still frees the vault for the next call.
+        await expectLater(status, _fails(WalletAccessFailure.unavailable));
+        expect(await prepared, isNull);
+        expect(started, [
+          'read',
+          'capabilities',
+          'cancel',
+          'metadata',
+          'prepareDelete',
+        ]);
       });
     },
     skip: Platform.isLinux
