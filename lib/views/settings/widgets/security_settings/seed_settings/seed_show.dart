@@ -70,11 +70,21 @@ class SeedShow extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // The phrase is written down, never copied: the
-                      // clipboard is readable by other apps.
-                      _TitleRow(clipboardWarning: privKeys.isNotEmpty),
+                      const _TitleRow(),
                       const SizedBox(height: 16),
-                      _ShowingSwitcher(),
+                      SizedBox(
+                        width: double.infinity,
+                        child: Wrap(
+                          alignment: WrapAlignment.spaceBetween,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 12,
+                          runSpacing: 8,
+                          children: [
+                            _ShowingSwitcher(),
+                            _CopySeedButton(seed: seedPhrase),
+                          ],
+                        ),
+                      ),
                       const SizedBox(height: 16),
                       Flexible(child: _SeedPlace(seedPhrase: seedPhrase)),
                       const SizedBox(height: 20),
@@ -214,10 +224,7 @@ class _PrivateKeysList extends StatelessWidget {
 }
 
 class _TitleRow extends StatelessWidget {
-  const _TitleRow({required this.clipboardWarning});
-
-  /// Only private keys can still be copied from this screen.
-  final bool clipboardWarning;
+  const _TitleRow();
 
   @override
   Widget build(BuildContext context) {
@@ -234,31 +241,49 @@ class _TitleRow extends StatelessWidget {
           LocaleKeys.seedPhraseMakeSureBody.tr(),
           style: Theme.of(context).textTheme.bodyLarge,
         ),
-        if (clipboardWarning) ...[
-          const SizedBox(height: 12),
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: palette.warningBg,
-              border: Border.all(color: palette.warning),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Row(
-              children: [
-                Icon(Icons.warning, color: palette.warning),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    LocaleKeys.copyWarning.tr(),
-                    style: Theme.of(context).textTheme.bodySmall
-                        ?.copyWith(color: palette.warning),
-                  ),
-                ),
-              ],
-            ),
+        const SizedBox(height: 12),
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: palette.warningBg,
+            border: Border.all(color: palette.warning),
+            borderRadius: BorderRadius.circular(8),
           ),
-        ],
+          child: Row(
+            children: [
+              Icon(Icons.warning, color: palette.warning),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  LocaleKeys.copyWarning.tr(),
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: palette.warning),
+                ),
+              ),
+            ],
+          ),
+        ),
       ],
+    );
+  }
+}
+
+class _CopySeedButton extends StatelessWidget {
+  const _CopySeedButton({required this.seed});
+  final String seed;
+
+  @override
+  Widget build(BuildContext context) {
+    return TextButton.icon(
+      style: TextButton.styleFrom(
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
+      ),
+      icon: const Icon(Icons.copy, size: 16),
+      label: Text(LocaleKeys.seedPhraseShowingCopySeed.tr()),
+      onPressed: () {
+        copyToClipBoard(context, seed);
+        context.read<SecuritySettingsBloc>().add(const ShowSeedCopiedEvent());
+      },
     );
   }
 }

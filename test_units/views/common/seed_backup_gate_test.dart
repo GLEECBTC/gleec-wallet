@@ -394,8 +394,9 @@ void testSeedBackupGate() {
           .onSuccess('test-password');
       await tester.pumpAndSettle();
       expect(find.byType(SeedShow), findsOneWidget);
-      // Written down, never copied, and kept out of captures where possible.
-      expect(find.text('Copy seed'), findsNothing);
+      // The phrase keeps its Copy button, and the screen is kept out of
+      // captures where the platform allows it.
+      expect(find.text('Copy seed'), findsOneWidget);
       expect(captureProtection, [true]);
 
       authBloc.updateUser(
@@ -674,8 +675,7 @@ void testSeedBackupGate() {
         expect(isMobile, isTrue);
         expect(find.byType(SeedShow), findsOneWidget);
         expect(find.text('Show my seed phrase'), findsOneWidget);
-        // The phrase is written down, never copied.
-        expect(find.text('Copy seed'), findsNothing);
+        expect(find.text('Copy seed'), findsOneWidget);
         expect(tester.takeException(), isNull);
         expect(find.byKey(const Key('back-button')), findsOneWidget);
         await tester.tap(find.byKey(const Key('back-button')));
