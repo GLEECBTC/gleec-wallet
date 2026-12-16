@@ -48,6 +48,13 @@ Future<void> hardReloadPage() async {
   } catch (_) {}
 
   try {
+    // flutter_window_close's web plugin also cancels every beforeunload, from
+    // a listener it adds at startup. A listener added here would run after
+    // it, so make cancelling a no-op instead: this page is about to unload.
+    _beforeUnloadEventPrototype.preventDefault = (() {}).toJS;
+  } catch (_) {}
+
+  try {
     await _clearClientSideCaches().timeout(const Duration(seconds: 3));
   } catch (_) {
     // Unavailable API, insecure context, or slow cleanup. Reload regardless:
@@ -73,6 +80,13 @@ Future<void> _clearClientSideCaches() async {
       await web.window.caches.delete(key.toDart).toDart;
     }
   } catch (_) {}
+}
+
+@JS('BeforeUnloadEvent.prototype')
+external _EventPrototype get _beforeUnloadEventPrototype;
+
+extension type _EventPrototype._(JSObject _) implements JSObject {
+  external set preventDefault(JSFunction value);
 }
 
 const _reducedMotionQuery = '(prefers-reduced-motion: reduce)';
