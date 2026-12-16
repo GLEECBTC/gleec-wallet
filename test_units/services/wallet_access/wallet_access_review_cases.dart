@@ -361,6 +361,33 @@ void _reviewCases() {
       }
     }
 
+    test('setup waits for the app to return from the owner check', () async {
+      final writeReached = Completer<void>();
+      final finishWrite = Completer<void>();
+      var readbackReached = false;
+      h.backend.onProtectedWrite = () {
+        writeReached.complete();
+        return finishWrite.future;
+      };
+      h.backend.onProtectedReadback = () async {
+        readbackReached = true;
+        return h.backend.values.values.single;
+      };
+      final creating = create();
+      await writeReached.future;
+      // The sheet covers the app, and iOS replies before reporting resumed.
+      h.coordinator.inactive();
+      finishWrite.complete();
+      await Future<void>.delayed(Duration.zero);
+      expect(readbackReached, isFalse);
+      expect(h.auth.registrations, isEmpty);
+      h.coordinator.resume();
+      final created = await creating;
+      expect(readbackReached, isTrue);
+      expect(h.auth.users, [created]);
+      expect((await h.service.status()).requiresAuthentication, isTrue);
+    });
+
     test('an explicit cancel still creates the wallet unprotected', () async {
       h.backend.readbackFailure = WalletAccessFailure.canceled;
       h.backend.promptedDelete = true;
