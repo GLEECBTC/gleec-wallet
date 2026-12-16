@@ -2249,5 +2249,18 @@
   "passkeyBackupCheckNamed": "Check backup from {} on this device",
   "passkeyBackupSaveFileNamed": "Save backup from {} as a file",
   "passkeyBackupRemoveNamed": "Remove backup from {}",
-  "passkeyBackupRemoveFileNote": "A file you saved still opens with this passkey until you delete both."
+  "passkeyBackupRemoveFileNote": "A file you saved still opens with this passkey until you delete both.",
+  "startupFailureTitle": "Gleec Wallet couldn't start",
+  "startupFailureEngineMessage": "The wallet engine in this version of the app couldn't start on this device.",
+  "startupFailureEngineMessageWeb": "The wallet engine couldn't start in this browser.",
+  "startupFailureAppMessage": "Something went wrong while the app was starting.",
+  "startupFailureRetryNextStep": "Try again. If it keeps happening, contact support.",
+  "startupFailureEngineNextStep": "Update Gleec Wallet to the latest version, then open it again. If it still doesn't start, contact support.",
+  "startupFailureAppNextStep": "Close Gleec Wallet completely and open it again. If it keeps happening, update the app or contact support.",
+  "startupFailureKeepWallets": "Don't uninstall the app to fix this unless you have your recovery phrases. Uninstalling deletes the wallets stored on this device.",
+  "startupFailureKeepWalletsWeb": "Don't clear this site's data to fix this unless you have your recovery phrases. Clearing it deletes the wallets stored in this browser.",
+  "startupFailureContactSupport": "Contact support",
+  "startupFailureSupportAddress": "Or write to {}",
+  "startupFailureSupportUnavailable": "Couldn't open an email app. Write to {} instead.",
+  "startupFailureSupportVersion": "Version {version} on {platform}"
 }

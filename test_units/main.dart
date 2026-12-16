@@ -157,6 +157,9 @@ import 'views/wallets_manager/widgets/inline_legal_acceptance_test.dart'
 
 import 'services/initializer/app_error_handling_test.dart'
     as app_error_handling_test;
+import 'services/initializer/startup_failure_test.dart' as startup_failure_test;
+import 'views/startup_failure/startup_failure_page_test.dart'
+    as startup_failure_page_test;
 import 'services/storage/app_storage_test.dart' as app_storage_test;
 import 'tests/fiat/fiat_provider_availability_test.dart'
     as fiat_provider_availability_test;
@@ -788,6 +791,8 @@ void main() {
   auto_scroll_text_test.main();
   scale_down_or_scroll_test.main();
   app_error_handling_test.main();
+  startup_failure_test.main();
+  startup_failure_page_test.main();
   app_storage_test.main();
   fiat_provider_availability_test.main();
   legacy_migration_cleanup_plate_test.main();
