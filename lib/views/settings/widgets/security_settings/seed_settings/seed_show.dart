@@ -13,8 +13,8 @@ import 'package:web_dex/bloc/auth_bloc/auth_bloc.dart';
 import 'package:web_dex/generated/codegen_loader.g.dart';
 import 'package:web_dex/model/coin.dart';
 import 'package:web_dex/model/wallet.dart';
+import 'package:web_dex/shared/utils/copy_secret_to_clipboard.dart';
 import 'package:web_dex/shared/utils/formatters.dart';
-import 'package:web_dex/shared/utils/utils.dart';
 import 'package:web_dex/shared/widgets/coin_item/coin_item.dart';
 import 'package:web_dex/views/settings/widgets/security_settings/seed_settings/seed_back_button.dart';
 import 'package:web_dex/views/wallet/coin_details/receive/qr_code_address.dart';
@@ -156,7 +156,7 @@ class _PrivateKeysList extends StatelessWidget {
                       iconSize: 20,
                       icon: const Icon(Icons.copy),
                       onPressed: () {
-                        copyToClipBoard(context, key);
+                        copySecretToClipBoard(context, key);
                       },
                     ),
                     IconButton(
@@ -281,7 +281,8 @@ class _CopySeedButton extends StatelessWidget {
       icon: const Icon(Icons.copy, size: 16),
       label: Text(LocaleKeys.seedPhraseShowingCopySeed.tr()),
       onPressed: () {
-        copyToClipBoard(context, seed);
+        copySecretToClipBoard(context, seed);
+        // Only unlocks the word check; copying never confirms the backup.
         context.read<SecuritySettingsBloc>().add(const ShowSeedCopiedEvent());
       },
     );

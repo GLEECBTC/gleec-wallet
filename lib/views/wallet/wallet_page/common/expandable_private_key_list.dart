@@ -9,6 +9,7 @@ import 'package:web_dex/bloc/security_settings/security_settings_event.dart';
 import 'package:web_dex/bloc/security_settings/security_settings_state.dart';
 import 'package:web_dex/common/screen.dart';
 import 'package:web_dex/generated/codegen_loader.g.dart';
+import 'package:web_dex/shared/utils/copy_secret_to_clipboard.dart';
 import 'package:web_dex/shared/utils/utils.dart';
 import 'package:web_dex/views/wallet/coin_details/receive/qr_code_address.dart';
 
@@ -415,7 +416,7 @@ class _PrivateKeyListItemState extends State<PrivateKeyListItem> {
                   icon: const Icon(Icons.copy),
                   onPressed: canReveal
                       ? () {
-                          copyToClipBoard(
+                          copySecretToClipBoard(
                             context,
                             widget.privateKey.privateKey,
                           );
