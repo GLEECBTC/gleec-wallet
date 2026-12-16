@@ -37,22 +37,32 @@ class SettingsMenu extends StatelessWidget {
           if (context.isFeedbackAvailable) SettingsMenuValue.feedback,
         };
         return FocusTraversalGroup(
-          child: Column(
-            mainAxisSize: MainAxisSize.max,
-            children: [
-              Container(
-                decoration: AppSurface.card(palette),
+          // Scrolls when the screen is too short for the menu and the
+          // version details, as on a phone with the backup banner showing.
+          // With room to spare, the spacer moves them to the bottom.
+          child: CustomScrollView(
+            slivers: [
+              SliverFillRemaining(
+                hasScrollBody: false,
                 child: Column(
                   mainAxisSize: MainAxisSize.max,
-                  children: menuItems
-                      .map((item) => _buildItem(item, isMobile, context))
-                      .toList(),
+                  children: [
+                    Container(
+                      decoration: AppSurface.card(palette),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.max,
+                        children: menuItems
+                            .map((item) => _buildItem(item, isMobile, context))
+                            .toList(),
+                      ),
+                    ),
+                    if (!isMobile) const Spacer(),
+                    const HiddenWithoutWallet(child: SettingsLogoutButton()),
+                    if (isMobile) const Spacer(),
+                    const AppVersionNumber(),
+                  ],
                 ),
               ),
-              if (!isMobile) const Spacer(),
-              const HiddenWithoutWallet(child: SettingsLogoutButton()),
-              if (isMobile) const Spacer(),
-              const AppVersionNumber(),
             ],
           ),
         );
