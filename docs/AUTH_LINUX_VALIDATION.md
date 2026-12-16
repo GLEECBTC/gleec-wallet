@@ -22,9 +22,11 @@ metadata reports OS-account storage protection with `enrolled: false`.
   Deletion verifies provider absence before removing local copies and the policy
   marker. Failed deletion retains the marker, allowing an explicit retry without
   weakening the stored policy.
-- An optional support-directory callback permits isolated filesystem tests. The
-  backend still selects Linux through `Platform.isLinux`; no platform override
-  or application-level authentication Boolean was added.
+- An optional support-directory callback permits isolated filesystem tests.
+  Production selects Linux through `Platform.isLinux`. The constructor's
+  `isLinux` argument exists only so the channel tests can take the channel
+  path on a Linux host; nothing in `lib/` passes it. No application-level
+  authentication Boolean was added.
 
 ## Environment and execution
 
@@ -34,12 +36,16 @@ Validation uses a fresh container from the already-cached image
 It runs Linux amd64 with Flutter **3.41.4**, Dart **3.11.1**, and its unprivileged
 `komodo` user. Networking is disabled. Existing containers are not modified.
 
-The temporary Flutter package contains copies of only:
+On 2026-11-08 the temporary Flutter package contained copies of only:
 
 - `lib/services/wallet_access/platform/native_credential_backend.dart`
 - `lib/services/wallet_access/platform/credential_backend.dart`
 - `lib/services/wallet_access/wallet_access_types.dart`
 - `test_units/services/wallet_access/native_credential_backend_linux_test.dart`
+
+The backend has since gained imports (the passkey authenticators from #3622,
+`package:logging` from #3701 and `credential_channel_failure.dart`), so a new
+run needs a longer list.
 
 Its package name is `web_dex`, with Flutter/Flutter Test from the image and exact
 app dependency versions `flutter_secure_storage: 10.0.0`, `path: 1.9.1` and
