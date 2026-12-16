@@ -12,7 +12,10 @@ import io.flutter.plugin.common.BinaryMessenger;
 import io.flutter.plugin.common.MethodCall;
 import io.flutter.plugin.common.MethodChannel;
 
-/** Keeps the screen on while a move code is shown, and opens the app's settings page. */
+/**
+ * Keeps the screen on while a move code is shown, keeps secrets out of
+ * screenshots and recordings, and opens the app's settings page.
+ */
 final class DeviceControlsChannel implements MethodChannel.MethodCallHandler {
     private final Activity activity;
     private final MethodChannel channel;
@@ -33,6 +36,18 @@ final class DeviceControlsChannel implements MethodChannel.MethodCallHandler {
                         activity.getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
                     } else {
                         activity.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                    }
+                    result.success(null);
+                });
+                break;
+            }
+            case "protectFromCapture": {
+                Boolean on = call.argument("on");
+                activity.runOnUiThread(() -> {
+                    if (Boolean.TRUE.equals(on)) {
+                        activity.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+                    } else {
+                        activity.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
                     }
                     result.success(null);
                 });
