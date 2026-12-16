@@ -115,231 +115,202 @@ void main() {
       );
     });
 
-    test(
-      'a failed vault call logs that line and nothing else',
-      () async {
-        const channel = MethodChannel('test/credential-vault-diagnostics');
-        final messenger =
-            TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-        messenger.setMockMethodCallHandler(channel, (call) async {
-          throw PlatformException(
-            code: 'unavailable',
-            message: 'do not log this',
-            details: {'phase': 'attributes', 'status': -25308},
-          );
-        });
-        addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
-        final records = <LogRecord>[];
-        final subscription = Logger.root.onRecord.listen(records.add);
-        addTearDown(subscription.cancel);
-
-        await expectLater(
-          NativeCredentialBackend(channel: channel).metadata(_key),
-          _fails(WalletAccessFailure.unavailable),
+    test('a failed vault call logs that line and nothing else', () async {
+      const channel = MethodChannel('test/credential-vault-diagnostics');
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        throw PlatformException(
+          code: 'unavailable',
+          message: 'do not log this',
+          details: {'phase': 'attributes', 'status': -25308},
         );
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      final records = <LogRecord>[];
+      final subscription = Logger.root.onRecord.listen(records.add);
+      addTearDown(subscription.cancel);
 
-        final logged = [
-          for (final record in records)
-            if (record.loggerName == 'DeviceUnlock') record,
-        ];
-        expect(logged.map((record) => record.message), [
-          'Vault operation=metadata result=unavailable '
-              'phase=attributes status=-25308',
-        ]);
-        expect(logged.single.level, Level.WARNING);
-        expect(logged.single.error, isNull);
-      },
-      skip: Platform.isLinux
-          ? 'Linux stores credentials without the native channel'
-          : false,
-    );
+      await expectLater(
+        NativeCredentialBackend(
+          channel: channel,
+          isLinux: false,
+        ).metadata(_key),
+        _fails(WalletAccessFailure.unavailable),
+      );
+
+      final logged = [
+        for (final record in records)
+          if (record.loggerName == 'DeviceUnlock') record,
+      ];
+      expect(logged.map((record) => record.message), [
+        'Vault operation=metadata result=unavailable '
+            'phase=attributes status=-25308',
+      ]);
+      expect(logged.single.level, Level.WARNING);
+      expect(logged.single.error, isNull);
+    });
   });
 
-  group(
-    'native credential channel',
-    () {
-      const channel = MethodChannel('test/credential-vault');
-      final calls = <MethodCall>[];
-      late String code;
-      late NativeCredentialBackend backend;
+  group('native credential channel', () {
+    const channel = MethodChannel('test/credential-vault');
+    final calls = <MethodCall>[];
+    late String code;
+    late NativeCredentialBackend backend;
 
-      setUp(() {
-        calls.clear();
-        code = 'interrupted';
-        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-            .setMockMethodCallHandler(channel, (call) async {
-              calls.add(call);
-              throw PlatformException(code: code);
-            });
-        backend = NativeCredentialBackend(channel: channel);
-      });
-      tearDown(() {
-        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-            .setMockMethodCallHandler(channel, null);
-      });
-
-      Future<String?> readback() => backend.read(
-        _key,
-        reason: 'Confirm wallet protection',
-        purpose: 'verifyWrite',
-        requireAuthentication: true,
-      );
-
-      test(
-        'interrupted protected write is unavailable, not declined',
-        () async {
-          await expectLater(
-            backend.write(_key, 'value', requireAuthentication: true),
-            _fails(WalletAccessFailure.unavailable),
-          );
-          expect(calls.single.method, 'write');
-          expect(calls.single.arguments, {
-            'key': _key,
-            'value': 'value',
-            'requireAuthentication': true,
+    setUp(() {
+      calls.clear();
+      code = 'interrupted';
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+            calls.add(call);
+            throw PlatformException(code: code);
           });
-        },
+      backend = NativeCredentialBackend(channel: channel, isLinux: false);
+    });
+    tearDown(() {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, null);
+    });
+
+    Future<String?> readback() => backend.read(
+      _key,
+      reason: 'Confirm wallet protection',
+      purpose: 'verifyWrite',
+      requireAuthentication: true,
+    );
+
+    test('interrupted protected write is unavailable, not declined', () async {
+      await expectLater(
+        backend.write(_key, 'value', requireAuthentication: true),
+        _fails(WalletAccessFailure.unavailable),
       );
-
-      test('interrupted enrolment readback is unavailable', () async {
-        await expectLater(readback(), _fails(WalletAccessFailure.unavailable));
-        expect(calls.single.method, 'read');
-        expect(calls.single.arguments, {
-          'key': _key,
-          'reason': 'Confirm wallet protection',
-          'requireAuthentication': true,
-          'purpose': 'verifyWrite',
-        });
+      expect(calls.single.method, 'write');
+      expect(calls.single.arguments, {
+        'key': _key,
+        'value': 'value',
+        'requireAuthentication': true,
       });
+    });
 
-      test('interrupted key repair is unavailable', () async {
-        await expectLater(
-          backend.repairInvalidated(_key, 'value'),
-          _fails(WalletAccessFailure.unavailable),
-        );
-        expect(calls.single.method, 'repairInvalidated');
+    test('interrupted enrolment readback is unavailable', () async {
+      await expectLater(readback(), _fails(WalletAccessFailure.unavailable));
+      expect(calls.single.method, 'read');
+      expect(calls.single.arguments, {
+        'key': _key,
+        'reason': 'Confirm wallet protection',
+        'requireAuthentication': true,
+        'purpose': 'verifyWrite',
       });
+    });
 
-      test(
-        'interrupted unlock and deletion calls stay cancellations',
-        () async {
-          final operations = <String, Future<Object?> Function()>{
-            'read': () => backend.read(
-              _key,
-              reason: 'Unlock',
-              requireAuthentication: true,
-            ),
-            'read for delete': () =>
-                backend.read(_key, reason: 'Delete', purpose: 'delete'),
-            'unprotected write': () =>
-                backend.write(_key, 'value', requireAuthentication: false),
-            'prepareDelete': () =>
-                backend.prepareDelete(_key, reason: 'Delete'),
-            'delete': () => backend.delete(_key),
-            'metadata': () => backend.metadata(_key),
-          };
-          for (final MapEntry(key: name, value: operation)
-              in operations.entries) {
-            await expectLater(
-              operation(),
-              _fails(WalletAccessFailure.canceled),
-              reason: name,
-            );
-          }
-          expect(calls, hasLength(operations.length));
-        },
+    test('interrupted key repair is unavailable', () async {
+      await expectLater(
+        backend.repairInvalidated(_key, 'value'),
+        _fails(WalletAccessFailure.unavailable),
       );
+      expect(calls.single.method, 'repairInvalidated');
+    });
 
-      test('declining the enrolment prompt is still a cancellation', () async {
-        code = 'canceled';
+    test('interrupted unlock and deletion calls stay cancellations', () async {
+      final operations = <String, Future<Object?> Function()>{
+        'read': () =>
+            backend.read(_key, reason: 'Unlock', requireAuthentication: true),
+        'read for delete': () =>
+            backend.read(_key, reason: 'Delete', purpose: 'delete'),
+        'unprotected write': () =>
+            backend.write(_key, 'value', requireAuthentication: false),
+        'prepareDelete': () => backend.prepareDelete(_key, reason: 'Delete'),
+        'delete': () => backend.delete(_key),
+        'metadata': () => backend.metadata(_key),
+      };
+      for (final MapEntry(key: name, value: operation) in operations.entries) {
         await expectLater(
-          backend.write(_key, 'value', requireAuthentication: true),
+          operation(),
           _fails(WalletAccessFailure.canceled),
+          reason: name,
         );
-        await expectLater(readback(), _fails(WalletAccessFailure.canceled));
-      });
-    },
-    skip: Platform.isLinux
-        ? 'Linux stores credentials without the native channel'
-        : false,
-  );
-
-  group(
-    'one vault call at a time',
-    () {
-      const channel = MethodChannel('test/credential-vault-queue');
-      final started = <String>[];
-      late Completer<void> prompt;
-      late NativeCredentialBackend backend;
-
-      Future<void> settle() async {
-        for (var i = 0; i < 5; i++) {
-          await Future<void>.delayed(Duration.zero);
-        }
       }
+      expect(calls, hasLength(operations.length));
+    });
 
-      setUp(() {
-        started.clear();
-        prompt = Completer<void>();
-        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-            .setMockMethodCallHandler(channel, (call) async {
-              started.add(call.method);
-              switch (call.method) {
-                case 'read':
-                  await prompt.future;
-                  return 'secret';
-                case 'metadata':
-                  throw PlatformException(code: 'unavailable');
-                case 'capabilities':
-                  return {
-                    'available': true,
-                    'protection': 'authenticationBound',
-                  };
-                default:
-                  return null;
-              }
-            });
-        backend = NativeCredentialBackend(channel: channel);
-      });
-      tearDown(() {
-        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-            .setMockMethodCallHandler(channel, null);
-      });
+    test('declining the enrolment prompt is still a cancellation', () async {
+      code = 'canceled';
+      await expectLater(
+        backend.write(_key, 'value', requireAuthentication: true),
+        _fails(WalletAccessFailure.canceled),
+      );
+      await expectLater(readback(), _fails(WalletAccessFailure.canceled));
+    });
+  });
 
-      test('a status lookup during a prompt waits instead of failing '
-          'the next step as busy', () async {
-        final read = backend.read(
-          _key,
-          reason: 'Remove this wallet from this device',
-          purpose: 'delete',
-        );
-        final status = backend.metadata(_key);
-        final prepared = backend.prepareDelete(_key, reason: 'Remove');
-        await backend.capabilities();
-        await backend.cancel();
-        await settle();
-        // Only the prompt has reached the vault, first; a cancel reaches it
-        // now.
-        expect(started, ['read', 'capabilities', 'cancel']);
+  group('one vault call at a time', () {
+    const channel = MethodChannel('test/credential-vault-queue');
+    final started = <String>[];
+    late Completer<void> prompt;
+    late NativeCredentialBackend backend;
 
-        prompt.complete();
-        expect(await read, 'secret');
-        // A failed lookup still frees the vault for the next call.
-        await expectLater(status, _fails(WalletAccessFailure.unavailable));
-        expect(await prepared, isNull);
-        expect(started, [
-          'read',
-          'capabilities',
-          'cancel',
-          'metadata',
-          'prepareDelete',
-        ]);
-      });
-    },
-    skip: Platform.isLinux
-        ? 'Linux stores credentials without the native channel'
-        : false,
-  );
+    Future<void> settle() async {
+      for (var i = 0; i < 5; i++) {
+        await Future<void>.delayed(Duration.zero);
+      }
+    }
+
+    setUp(() {
+      started.clear();
+      prompt = Completer<void>();
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+            started.add(call.method);
+            switch (call.method) {
+              case 'read':
+                await prompt.future;
+                return 'secret';
+              case 'metadata':
+                throw PlatformException(code: 'unavailable');
+              case 'capabilities':
+                return {'available': true, 'protection': 'authenticationBound'};
+              default:
+                return null;
+            }
+          });
+      backend = NativeCredentialBackend(channel: channel, isLinux: false);
+    });
+    tearDown(() {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, null);
+    });
+
+    test('a status lookup during a prompt waits instead of failing '
+        'the next step as busy', () async {
+      final read = backend.read(
+        _key,
+        reason: 'Remove this wallet from this device',
+        purpose: 'delete',
+      );
+      final status = backend.metadata(_key);
+      final prepared = backend.prepareDelete(_key, reason: 'Remove');
+      await backend.capabilities();
+      await backend.cancel();
+      await settle();
+      // Only the prompt has reached the vault, first; a cancel reaches it
+      // now.
+      expect(started, ['read', 'capabilities', 'cancel']);
+
+      prompt.complete();
+      expect(await read, 'secret');
+      // A failed lookup still frees the vault for the next call.
+      await expectLater(status, _fails(WalletAccessFailure.unavailable));
+      expect(await prepared, isNull);
+      expect(started, [
+        'read',
+        'capabilities',
+        'cancel',
+        'metadata',
+        'prepareDelete',
+      ]);
+    });
+  });
 
   group('Secret Service session-bus lookup', () {
     const owned = '''
