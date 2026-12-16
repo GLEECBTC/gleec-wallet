@@ -90,6 +90,8 @@ import 'views/settings/password_update_provider_test.dart'
     as password_update_provider_tests;
 import 'views/settings/wallet_removal_section_test.dart'
     as wallet_removal_section_tests;
+import 'views/settings/settings_menu_layout_test.dart'
+    as settings_menu_layout_test;
 import 'tests/integration_test_runner_test.dart'
     as integration_test_runner_test;
 import 'tests/mm2/prefetch_native_kdf_test.dart' as prefetch_native_kdf_test;
@@ -647,6 +649,8 @@ import 'tests/wallet/coin_activation_state_bridge_test.dart';
 import 'tests/auth/auth_bloc_test.dart';
 import 'tests/wallet/wallet_operation_identity_test.dart';
 import 'tests/wallet/wallet_data_loader_test.dart' as wallet_data_loader_test;
+import 'tests/wallet/wallet_home/wallet_asset_picker_sheet_test.dart'
+    as wallet_asset_picker_sheet_test;
 import 'tests/wallet/wallet_home/wallet_home_assets_test.dart'
     as wallet_home_assets_test;
 import 'tests/wallet/wallet_home/wallet_home_hero_test.dart'
@@ -759,6 +763,7 @@ void main() {
   passkey_replacement_section_tests.main();
   password_update_provider_tests.main();
   wallet_removal_section_tests.main();
+  group('settings_menu_layout_test', settings_menu_layout_test.main);
   solana_build_config_test.main();
   solana_trade_dispatch_test.main();
   mm2_initialization_test.main();
@@ -901,6 +906,7 @@ void main() {
   testAuthBloc();
   testWalletOperationIdentity();
   wallet_data_loader_test.main();
+  wallet_asset_picker_sheet_test.main();
   wallet_home_assets_test.main();
   wallet_home_hero_test.main();
   wallet_home_logic_test.main();
