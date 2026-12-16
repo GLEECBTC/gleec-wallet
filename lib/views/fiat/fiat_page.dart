@@ -4,11 +4,10 @@ import 'package:komodo_defi_sdk/komodo_defi_sdk.dart';
 import 'package:komodo_ui_kit/komodo_ui_kit.dart';
 import 'package:web_dex/bloc/auth_bloc/auth_bloc.dart';
 import 'package:web_dex/bloc/coins_bloc/coins_repo.dart';
-import 'package:web_dex/bloc/fiat/banxa_fiat_provider.dart';
 import 'package:web_dex/bloc/fiat/fiat_onramp_form/fiat_form_bloc.dart';
 import 'package:web_dex/bloc/fiat/fiat_order_status.dart';
+import 'package:web_dex/bloc/fiat/fiat_providers.dart';
 import 'package:web_dex/bloc/fiat/fiat_repository.dart';
-import 'package:web_dex/bloc/fiat/ramp/ramp_fiat_provider.dart';
 import 'package:web_dex/common/screen.dart';
 import 'package:web_dex/model/authorize_mode.dart';
 import 'package:web_dex/model/swap.dart';
@@ -48,10 +47,7 @@ class _FiatPageState extends State<FiatPage> with TickerProviderStateMixin {
   Widget build(BuildContext context) {
     final coinsRepository = RepositoryProvider.of<CoinsRepo>(context);
     final fiatRepository = FiatRepository(
-      // Ramp API keys unavailable for the time being
-      // TODO(takenagain): re-enable when API keys are available
-      // [BanxaFiatProvider(), RampFiatProvider()],
-      [BanxaFiatProvider()],
+      shippedFiatProviders(),
       coinsRepository,
     );
     final sdk = RepositoryProvider.of<KomodoDefiSdk>(context);
