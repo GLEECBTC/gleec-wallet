@@ -185,6 +185,17 @@ class FakeDeviceControls implements DeviceControls {
   @override
   Future<void> keepScreenOn(bool on) async => screenOn.add(on);
 
+  final captureProtection = <bool>[];
+
+  @override
+  Future<void> protectFromCapture(bool on) async => captureProtection.add(on);
+
+  /// What the platform reports about screen captures, as iOS would.
+  final captureEvents = StreamController<ScreenCaptureEvent>.broadcast();
+
+  @override
+  Stream<ScreenCaptureEvent> get screenCapture => captureEvents.stream;
+
   @override
   Future<bool> openAppSettings() async {
     settingsOpened++;
