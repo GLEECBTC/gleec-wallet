@@ -14,6 +14,12 @@
   - iPhone and iPad keep the copy off your other Apple devices, and it expires after a minute even if the wallet is closed. Macs also keep it off your other devices and ask clipboard managers not to show or keep it.
   - Windows clears the copy after a minute, but clipboard history and cloud clipboard, if turned on, can still record it. On the web and Linux, copying works as before.
   - Copying the phrase still doesn't count as backing it up.
+- **Recovery Phrases and Private Keys Stay Out of Screen Captures** ([@CharlVS]) — While the recovery phrase, its confirmation step or a private key is on screen, the wallet keeps it out of screenshots, recordings and screen shares as far as the system allows.
+  - Android blocks screenshots and recordings of these screens.
+  - iPhone and iPad can't block them, so the secret is hidden while the screen is recorded or shared, and after a screenshot the wallet asks you to delete it.
+  - Macs ask the system to leave the window out of captures, but on macOS 15 and later some capture apps can still include it.
+  - Windows leaves the window out of screenshots, recordings and screen shares. Windows 10 before version 2004 shows it black in them instead.
+  - Linux can't do this: neither X11 nor Wayland lets an app keep its window out of a capture.
 
 ## 🎨 UI/UX Improvements
 

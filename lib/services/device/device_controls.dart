@@ -26,8 +26,10 @@ abstract interface class DeviceControls {
 
   /// Keeps the app out of screenshots, screen recordings and the app
   /// switcher while [on]. Android enforces it. macOS asks the window server
-  /// and can still be captured on macOS 15 and later. iOS has no public API
-  /// for it: see [screenCapture].
+  /// and can still be captured on macOS 15 and later. Windows leaves the
+  /// window out of captures; before Windows 10 version 2004 they show it
+  /// black. iOS has no public API for it: see [screenCapture]. Linux can't:
+  /// neither X11 nor Wayland lets an app keep its window out of a capture.
   Future<void> protectFromCapture(bool on);
 
   /// Recording state, current value first, and screenshots, where the
