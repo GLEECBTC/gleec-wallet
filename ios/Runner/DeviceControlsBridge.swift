@@ -1,9 +1,11 @@
 import Flutter
 import UIKit
+import UniformTypeIdentifiers
 
 /// Keeps the screen on while a move code is shown, opens the app's page in
-/// Settings, for example after the camera was refused, and reports screen
-/// captures while a recovery phrase or private key is shown.
+/// Settings, for example after the camera was refused, reports screen
+/// captures while a recovery phrase or private key is shown, and copies those
+/// secrets to the pasteboard.
 final class DeviceControlsBridge {
   private let channel: FlutterMethodChannel
   private let captureChannel: FlutterEventChannel
@@ -32,12 +34,53 @@ final class DeviceControlsBridge {
         // app hides secrets from recordings instead, and warns after a
         // screenshot, using the events below.
         result(nil)
+      case "copySecret":
+        let args = call.arguments as? [String: Any]
+        guard let text = args?["text"] as? String else {
+          result(FlutterError(code: "invalid_arguments", message: "copySecret needs text", details: nil))
+          return
+        }
+        result(SecretPasteboard.copy(
+          text,
+          localOnly: args?["localOnly"] as? Bool ?? false,
+          expiresAfterMs: args?["expiresAfterMs"] as? Int))
+      case "clearSecret":
+        let token = (call.arguments as? [String: Any])?["token"] as? Int
+        result(SecretPasteboard.clear(ifUnchangedSince: token))
       default:
         result(FlutterMethodNotImplemented)
       }
     }
     captureChannel = FlutterEventChannel(name: "gleec.wallet/screen_capture", binaryMessenger: messenger)
     captureChannel.setStreamHandler(captureEvents)
+  }
+}
+
+/// Compares the change count and never reads the pasteboard, which would
+/// show the paste notice.
+private enum SecretPasteboard {
+  static func copy(_ text: String, localOnly: Bool, expiresAfterMs: Int?) -> Int {
+    var options: [UIPasteboard.OptionsKey: Any] = [:]
+    if localOnly { options[.localOnly] = true }
+    // The system removes the copy then, even if the app is suspended or has
+    // quit. A newer copy is not affected.
+    if let expiresAfterMs, expiresAfterMs > 0 {
+      options[.expirationDate] = Date().addingTimeInterval(Double(expiresAfterMs) / 1000)
+    }
+    let pasteboard = UIPasteboard.general
+    pasteboard.setItems([[UTType.utf8PlainText.identifier: text]], options: options)
+    return pasteboard.changeCount
+  }
+
+  static func clear(ifUnchangedSince changeCount: Int?) -> String {
+    // UIKit only brings the count up to date when the app is active again,
+    // so in the background it could still match after another app copied.
+    // The expiration date removes the copy there instead.
+    guard let changeCount, UIApplication.shared.applicationState == .active else { return "left" }
+    let pasteboard = UIPasteboard.general
+    guard pasteboard.changeCount == changeCount else { return "left" }
+    pasteboard.items = []
+    return "cleared"
   }
 }
 

@@ -58,19 +58,58 @@ class MainFlutterWindow: NSWindow {
 
   /// Asks macOS to leave this window out of captures while a recovery phrase
   /// or private key is shown. Best effort: on macOS 15 and later, capture
-  /// that uses ScreenCaptureKit can still include the window.
+  /// that uses ScreenCaptureKit can still include the window. Also copies
+  /// those secrets to the pasteboard.
   private func registerDeviceControls(messenger: FlutterBinaryMessenger) {
     let channel = FlutterMethodChannel(
       name: "gleec.wallet/device_controls", binaryMessenger: messenger)
     channel.setMethodCallHandler { [weak self] call, result in
-      guard call.method == "protectFromCapture" else {
+      let args = call.arguments as? [String: Any]
+      switch call.method {
+      case "protectFromCapture":
+        let on = args?["on"] as? Bool ?? false
+        self?.sharingType = on ? .none : .readOnly
+        result(nil)
+      case "copySecret":
+        guard let text = args?["text"] as? String else {
+          result(FlutterError(code: "invalid_arguments", message: "copySecret needs text", details: nil))
+          return
+        }
+        result(SecretPasteboard.copy(
+          text,
+          sensitive: args?["sensitive"] as? Bool ?? false,
+          localOnly: args?["localOnly"] as? Bool ?? false))
+      case "clearSecret":
+        result(SecretPasteboard.clear(ifUnchangedSince: args?["token"] as? Int))
+      default:
         result(FlutterMethodNotImplemented)
-        return
       }
-      let on = (call.arguments as? [String: Any])?["on"] as? Bool ?? false
-      self?.sharingType = on ? .none : .readOnly
-      result(nil)
     }
     deviceControlsChannel = channel
+  }
+}
+
+private enum SecretPasteboard {
+  // nspasteboard.org markers: clipboard managers that follow them neither
+  // show nor keep data marked concealed or transient.
+  private static let concealed = NSPasteboard.PasteboardType("org.nspasteboard.ConcealedType")
+  private static let transient = NSPasteboard.PasteboardType("org.nspasteboard.TransientType")
+
+  static func copy(_ text: String, sensitive: Bool, localOnly: Bool) -> Int {
+    let pasteboard = NSPasteboard.general
+    pasteboard.prepareForNewContents(with: localOnly ? .currentHostOnly : [])
+    pasteboard.setString(text, forType: .string)
+    if sensitive {
+      pasteboard.setData(Data(), forType: concealed)
+      pasteboard.setData(Data(), forType: transient)
+    }
+    return pasteboard.changeCount
+  }
+
+  static func clear(ifUnchangedSince changeCount: Int?) -> String {
+    let pasteboard = NSPasteboard.general
+    guard let changeCount, pasteboard.changeCount == changeCount else { return "left" }
+    pasteboard.clearContents()
+    return "cleared"
   }
 }

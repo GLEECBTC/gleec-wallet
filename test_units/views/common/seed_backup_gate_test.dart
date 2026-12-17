@@ -26,6 +26,7 @@ import 'package:web_dex/views/common/seed_backup_gate/seed_backup_gate.dart';
 import 'package:web_dex/views/common/wallet_password_dialog/password_dialog_content.dart';
 import 'package:web_dex/views/settings/widgets/security_settings/seed_settings/seed_show.dart';
 
+part 'seed_backup_gate_copy_cases.dart';
 part 'seed_backup_gate_lifecycle_cases.dart';
 
 class _EmptyAssetLoader extends AssetLoader {
@@ -436,6 +437,7 @@ void testSeedBackupGate() {
     );
 
     _seedBackupLifecycleCases();
+    _seedBackupCopyCases();
 
     testWidgets('a late mnemonic cannot reopen after backgrounding', (
       tester,
