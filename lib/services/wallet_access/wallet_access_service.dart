@@ -24,6 +24,7 @@ export 'wallet_access_types.dart';
 
 part 'wallet_access_deletion.dart';
 part 'wallet_access_import.dart';
+part 'wallet_access_password_handoff.dart';
 part 'wallet_access_records.dart';
 part 'wallet_access_sign_in_status.dart';
 part 'wallet_engine_session.dart';
@@ -117,6 +118,7 @@ class WalletAccessService {
   final Object _operationOwner = Object();
   int _revision = 0;
   int _passwordManagerOperations = 0;
+  _CreatedPassword? _createdPassword;
   final _preparedDeletionIds = <String, String>{};
   final _preparedDeletionScopes = <String, _PreparedDeletionAuthorization>{};
   final _deletedEntryIds = <String, Set<String>>{};
@@ -161,6 +163,7 @@ class WalletAccessService {
       existingPasskeyCandidate:
           _existingPasskeyEnrollment && actual.existingPasskeyCandidate,
       unattendedReturn: actual.unattendedReturn,
+      passwordSave: actual.passwordSave,
       unlockMethod: actual.unlockMethod,
     );
   }
@@ -469,6 +472,7 @@ class WalletAccessService {
       ),
     );
     await _didAuthenticate(user, expectedRevision: revision);
+    _handOffCreatedPassword(completedRecord, user, password, revision);
     return user;
   });
 
@@ -1206,6 +1210,7 @@ class WalletAccessService {
 
   void invalidatePendingOperations() {
     _revision++;
+    _dropCreatedPassword();
     _cleanup.revokeAuthorizations();
     unawaited(_backend.cancel().catchError((Object _) {}));
   }
@@ -1627,21 +1632,31 @@ class WalletAccessService {
     }
     try {
       return await _runAccessOperation((revision) async {
+        final created = _takeCreatedPassword();
         final user = await _resolve(walletId);
-        final secret = await _authorize(
-          walletId,
-          password: password,
-          reason: 'Save wallet password',
-          revision: revision,
+        // A vault that cannot save would answer unavailable only after the
+        // read had asked for the device owner. One that cannot say is tried.
+        final canSave = await _backend.capabilities().then(
+          (actual) => actual.passwordSave,
+          onError: (Object _) => true,
         );
-        _ensureRevision(revision);
-        final outcome = await unlockCoordinator.runSystemPrompt(
-          () => _backend.savePassword(
-            username: 'gleec-${entryId(user)}',
-            password: secret,
-            title: user.wallet.displayName,
-          ),
-        );
+        var outcome = PasswordManagerOutcome.unavailable;
+        if (canSave) {
+          final secret = await _authorize(
+            walletId,
+            password: password ?? created?.passwordFor(user),
+            reason: 'Save wallet password',
+            revision: revision,
+          );
+          _ensureRevision(revision);
+          outcome = await unlockCoordinator.runSystemPrompt(
+            () => _backend.savePassword(
+              username: 'gleec-${entryId(user)}',
+              password: secret,
+              title: user.wallet.displayName,
+            ),
+          );
+        }
         _ensureRevision(revision);
         final record = (await _records())[entryId(user)];
         _ensureRevision(revision);
@@ -1649,7 +1664,7 @@ class WalletAccessService {
           await _saveRecord(record.copyWith(manager: outcome));
         }
         return outcome;
-      });
+      }, takesCreatedPassword: true);
     } finally {
       _passwordManagerOperations--;
       if (_passwordManagerOperations == 0 && !_changes.isClosed) {
@@ -1820,11 +1835,15 @@ class WalletAccessService {
   }
 
   Future<T> _runAccessOperation<T>(
-    Future<T> Function(_AccessRevision revision) action,
-  ) {
+    Future<T> Function(_AccessRevision revision) action, {
+    bool takesCreatedPassword = false,
+  }) {
     final revision = _captureRevision();
     return withWalletAccessLock(() async {
       _ensureRevision(revision);
+      // Any other operation may write or remove the credential, so a created
+      // password held for the save offer does not outlive it.
+      if (!takesCreatedPassword) _dropCreatedPassword();
       try {
         return await action(revision);
       } on RpcDispatchRejected {
@@ -1851,6 +1870,7 @@ class WalletAccessService {
   }
 
   Future<void> dispose() async {
+    _dropCreatedPassword();
     await _deviceLockSubscription.cancel();
     await _protectionSubscription.cancel();
     await _changes.close();

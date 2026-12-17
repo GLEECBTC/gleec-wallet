@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:komodo_device_vault/komodo_device_vault.dart'
@@ -153,6 +155,11 @@ class NativeCredentialBackend extends CredentialBackend {
       protection: CredentialProtection.parse(result.protection.name),
       deviceAuthentication: result.deviceAuthentication,
       unlockMethod: DeviceUnlockMethod.values.byName(result.unlockMethod.name),
+      // Only the iOS and Android vaults can save a password; Android
+      // versions before 14 answer unavailable.
+      passwordSave:
+          defaultTargetPlatform == TargetPlatform.iOS ||
+          defaultTargetPlatform == TargetPlatform.android,
     );
   }
 

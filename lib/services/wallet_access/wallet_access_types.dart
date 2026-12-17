@@ -77,11 +77,17 @@ class CredentialCapabilities {
     this.passkeyCandidate = false,
     this.existingPasskeyCandidate = false,
     this.unattendedReturn = false,
+    this.passwordSave = false,
     this.unlockMethod = DeviceUnlockMethod.device,
   });
   final bool available;
   final CredentialProtection protection;
   final bool deviceAuthentication;
+
+  /// The vault can offer a password to the platform's password manager: iOS,
+  /// Android, and browsers with the Credential Management password API.
+  /// Elsewhere a save can only answer unavailable, so none is attempted.
+  final bool passwordSave;
 
   /// How the device's owner check will ask, for labelling an unlock control.
   final DeviceUnlockMethod unlockMethod;

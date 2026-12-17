@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:komodo_defi_types/komodo_defi_type_utils.dart';
 import 'package:komodo_device_vault/komodo_device_vault.dart'
@@ -27,6 +29,20 @@ Matcher _fails(WalletAccessFailure failure) => throwsA(
     failure,
   ),
 );
+
+/// A Linux keyring that answers, so the Linux branch reports its own tier.
+class _Keyring extends FlutterSecureStorage {
+  @override
+  Future<String?> read({
+    required String key,
+    AppleOptions? iOptions,
+    AndroidOptions? aOptions,
+    LinuxOptions? lOptions,
+    WebOptions? webOptions,
+    AppleOptions? mOptions,
+    WindowsOptions? wOptions,
+  }) async => null;
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -401,6 +417,50 @@ void main() {
         'metadata',
         'prepareDelete',
       ]);
+    });
+  });
+
+  group('password manager saving', () {
+    const channel = MethodChannel('test/credential-vault-save');
+
+    setUp(() {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+            channel,
+            (call) async => {
+              'available': true,
+              'protection': 'authenticationBound',
+              'deviceAuthentication': true,
+            },
+          );
+    });
+    tearDown(() {
+      debugDefaultTargetPlatformOverride = null;
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, null);
+    });
+
+    test('is offered only where the runner can save', () async {
+      final backend = NativeCredentialBackend(channel: channel, isLinux: false);
+      for (final platform in TargetPlatform.values) {
+        debugDefaultTargetPlatformOverride = platform;
+        expect(
+          (await backend.capabilities()).passwordSave,
+          platform == TargetPlatform.iOS || platform == TargetPlatform.android,
+          reason: platform.name,
+        );
+      }
+    });
+
+    test('is not offered by the Linux keyring', () async {
+      final backend = NativeCredentialBackend(
+        isLinux: true,
+        linuxStorage: _Keyring(),
+        linuxSecretServicePresent: () async => true,
+      );
+      final capability = await backend.capabilities();
+      expect(capability.available, isTrue);
+      expect(capability.passwordSave, isFalse);
     });
   });
 

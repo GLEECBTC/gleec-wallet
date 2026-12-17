@@ -43,6 +43,10 @@
   - After three identical failures, the wallet waits 1 minute before trying again, then 2, 4 and so on, up to 30 minutes.
   - Enabling the coin again, or any other request you make for it, tries at once.
   - A wallet change, or the network coming back after the region check failed, also starts over.
+- **Fewer Device Checks When Creating a Wallet** ([@CharlVS]) — Creating a wallet protected by Face ID, Touch ID or the device passcode now asks once instead of twice on iPhone, iPad and Mac. The offer to save the new password to a password manager uses the password the wallet has just stored instead of asking again to read it back.
+  - On Android you confirm when the password is protected and when it is checked, but no longer a third time for the save.
+  - Macs, Windows and Linux can't save the password to a password manager, so they no longer try. On Windows that removes one Windows Hello request.
+  - The password manager still asks before it saves anything.
 
 # Gleec Wallet v0.10.0 Release Notes
 

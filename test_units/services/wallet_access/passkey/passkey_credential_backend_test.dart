@@ -67,6 +67,12 @@ void main() {
       expect(capabilities.deviceAuthentication, isTrue);
     });
 
+    test('saves passwords wherever the device vault can', () async {
+      expect((await rig.backend.capabilities()).passwordSave, isFalse);
+      rig.vault.passwordSave = true;
+      expect((await rig.backend.capabilities()).passwordSave, isTrue);
+    });
+
     test('binds an existing passkey over unattended storage', () async {
       await rig.vault.write(
         _key,
