@@ -2,9 +2,14 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:logging/logging.dart';
 import 'package:web_dex/services/clipboard/secret_clipboard.dart';
 import 'package:web_dex/services/clipboard/secret_clipboard_platform.dart';
 import 'package:web_dex/services/clipboard/win32_clipboard_api.dart';
+
+import '../device/fake_win32_window.dart';
+
+part 'secret_clipboard_windows_cases.dart';
 
 const _channel = MethodChannel('gleec.wallet/device_controls');
 
@@ -15,12 +20,16 @@ class _Win32 implements WindowsClipboardApi {
   bool isOpen = false;
   final calls = <String>[];
 
+  /// Calls, as [calls] names them, that Windows refuses.
+  final refused = <String>{};
+  final _formats = <String, int>{};
+
   @override
   int sequenceNumber() => unreadable ? 0 : sequence;
 
   @override
-  bool open() {
-    calls.add('open');
+  bool open([int owner = 0]) {
+    calls.add(owner == 0 ? 'open' : 'open as $owner');
     if (busyFor > 0) {
       busyFor--;
       return false;
@@ -29,17 +38,36 @@ class _Win32 implements WindowsClipboardApi {
   }
 
   @override
-  bool empty() {
-    calls.add('empty');
-    expect(isOpen, isTrue);
-    sequence++;
-    return true;
-  }
+  bool empty() => _change('empty');
 
   @override
   void close() {
     calls.add('close');
     isOpen = false;
+  }
+
+  @override
+  int registerFormat(String name) {
+    calls.add('register $name');
+    if (refused.contains('register $name')) return 0;
+    return _formats.putIfAbsent(name, () => 0xC000 + _formats.length);
+  }
+
+  @override
+  bool setText(String text) => _change('set text $text');
+
+  @override
+  bool setDword(int format, int value) {
+    final name = _formats.entries.firstWhere((e) => e.value == format).key;
+    return _change('set $name $value');
+  }
+
+  bool _change(String call) {
+    calls.add(call);
+    expect(isOpen, isTrue);
+    if (refused.contains(call)) return false;
+    sequence++;
+    return true;
   }
 }
 
@@ -210,6 +238,8 @@ void main() {
       expect(copies, ['phrase words']);
     });
   });
+
+  _windowsUnrecordedCopyCases();
 
   group('secretClipboardPlatform', () {
     test('picks the backend for each platform', () {
