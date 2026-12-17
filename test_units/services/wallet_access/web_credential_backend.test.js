@@ -648,8 +648,12 @@ test('capability changes never disable an existing passkey reader or downgrade i
 
 test('password-manager storage reports unknown rather than assuming a durable save', async () => {
   const { api, env } = await environment();
+  // Without the Credential Management password API no save is offered.
+  assert.equal((await api.capabilities()).passwordSave, false);
+  assert.equal(await api.savePassword({ username: 'wallet-id', password: secret }), 'unavailable');
   env.PasswordCredential = class { constructor(value) { Object.assign(this, value); } };
   env.navigator.credentials.store = async () => {};
+  assert.equal((await api.capabilities()).passwordSave, true);
   assert.equal(await api.savePassword({ username: 'wallet-id', password: secret }), 'unknown');
 });
 

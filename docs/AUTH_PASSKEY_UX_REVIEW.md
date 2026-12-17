@@ -15,6 +15,8 @@ service checks protection metadata, wallet/session/generation and the real engin
 password without requesting another passkey unlock. Native enrollment retains its
 independent authenticated readback. Ordinary unlock and sensitive-secret access
 still require fresh authorization; no reusable plaintext or PRF cache was added.
+The one-use handoff from a protected creation to its password-manager save
+offer is described in `AUTH_NATIVE_VALIDATION.md`.
 
 The expected app-issued sequence for a newly created wallet is one registration
 and one verification assertion. Provider sheets may contain their own selection
