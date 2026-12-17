@@ -3,14 +3,14 @@
 set(webview_target flutter_inappwebview_windows_plugin)
 get_target_property(webview_source_dir ${webview_target} SOURCE_DIR)
 file(STRINGS "${webview_source_dir}/../pubspec.yaml" webview_version
-  REGEX "^version: 0\\.6\\.0$")
+  REGEX "^version: 0\\.7\\.0-beta\\.3$")
 if(NOT webview_version)
   message(FATAL_ERROR
     "Recheck the Windows WebView shutdown patch for the new plugin version.")
 endif()
 
 find_package(Git REQUIRED)
-set(webview_patch "${CMAKE_CURRENT_LIST_DIR}/inappwebview-0.6.0.patch")
+set(webview_patch "${CMAKE_CURRENT_LIST_DIR}/inappwebview-0.7.0-beta.3.patch")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${webview_patch}")
 # Recompile the plugin when the patch changes header layouts.
 file(SHA256 "${webview_patch}" webview_patch_hash)

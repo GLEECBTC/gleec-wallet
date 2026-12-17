@@ -89,7 +89,8 @@ authentication unavailable when that interop or the user's configured device
 method is unavailable. Cancellation, session locking and record replacement
 revoke pending results and deletion grants. Password-manager saving currently
 reports unavailable on Windows rather than silently creating another credential
-copy. [Microsoft desktop verification API](https://learn.microsoft.com/en-us/windows/win32/api/userconsentverifierinterop/nf-userconsentverifierinterop-iuserconsentverifierinterop-requestverificationforwindowasync),
+copy, so the app does not ask Windows Hello to read the password for a save.
+[Microsoft desktop verification API](https://learn.microsoft.com/en-us/windows/win32/api/userconsentverifierinterop/nf-userconsentverifierinterop-iuserconsentverifierinterop-requestverificationforwindowasync),
 [DPAPI contract](https://learn.microsoft.com/en-us/windows/win32/api/dpapi/nf-dpapi-cryptprotectdata).
 
 Validation on 2026-11-08 used clang-cl 23.1.4, the cached Windows SDK 10.0.26100,

@@ -137,6 +137,12 @@ jobs:
           done
           exit "$missing"
 
+      - name: Verify iOS purpose strings
+        if: ${{ matrix.platform == 'iOS' }}
+        # App Store Connect flags every upload whose code can ask for location
+        # without the matching Info.plist key (ITMS-90683).
+        run: python3 tool/verify_ios_purpose_strings.py build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app
+
       - name: Verify Android native runtime coverage
         if: ${{ matrix.platform == 'Android' }}
         run: |

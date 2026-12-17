@@ -10,7 +10,7 @@ const { LocalBrowser, delay } = require('./web_release_test_driver.js');
 
 const probe = `(() => {
   const secrets=new Set();
-  const measures={challenges:0,fulfilledAssertions:0,registrations:0,passwordRequests:0,systemMilliseconds:0,cspViolations:0};
+  const measures={challenges:0,pendingChallenges:0,fulfilledAssertions:0,registrations:0,passwordRequests:0,systemMilliseconds:0,cspViolations:0};
   let api;
   Object.defineProperty(window,'gleecWalletCredentials',{configurable:true,get:()=>api,set(value){
     api=Object.freeze({...value,write:async args=>{secrets.add(args.value);return value.write(args);}});
@@ -20,12 +20,17 @@ const probe = `(() => {
     navigator.credentials[method]=async options=>{
       if(method==='get'&&options?.password)measures.passwordRequests++;
       if(options.publicKey)measures[method==='get'?'challenges':'registrations']++;
+      const assertion=method==='get'&&!!options.publicKey;
+      if(assertion)measures.pendingChallenges++;
       const start=performance.now();try{
         const credential=await original(options);
         if(options.publicKey&&method==='get'&&credential?.type==='public-key')measures.fulfilledAssertions++;
         return credential;
       }
-      finally{if(options.publicKey)measures.systemMilliseconds+=performance.now()-start;}
+      finally{
+        if(assertion)measures.pendingChallenges--;
+        if(options.publicKey)measures.systemMilliseconds+=performance.now()-start;
+      }
     };
   }
   document.addEventListener('securitypolicyviolation',()=>measures.cspViolations++);
@@ -117,22 +122,39 @@ const passwordFace=`Array.from(document.querySelectorAll('input')).some(el=>{con
 const vaultIdle=`navigator.locks.query().then(state=>
   ![...state.held,...state.pending].some(lock=>lock.name==='gleec-wallet-credentials-v1'))`;
 
-// Public state for a retried or failed step: flags and counts only.
+// Public state for a retried or failed step: flags, counts and lock client ids
+// only. The vault lock is origin-wide: compare a tab's `client` with
+// `vaultHolders` to see which tab owns it.
 const vaultState=`(async()=>{
+  const client=await navigator.locks.request('gleec-test-client-'+crypto.randomUUID(),{ifAvailable:true},
+    async lock=>(await navigator.locks.query()).held.find(held=>held.name===lock.name)?.clientId);
   const locks=await navigator.locks.query();
+  const vault=lock=>lock.name==='gleec-wallet-credentials-v1';
   const metrics=__gleecReleaseProbe.metrics();
-  return {focused:document.hasFocus(),visibility:document.visibilityState,
-    vaultLocks:[...locks.held,...locks.pending].filter(lock=>lock.name==='gleec-wallet-credentials-v1').length,
-    challenges:metrics.challenges,fulfilledAssertions:metrics.fulfilledAssertions,
+  return {client,focused:document.hasFocus(),visibility:document.visibilityState,
+    vaultLocks:[...locks.held,...locks.pending].filter(vault).length,
+    vaultHolders:locks.held.filter(vault).map(lock=>lock.clientId),
+    vaultWaiters:locks.pending.filter(vault).map(lock=>lock.clientId),
+    challenges:metrics.challenges,pendingChallenges:metrics.pendingChallenges,
+    fulfilledAssertions:metrics.fulfilledAssertions,
     busyMessage:document.body.textContent.includes('Finish the current device'),
     pendingRead:window.__pendingSettled??null};
 })()`;
 
-async function waitOrReport(browser,page,expression,options) {
+// Other open tabs share the vault lock, so a report covers them too.
+async function vaultStates(page,peers={}) {
+  const state=await page.evaluate(vaultState).catch(()=>null);
+  const others=Object.entries(peers);
+  if(!state||!others.length)return state;
+  return {...state,peers:Object.fromEntries(await Promise.all(others.map(async([name,peer])=>
+    [name,await peer.evaluate(vaultState).catch(()=>null)])))};
+}
+
+async function waitOrReport(browser,page,expression,options,peers) {
   try {
     return await browser.wait(page,expression,options);
   } catch(error) {
-    console.log('STEP_STATUS',options.label,JSON.stringify(await page.evaluate(vaultState).catch(()=>null)));
+    console.log('STEP_STATUS',options.label,JSON.stringify(await vaultStates(page,peers)));
     throw error;
   }
 }
@@ -180,6 +202,13 @@ async function verifiedBrowserReturn(browser,page,before) {
   // finish its one automatic challenge or require an explicit retry. Count
   // fulfilled browser assertions before the vault receives them; CDP event
   // delivery is not the authorization boundary after a frozen renderer.
+  // The page was frozen before it could paint, so until its first frame after
+  // the return the DOM still holds the wallet from before it was hidden. Judge
+  // the app's decision from that frame on; a wallet still shown then is real.
+  await page.evaluate(`new Promise(resolve=>{
+    setTimeout(()=>resolve(false),1000);
+    requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(true)));
+  })`);
   const started=performance.now();
   const deadline=started+60000;
   while(performance.now()<deadline){
@@ -299,6 +328,13 @@ async function main() {
     const second=await browser.page({initialize:probe});
     await browser.navigate(second);await browser.semantics(second);
     await browser.wait(second,buttonPresent('Gleec Wallet'),{timeout:60000,label:'second tab wallet'});
+    // The enrollment below re-arms this tab's one automatic unlock. On a slow
+    // runner its passkey prompt can start after the cancel further down. With
+    // no authenticator that prompt never ends in headless Chrome, and focus
+    // emulation keeps this tab visible, so it would hold the vault lock until
+    // the tab closes. This authenticator lacks the wallet's passkey: a prompt
+    // here fails at once and releases the vault.
+    await virtualAuthenticator(browser,second);
     await second.evaluate("window.__revisionEvents=[];gleecWalletCredentials.subscribe(event=>__revisionEvents.push({external:event.external,fields:Object.keys(event).sort(),protection:event.protection}));true");
     await page.send('Page.bringToFront');
     const virtual=await virtualAuthenticator(browser,page);
@@ -319,8 +355,9 @@ async function main() {
     const external=await second.evaluate('window.__revisionEvents');
     assert.ok(external.every(event=>event.fields.join(',')==='external,key,protection,revision'));
     // Returning this already-open tab can start its one automatic unlock.
-    // Cancel that fixture ceremony before probing the old unattended path;
-    // cancellation releases the origin lock asynchronously.
+    // Cancel a ceremony already in the vault before probing the old
+    // unattended path; cancellation releases the origin lock asynchronously.
+    // One that reaches the vault later fails on this tab's authenticator.
     await second.evaluate('gleecWalletCredentials.cancel();true');
     let crossTabRead;
     for(let attempt=0;attempt<100;attempt++){
@@ -362,7 +399,7 @@ async function main() {
     let challengesBeforePendingRead;
     for(let attempt=1;;attempt++){
       await page.send('WebAuthn.setAutomaticPresenceSimulation',{authenticatorId:virtual.authenticatorId,enabled:true});
-      await waitOrReport(browser,page,vaultIdle,{timeout:10000,label:'idle vault before the test read'});
+      await waitOrReport(browser,page,vaultIdle,{timeout:10000,label:'idle vault before the test read'},{second});
       await page.send('WebAuthn.setAutomaticPresenceSimulation',{authenticatorId:virtual.authenticatorId,enabled:false});
       challengesBeforePendingRead=await page.evaluate('__gleecReleaseProbe.metrics().challenges');
       await page.evaluate(`window.__pendingSettled=undefined;
@@ -370,9 +407,9 @@ async function main() {
         window.__pendingRead.then(code=>{window.__pendingSettled=code;});true`);
       const reached=await waitOrReport(browser,page,`window.__pendingSettled??
         (__gleecReleaseProbe.metrics().challenges>${challengesBeforePendingRead}&&'outstanding')`,
-      {label:'the test read has reached an outstanding passkey assertion'});
+      {label:'the test read has reached an outstanding passkey assertion'},{second});
       if(reached==='outstanding')break;
-      console.log('RETRY: the test read ended before its passkey assertion',JSON.stringify(await page.evaluate(vaultState)));
+      console.log('RETRY: the test read ended before its passkey assertion',JSON.stringify(await vaultStates(page,{second})));
       assert.ok(['busy','notCompleted'].includes(reached)&&attempt<5,`The test read must reach its assertion, not end with ${reached}`);
       await delay(250);
     }

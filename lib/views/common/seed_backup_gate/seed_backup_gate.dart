@@ -289,7 +289,13 @@ class _SeedBackupGateDialogState extends State<_SeedBackupGateDialog>
     if (_interruption != null) setState(() => _interruption = null);
     final String? seed;
     try {
-      seed = await promptForPlaintextMnemonic(context);
+      seed = await promptForPlaintextMnemonic(
+        context,
+        session: widget.session,
+        // An interruption or closing since the backup started reads nothing.
+        isCurrent: () =>
+            mounted && !_closing && generation == _revealGeneration,
+      );
     } finally {
       _awaitingMnemonic = false;
     }

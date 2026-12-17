@@ -5,6 +5,10 @@ and independent recovery backup. Use only disposable, unfunded wallets. Do not
 send a PIN, wallet password, recovery phrase, private key or passkey output to a
 chat, screenshot, support ticket or test report.
 
+Before any release candidate reaches testers, also run the
+[signed-device smoke run](RELEASE_SIGNED_DEVICE_SMOKE.md). A failure, or an item
+left "not covered" on a signed device, blocks the release.
+
 ## Internal candidate integration — 2026-11-11
 
 The dedicated onboarding branch is prepared in an isolated checkout on the

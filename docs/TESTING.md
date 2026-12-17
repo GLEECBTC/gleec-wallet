@@ -37,6 +37,7 @@ cd sdk/packages/komodo_defi_sdk && KDF_HARNESS="" flutter test
 | KDF harness — replay | `sdk/packages/komodo_defi_harness` | `flutter test --exclude-tags bench` | `kdf-harness-on-pr.yml` | Yes |
 | KDF harness — bench | same | `flutter test --tags bench` + `compare_bench.dart` | `kdf-harness-on-pr.yml` | Yes, at 30% regression |
 | KDF harness — process | same | `KDF_HARNESS=1 … --tags process -j 1` | `kdf-harness-nightly.yml` | Never |
+| Fiat providers — live | `test_live/` | `flutter test test_live/fiat_provider_health_test.dart` | `fiat-provider-health.yml` (daily, and PRs to `main`) | Release PRs only; never `test_units/main.dart`, because it calls the production proxy |
 | SDK — `komodo_defi_sdk` | `sdk/packages/komodo_defi_sdk` | `KDF_HARNESS="" flutter test` | `sdk-unit-tests-on-pr.yml` | Yes |
 | SDK — other packages | `sdk/packages/*` | `flutter test` per package | — | No |
 | Browser-only unit | `test/` | `flutter test --platform chrome test/…` | — | No |
@@ -44,6 +45,7 @@ cd sdk/packages/komodo_defi_sdk && KDF_HARNESS="" flutter test
 | Skyvern QA | `automated_testing/` | `python -m runner.runner` | — | No |
 | Frame timing | `test_integration/tests/perf_tests/` | `-t perf_tests/perf_tests.dart -D macos -m profile` | — | No |
 | Live swaps with funds | the PR's Firebase preview | manual: [SWAP_LIVE_TEST_BRIEF.md](SWAP_LIVE_TEST_BRIEF.md), "How a round runs" | `firebase-hosting-pull-request.yml` deploys the preview | Release checklist only |
+| Signed-device smoke run | TestFlight iPhone, signed Mac, Android phone, Windows PC | manual: [RELEASE_SIGNED_DEVICE_SMOKE.md](RELEASE_SIGNED_DEVICE_SMOKE.md) | — | Yes: every release candidate, before testers get it |
 
 ## 2. Unit and widget tests
 
@@ -271,6 +273,15 @@ deployed JavaScript digest. See [passkey migration and Android bridge
 checks](AUTH_PASSKEY_REUSE.md#automated-regression-checks) for the pre-#3641
 migration round and signed-emulator instrumentation.
 
+The PR preview job (`build_and_preview`) runs every browser suite in order with
+`python3 tool/run_auth_browser_acceptance.py`, against a JavaScript build in
+`build/web`: the build above without `--wasm` and `--output`, then
+`python3 tool/prepare_wallet_web_assets.py build/web`. To reproduce a timing
+failure from a slower runner, set `GLEEC_TEST_CPU_THROTTLE` (for example `6`).
+The driver then slows every tab's CPU by that factor through CDP. A failed wait
+in `web_credential_release` prints `STEP_STATUS` with each open tab's lock
+client id and the ids that hold or wait for the vault lock.
+
 The explicit geo-disable branch has a separate compile-time regression. From
 the wallet root, run:
 
@@ -488,6 +499,11 @@ Current as of the last audit. Each is a real defect, not a caveat.
    workflow runs it: `flutter test --platform chrome test/…`.
 9. **No integration coverage of the GasFree rail** — §3.
 10. **Skyvern is not in CI** — §6.
+11. **Buy has no working provider.** The fiat-ramps proxy's Banxa key is refused
+    (provider code 40104) and its Ramp host key too
+    (`AUTH.ACCESS.INVALID_HOST_API_KEY`), so `test_live/fiat_provider_health_test.dart`
+    fails and the Banxa case in `fiat_onramp_tests.dart` is deferred until a fixed
+    date ([#3559](https://github.com/GLEECBTC/gleec-wallet/issues/3559)). Only new keys on the proxy fix this.
 
 ## 10. See also
 

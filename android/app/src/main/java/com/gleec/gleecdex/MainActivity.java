@@ -25,7 +25,6 @@ import io.flutter.plugin.common.MethodChannel;
 
 public class MainActivity extends FlutterFragmentActivity {
     private SensitiveExportChannel sensitiveExports;
-    private WalletCredentialVault credentialVault;
     private PasskeyAuthenticatorChannel passkeyChannel;
     private GoogleDriveAuthChannel googleDriveAuth;
     private DeviceControlsChannel deviceControls;
@@ -81,8 +80,6 @@ public class MainActivity extends FlutterFragmentActivity {
                                  Intent resultData) {
         // MRC: Needed so the custom SAF implementation doesn't break the file_picker plugin
         super.onActivityResult(requestCode, resultCode, resultData);
-
-        if (credentialVault != null && credentialVault.onActivityResult(requestCode, resultCode)) return;
 
         if (sensitiveExports != null &&
                 sensitiveExports.onActivityResult(requestCode, resultCode, resultData)) return;
@@ -143,21 +140,11 @@ public class MainActivity extends FlutterFragmentActivity {
                 this, flutterEngine.getDartExecutor().getBinaryMessenger());
         deviceControls = new DeviceControlsChannel(
                 this, flutterEngine.getDartExecutor().getBinaryMessenger());
-        try {
-            credentialVault = new WalletCredentialVault(
-                    this, flutterEngine.getDartExecutor().getBinaryMessenger());
-        } catch (Exception ignored) {
-            // Never log platform exceptions which can contain credential data.
-            new MethodChannel(flutterEngine.getDartExecutor().getBinaryMessenger(),
-                    "gleec.wallet/credential_vault").setMethodCallHandler((call, result) ->
-                    result.error("unavailable", "Credential storage unavailable", null));
-        }
     }
 
     @Override
     protected void onDestroy() {
         if (sensitiveExports != null) sensitiveExports.dispose();
-        if (credentialVault != null) credentialVault.dispose();
         if (passkeyChannel != null) passkeyChannel.dispose();
         if (googleDriveAuth != null) googleDriveAuth.dispose();
         if (deviceControls != null) deviceControls.dispose();

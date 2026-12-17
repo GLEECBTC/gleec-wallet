@@ -7,6 +7,7 @@ import 'package:web_dex/bloc/security_settings/private_key_export_state.dart';
 import 'package:web_dex/common/screen.dart';
 import 'package:web_dex/generated/codegen_loader.g.dart';
 import 'package:web_dex/shared/screenshot/screenshot_sensitivity.dart';
+import 'package:web_dex/shared/screenshot/capture_protected.dart';
 import 'package:web_dex/shared/widgets/notice_banner.dart';
 import 'package:web_dex/views/settings/widgets/security_settings/private_key_settings/private_key_actions_widget.dart';
 import 'package:web_dex/views/settings/widgets/security_settings/private_key_settings/private_key_export_asset_section.dart';
@@ -27,14 +28,16 @@ class PrivateKeyShow extends StatelessWidget {
   const PrivateKeyShow({super.key});
 
   @override
-  Widget build(BuildContext context) => ScreenshotSensitive(
-    child: BlocBuilder<PrivateKeyExportBloc, PrivateKeyExportState>(
-      builder: (context, state) => switch (state.phase) {
-        PrivateKeyExportPhase.starting ||
-        PrivateKeyExportPhase.exporting => const PrivateKeyExportLoadingView(),
-        PrivateKeyExportPhase.ready => _ReadyView(state: state),
-        _ => const SizedBox.shrink(),
-      },
+  Widget build(BuildContext context) => CaptureProtected(
+    child: ScreenshotSensitive(
+      child: BlocBuilder<PrivateKeyExportBloc, PrivateKeyExportState>(
+        builder: (context, state) => switch (state.phase) {
+          PrivateKeyExportPhase.starting || PrivateKeyExportPhase.exporting =>
+            const PrivateKeyExportLoadingView(),
+          PrivateKeyExportPhase.ready => _ReadyView(state: state),
+          _ => const SizedBox.shrink(),
+        },
+      ),
     ),
   );
 }

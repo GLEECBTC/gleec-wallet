@@ -86,6 +86,17 @@ handoff](RC_0.11.0_TESTER_REVIEWER_HANDOFF.md) gives the scope, pins and open ga
   The repin reached `dev` through
   [Wallet #3697](https://github.com/GLEECBTC/gleec-wallet/pull/3697) and this branch through
   [Wallet #3698](https://github.com/GLEECBTC/gleec-wallet/pull/3698).
+- [x] Pin SDK `c8dc3a101ccc0ff798002404cc6208c06daccff6`, the merge of
+  [SDK #492](https://github.com/GLEECBTC/komodo-defi-sdk-flutter/pull/492) on `release-0.10.0`.
+  It merges SDK `dev` `41644de2` into the release line and keeps its Windows
+  executable engine, KDF `v3.3.0-beta` (`bbe81f87`) and the bundled coins
+  `43c696e9`. Before it, the line took the device vault from
+  [SDK #486](https://github.com/GLEECBTC/komodo-defi-sdk-flutter/pull/486) and flutter-action v2.24.0 from
+  [SDK #484](https://github.com/GLEECBTC/komodo-defi-sdk-flutter/pull/484). The pin reached this branch with the
+  17 December merge of `dev`, which also changes the wallet lockfile:
+  flutter_inappwebview 6.2.0-beta.3 from
+  [Wallet #3715](https://github.com/GLEECBTC/gleec-wallet/pull/3715) and `komodo_device_vault` from
+  [Wallet #3722](https://github.com/GLEECBTC/gleec-wallet/pull/3722).
 - [ ] Repeat the Windows close and startup checks with the executable engine and
   the release defines, including on the NVIDIA host. The 4 December results
   cover the DLL only. [Windows evidence](AUTH_WINDOWS_VALIDATION.md)
