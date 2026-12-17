@@ -54,9 +54,10 @@ class WebViewDialog {
         isWeb ? WebViewDialogMode.dialog : WebViewDialogMode.fullscreen;
     final WebViewDialogMode resolvedMode = mode ?? defaultMode;
 
-    // If on Linux, always use newTab mode (open in external browser)
-    // `flutter_inappwebview` does not yet support Linux, so use `url_launcher`
-    // to launch the URL in the default browser.
+    // If on Linux, always use newTab mode (open in external browser).
+    // The app opts out of `flutter_inappwebview`'s Linux implementation, which
+    // needs WPE WebKit (see `packages/flutter_inappwebview_linux_stub`), so use
+    // `url_launcher` to launch the URL in the default browser.
     final bool shouldOpenInNewTab =
         resolvedMode == WebViewDialogMode.newTab || isLinux;
     if (shouldOpenInNewTab) {

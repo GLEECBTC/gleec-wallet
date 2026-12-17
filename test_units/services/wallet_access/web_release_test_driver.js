@@ -217,6 +217,9 @@ class LocalBrowser {
     await send('Page.setLifecycleEventsEnabled',{enabled:true});
     await send('Emulation.setDeviceMetricsOverride',{width:1280,height:1000,deviceScaleFactor:1,mobile:false});
     await send('Emulation.setFocusEmulationEnabled',{enabled:true});
+    // Mimics a slower CI runner locally, e.g. GLEEC_TEST_CPU_THROTTLE=6.
+    const throttle=Number(process.env.GLEEC_TEST_CPU_THROTTLE??1);
+    if(throttle>1)await send('Emulation.setCPUThrottlingRate',{rate:throttle});
     await send('Page.bringToFront');
     if(initialize) await send('Page.addScriptToEvaluateOnNewDocument',{source:initialize});
     return page;

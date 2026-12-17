@@ -190,6 +190,20 @@ final class BrowserCredentialVault {
   web.CredentialsContainer? get _credentials =>
       _environment.navigator?.credentials;
 
+  /// The Credential Management password API, which only Chromium offers.
+  /// Without it a page cannot hand a password to the browser's manager.
+  ({JSFunction constructor, web.CredentialsContainer credentials})?
+  get _passwordStore {
+    final constructor = _environment.passwordCredential;
+    final credentials = _credentials;
+    if (constructor == null ||
+        credentials == null ||
+        !credentials.hasProperty('store'.toJS).toDart) {
+      return null;
+    }
+    return (constructor: constructor, credentials: credentials);
+  }
+
   _Origin _origin() {
     final location = _environment.location;
     final host = location?.hostname;
@@ -472,12 +486,14 @@ final class BrowserCredentialVault {
     var available = false;
     var passkeys = false;
     var automatic = false;
+    var passwordSave = false;
     try {
       _origin();
       available =
           _environment.indexedDB != null ||
           _store is! _IndexedDbCredentialStore;
       automatic = _locks != null;
+      passwordSave = _passwordStore != null;
       final credentialType = _environment.publicKeyCredential;
       passkeys = credentialType != null && _credentials != null && automatic;
       if (passkeys &&
@@ -500,7 +516,7 @@ final class BrowserCredentialVault {
         }
       }
     } on Object {
-      available = passkeys = automatic = false;
+      available = passkeys = automatic = passwordSave = false;
     }
     return {
       'available': available,
@@ -508,6 +524,7 @@ final class BrowserCredentialVault {
       'deviceAuthentication': false,
       'passkeys': passkeys,
       'automaticPrompt': automatic,
+      'passwordSave': passwordSave,
     };
   }
 
@@ -706,18 +723,13 @@ final class BrowserCredentialVault {
     _secret(password);
     return _exclusive((_) async {
       _origin();
-      final constructor = _environment.passwordCredential;
-      final credentials = _credentials;
-      if (constructor == null ||
-          credentials == null ||
-          !credentials.hasProperty('store'.toJS).toDart) {
-        return 'unavailable';
-      }
+      final store = _passwordStore;
+      if (store == null) return 'unavailable';
       try {
-        final credential = constructor.callAsConstructor<web.Credential>(
+        final credential = store.constructor.callAsConstructor<web.Credential>(
           _object({'id': username, 'password': password, 'name': title}),
         );
-        await credentials.store(credential).toDart;
+        await store.credentials.store(credential).toDart;
         // A fulfilled browser request does not report a provider save decision.
         return 'unknown';
       } on Object catch (error) {

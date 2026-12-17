@@ -1,14 +1,33 @@
 # Native credential storage implementation and validation
 
-The `gleec.wallet/credential_vault` channel is implemented in the native
-application runners. It is independent of KDF and stores only the wallet's
-unlock credential, not its recovery phrase. Device unlock is not a backup.
+On iOS, macOS and Android the credential vault is the SDK plugin
+`komodo_device_vault` (`sdk/packages/komodo_device_vault`), on the channel
+`komodo_device_vault`. The Windows runner serves its own vault, with the same
+contract, on `gleec.wallet/credential_vault`. The vault is independent of KDF
+and stores only the wallet's unlock credential, not its recovery phrase.
+Device unlock is not a backup.
+
+The app keeps the storage names its own vault used before the SDK plugin, so
+existing enrolments carry over. They are set in native configuration, which
+Dart cannot change, and `native_credential_backend_channel_test.dart` checks
+them:
+
+| Platform | Setting | Value |
+| --- | --- | --- |
+| iOS, macOS | Info.plist `DeviceVaultKeychainService` | `com.gleec.wallet.credential-vault.v1` |
+| iOS | Info.plist `DeviceVaultPasswordDomain` | `dex.gleec.com` |
+| Android | meta-data `com.komodo.devicevault.PREFERENCES` | `gleec_wallet_credential_vault_v1` |
+| Android | meta-data `com.komodo.devicevault.KEY_PREFIX` | `gleec.wallet.credential.v1.` |
+
+The app sets no `DeviceVaultKeychainGroup` (no install scope) and no
+`DeviceVaultVerifyOwnerOnRead`. The prompt text comes from Dart
+(`walletVaultPrompts`) with every call.
 
 ## Channel contract
 
 | Method | Arguments | Result |
 | --- | --- | --- |
-| `capabilities` | None | `available`, `deviceAuthentication`, `protection` |
+| `capabilities` | None | `available`, `deviceAuthentication`, `protection`, `unlockMethod` (`faceId`, `touchId`, `fingerprint`, `device` or `screenLock`; absent on Windows) |
 | `metadata` | `key` | `null`, or `protection`, `enrolled`, `revision` (positive; `0` for a protected Apple record) |
 | `write` | `key`, `value`, `requireAuthentication`; optional `reason` | `null` |
 | `read` | `key`, `requireAuthentication`; optional `reason`, `purpose: "delete"` or `"verifyWrite"` | Credential string or `null` |
@@ -17,6 +36,10 @@ unlock credential, not its recovery phrase. Device unlock is not a backup.
 | `repairInvalidated` | `key`, `value`, `requireAuthentication: true` | `null`, or `unavailable` where safe repair is unsupported |
 | `cancel` | None | `null` |
 | `savePassword` | `username`, `password`; optional `title` | `accepted`, `unknown`, `declined`, `unavailable` |
+
+Every call with arguments also carries `prompts`, the words the owner check
+shows; the Windows vault ignores them. The SDK plugin also answers
+`installScope`, which is `null` for this app.
 
 Native lock notifications invoke `deviceLocked` on the same channel. Errors
 have a closed code (`canceled`, `interrupted`, `unavailable`, `invalidated`,
@@ -34,6 +57,12 @@ Unknown methods return not-implemented. A protected record cannot become
 unprotected merely because a subsequent caller supplies
 `requireAuthentication: false`.
 
+Only the iOS and Android runners can save a password, and Dart knows the
+platform, so it adds `passwordSave` to the capabilities itself; the channel
+result does not carry it. Where it is false (macOS, Windows, Linux), the
+service neither reads the credential for a save nor calls `savePassword`, and
+records `unavailable` as before, with no error for the user.
+
 `metadata` does not prompt or return a credential. Apple reads Keychain
 attributes; Android inspects the actual Keystore key policy; Windows verifies
 the envelope's metadata against its DPAPI-protected payload and wipes the
@@ -45,10 +74,26 @@ inserting a new protected item or upgrading an unattended item. Cancellation
 therefore leaves the old state intact. For `read(purpose: "verifyWrite")`, Apple
 reuses only that operation's authorized `LAContext`, bound to the exact stored
 record, once and for at most 30 monotonic seconds. The read still goes through
-the Keychain item's access control with interaction disabled; no credential is
-cached for this handoff. Cancellation or device lock revokes the context.
-Cancellation and storage errors never justify a fallback read of an existing
-protected record.
+the Keychain item's access control with interaction disabled; the vault caches
+no credential for this handoff. Cancellation or device lock revokes the
+context. Cancellation and storage errors never justify a fallback read of an
+existing protected record.
+
+One exception sits in Dart: the password a protected creation just generated
+is kept for the password-manager save offer that follows it, so that offer
+does not ask for the device owner a second time. The service holds one
+reference to it in Dart memory, for at most 60 seconds on its monotonic clock,
+bound to the wallet entry, the wallet and the access revision of the creation.
+The offer takes it once. It is cleared when taken, when it expires, on lock or
+sign-out, on any revision change (leaving the app, device lock, a protection
+change) and at the start of any other access operation, which covers every
+write or removal of that credential. When a binding no longer holds, the offer
+reads the vault as before. With or without it, the save still checks the
+access revision, that the app is in the foreground and unlocked, and the
+password with KDF, and the system's save sheet still needs the user's yes. An
+unprotected creation keeps nothing, since its read asks nobody. Dart strings
+cannot be wiped, so clearing drops the reference rather than zeroing the
+memory.
 
 `prepareDelete` authorizes the current record before irreversible engine
 deletion. Its in-memory token expires after 60 monotonic seconds, is bound to
@@ -68,7 +113,7 @@ second challenge. Ordinary unlock reads do not authorize later deletion.
 
 ### iOS and macOS
 
-`ios/Runner/WalletCredentialVault.swift` is shared by both Xcode projects.
+The SDK plugin's Swift sources serve both platforms.
 Protected generic-password items use `SecAccessControl.userPresence`, a fresh
 `LAContext` and no Touch ID reuse window. iOS uses
 `WhenPasscodeSetThisDeviceOnly`; macOS uses the data-protection Keychain and
@@ -107,7 +152,8 @@ still obscure content on inactivity and evaluate its grace timer on return.
 
 On iOS 26.2+ with a supporting build SDK, password saving uses
 `ASCredentialDataManager.save`. Older iOS builds use the shared-web-credential
-compatibility API. macOS returns `unavailable` for the application's autofill
+compatibility API. macOS returns `unavailable` and is no longer asked (see the
+channel contract); a changed password still goes to the application's autofill
 fallback. Both iOS save paths require the verified associated domain
 `webcredentials:dex.gleec.com`. The production website must serve an AASA file
 whose `webcredentials.apps` includes `B52ZCS7TMQ.com.GleecDEX.wallet` and the
@@ -116,7 +162,7 @@ does not prove that a password manager synchronized it to another device.
 
 ### Android
 
-`WalletCredentialVault.java` uses independent Android Keystore AES-256-GCM keys
+The SDK plugin's `DeviceVault.java` uses independent Android Keystore AES-256-GCM keys
 and authenticated envelopes in private preferences. Key identity, record
 revision, role and protection mode are authenticated as additional data.
 Credentials never appear unencrypted in preferences. Reads never generate a
@@ -188,9 +234,9 @@ The classification is always `osAccountProtected`: Hello is an application
 gate, not a key-release policy cryptographically enforced by DPAPI. Available
 Windows 11 desktop interop is required for advertising device authentication;
 older systems retain DPAPI storage without that claim. Password-manager saving
-returns `unavailable`; Credential Locker is not silently substituted for the
-user's selected password manager. Session lock is observed through Windows
-Terminal Services notifications.
+returns `unavailable`, so Dart no longer asks for it; Credential Locker is not
+silently substituted for the user's selected password manager. Session lock is
+observed through Windows Terminal Services notifications.
 
 ## Validation performed
 

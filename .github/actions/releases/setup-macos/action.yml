@@ -48,9 +48,11 @@ runs:
     - name: Setup Xcode command line tools
       id: setup_xcode_cli
       shell: bash
+      # setup-xcode has already selected the requested Xcode. Switching to
+      # /Applications/Xcode.app here would select the image's default instead.
       run: |
-        sudo xcode-select --switch /Applications/Xcode.app/Contents/Developer
         sudo xcodebuild -license accept
+        xcodebuild -version
 
     - name: Import macOS certificates
       id: import_certs

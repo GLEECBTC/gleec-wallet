@@ -132,11 +132,9 @@ void _seedBackupLifecycleCases() {
         await tester.pumpAndSettle();
         expect(find.byKey(_interrupted), findsNothing);
         expect(find.byType(PasswordDialogContent), findsOneWidget);
-        // Close the prompt so its polling timer does not outlive the test.
         tester
             .widget<PasswordDialogContent>(find.byType(PasswordDialogContent))
             .onCancel();
-        await tester.pump(const Duration(milliseconds: 150));
         await tester.pumpAndSettle();
       },
       variant: const TargetPlatformVariant(<TargetPlatform>{

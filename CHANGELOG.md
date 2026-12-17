@@ -73,6 +73,11 @@ encrypted wallet files use stronger protection.
   - On the first start, the app sets the old folder aside as `.kdf.moved`, copies the data and checks every file. It leaves a `README.txt` in `Documents\.kdf` that says where the data went. If the copy can't finish, for example because OneDrive is offline, the old folder goes back. The wallet keeps working from Documents, and the next start tries again.
   - Seven days after the wallet first opens from the new folder, the app removes unchanged files from `.kdf.moved`.
   - If you back up `Documents\.kdf` yourself, back up the new folder or your recovery phrase instead. Computers that share one wallet through OneDrive should all be updated within that week.
+- **Copied recovery phrases and private keys leave the clipboard** ([@CharlVS], [#3713](https://github.com/GLEECBTC/gleec-wallet/pull/3713)) — Copying a recovery phrase or private key marks the copy as sensitive and clears it from the clipboard about a minute later, unless something else was copied since. The confirmation asks you to paste within a minute.
+  - Android 13 and later hide the copy in the clipboard preview. On Android the copy is cleared once the wallet is back in front, because Android lets only the app in front check the clipboard.
+  - iPhone and iPad keep the copy off your other Apple devices, and it expires after a minute even if the wallet is closed. Macs also keep it off your other devices and ask clipboard managers not to show or keep it.
+  - Windows clears the copy after a minute, but clipboard history and cloud clipboard, if turned on, can still record it. On the web and Linux, copying works as before.
+  - Copying the phrase still doesn't count as backing it up.
 - **Web app runs only its own scripts** ([@CharlVS], [#3612](https://github.com/GLEECBTC/gleec-wallet/pull/3612)) — The web app now tells the browser to run only its own scripts, which limits what injected code could do.
 
 ## 🐛 Bug Fixes
