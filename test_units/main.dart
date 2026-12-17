@@ -119,6 +119,8 @@ import 'views/common/wallet_access/wallet_authorization_form_test.dart'
     as wallet_authorization_form_test;
 import 'views/common/wallet_access/password_autofill_test.dart'
     as password_autofill_test;
+import 'views/common/wallet_password_dialog/wallet_password_dialog_test.dart'
+    as wallet_password_dialog_test;
 
 import 'services/file_loader/diagnostic_artifacts_test.dart'
     as diagnostic_artifacts_test;
@@ -746,6 +748,7 @@ void main() {
   group('wallet_lock_screen_test', wallet_lock_screen_test.main);
   group('wallet_authorization_form_test', wallet_authorization_form_test.main);
   group('password_autofill_test', password_autofill_test.main);
+  group('wallet_password_dialog_test', wallet_password_dialog_test.main);
   auth_setup_flow_test.main();
   wallet_protection_bloc_test.main();
   swap_submission_lock_test.main();
