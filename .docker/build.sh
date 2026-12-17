@@ -167,3 +167,14 @@ if [ "$BUILD_TARGET" = "web" ]; then
     fi
     python3 tool/verify_wallet_artifacts.py build
 fi
+
+# Check a Linux bundle as desktop CI does (.github/workflows/desktop-builds.yml),
+# in the image that built it: its Ubuntu 22.04 libraries are the supported
+# baseline, and the host may be macOS or a newer Ubuntu. This fails a build that
+# lacks the security-key bridge, as one without libfido2-dev does.
+if [ "$BUILD_TARGET" = "linux" ]; then
+    docker run "${PLATFORM_ARGS[@]}" --rm -v "$(pwd):/app:ro" \
+      -u "$HOST_UID:$HOST_GID" \
+      komodo/komodo-wallet:latest \
+      python3 tool/verify_linux_runtime.py "build/linux/x64/$BUILD_MODE/bundle"
+fi

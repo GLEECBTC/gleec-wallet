@@ -22,6 +22,7 @@ on:
       - ".docker/**"
       - "docs/LIFI_*BUILD_DEFINES.json"
       - "tool/lifi_build_config.py"
+      - "tool/verify_linux_runtime.py"
       - "linux/**"
       - "pubspec.yaml"
       - "pubspec.lock"
