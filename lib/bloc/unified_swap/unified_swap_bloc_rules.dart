@@ -42,9 +42,13 @@ extension _UnifiedSwapRules on UnifiedSwapBloc {
     // Signed out, nothing is active or funded, so only the amount is checked.
     if (next.signedIn) {
       if (next.inactiveAsset != null) return SwapFormIssue.assetInactive;
-      // No source can price the swap, and asking would only spend the
-      // aggregator's request budget on a failure.
-      if (pay?.parentId != null && next.feeBalance == Decimal.zero) {
+      // No source can price an EVM token without gas, which its approval
+      // estimate needs, and asking would only spend the aggregator's
+      // request budget on a failure. A TRC-20 sale that a cross-network
+      // route can price is checked after the amount instead.
+      if (pay?.parentId != null &&
+          next.feeBalance == Decimal.zero &&
+          !next.canEstimateWithoutGas) {
         return SwapFormIssue.noFeeBalance;
       }
     }
@@ -69,6 +73,10 @@ extension _UnifiedSwapRules on UnifiedSwapBloc {
       return SwapFormIssue.tooManyDecimals;
     }
     if (!next.signedIn) return SwapFormIssue.signedOut;
+    // Priced as a preview, and never reviewed, until TRX arrives.
+    if (pay?.parentId != null && next.feeBalance == Decimal.zero) {
+      return SwapFormIssue.noFeeBalance;
+    }
 
     final balance = next.balance;
     if (balance != null && amount > balance) return SwapFormIssue.insufficient;

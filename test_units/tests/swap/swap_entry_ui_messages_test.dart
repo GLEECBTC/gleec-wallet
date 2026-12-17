@@ -188,6 +188,76 @@ void main() {
   });
 
   group('a source that could not answer beside one that did', () {
+    testWidgets(
+      'says why an empty Bitcoin address has only an order-book price',
+      (tester) async {
+        final form =
+            swapPricedForm(
+              ranked: [
+                quoteOf(from: btc, to: eth, source: SwapLiquiditySource.atomic),
+              ],
+              failures: const [
+                SwapQuoteFailure(
+                  source: SwapLiquiditySource.routed,
+                  kind: SwapQuoteFailureKind.serviceError,
+                  cause: SwapQuoteFailureCause.provider,
+                ),
+              ],
+            ).copyWith(
+              pay: btc,
+              receive: eth,
+              balance: d('0'),
+              issue: SwapFormIssue.insufficient,
+            );
+        await pump(tester, form, settle: false);
+        await tester.pump();
+        expect(lines(tester), contains(LocaleKeys.swapRoutedBitcoinEmpty.tr()));
+        expect(form.canReview, isFalse);
+        await emitSwapState(
+          tester,
+          swap,
+          form.copyWith(balance: d('2'), clearIssue: true),
+        );
+        expect(
+          lines(tester),
+          isNot(contains(LocaleKeys.swapRoutedBitcoinEmpty.tr())),
+        );
+      },
+    );
+
+    testWidgets(
+      'says why the cross-network check failed for an empty Bitcoin address',
+      (tester) async {
+        const failure = SwapQuoteFailure(
+          source: SwapLiquiditySource.routed,
+          kind: SwapQuoteFailureKind.serviceError,
+          cause: SwapQuoteFailureCause.provider,
+        );
+        final failed = swapBaseForm(pay: btc, receive: eth).copyWith(
+          payAddress: 'bc1pay',
+          receiveAddress: '0xRECEIVE',
+          balance: d('0'),
+          issue: SwapFormIssue.insufficient,
+          evaluation: SwapEvaluationStatus.failed,
+          failure: failure,
+          failures: const [failure],
+        );
+        await pump(tester, failed, settle: false);
+        await tester.pump();
+        final hint = LocaleKeys.swapRoutedBitcoinEmpty.tr();
+        expect(lines(tester).where((line) => line == hint), hasLength(1));
+        expect(toneOf(tester, hint), SwapTone.danger);
+
+        // An address that holds BTC gets the usual explanation.
+        await emitSwapState(
+          tester,
+          swap,
+          failed.copyWith(balance: d('2'), clearIssue: true),
+        );
+        expect(lines(tester), isNot(contains(hint)));
+      },
+    );
+
     Future<void> pumpMissing(WidgetTester tester, SwapQuoteFailure failure) =>
         pump(tester, swapPricedForm(failures: [failure]));
 

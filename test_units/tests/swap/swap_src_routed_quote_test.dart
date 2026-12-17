@@ -39,6 +39,7 @@ void main() {
     Set<SwapQuoteOrder> orders = const {SwapQuoteOrder.cheapest},
     double? slippage,
     bool automatic = false,
+    bool indicative = false,
   }) => SwapQuoteRequest(
     from: eth,
     to: usdc,
@@ -46,6 +47,7 @@ void main() {
     orders: orders,
     slippage: slippage,
     automatic: automatic,
+    indicative: indicative,
   );
 
   SwapQuote available(SwapQuoteResult result) =>
@@ -55,6 +57,49 @@ void main() {
       (result as SwapQuoteRejected).failure;
 
   group('asking the aggregator', () {
+    test('prices TRON against SegWit, and never answers a firm request with a '
+        'preview', () async {
+      final tron = assetOf('TRX', subClass: CoinSubClass.trx, decimals: 6);
+      final tether = assetOf(
+        'USDT-TRC20',
+        parent: tron,
+        subClass: CoinSubClass.trc20,
+        decimals: 6,
+      );
+      final segwit = btc.copyWith(id: 'BTC-segwit', name: 'Bitcoin');
+      manager.eligible = {tether, tron, segwit};
+      final routed = RoutedSwapQuoteSource(
+        manager,
+        networks: () => SwapNetworks(manager.eligible),
+        now: () => clock,
+      );
+      final catalog = await routed.assets(
+        known: manager.eligible,
+        activated: manager.eligible,
+      );
+      expect((await catalog.update!).quotable, containsAll(manager.eligible));
+      for (final indicative in [true, true, false, false]) {
+        final [result] = await routed.quote(
+          SwapQuoteRequest(
+            from: tether,
+            to: segwit,
+            amount: d('200'),
+            indicative: indicative,
+          ),
+        );
+        expect(available(result).to, segwit);
+      }
+      // One SDK call per mode, even inside the same 15-second cache window.
+      expect(manager.quotes, hasLength(2));
+      for (final (from, to) in [(tron, segwit), (segwit, tron)]) {
+        final [result] = await routed.quote(
+          SwapQuoteRequest(from: from, to: to, amount: d('1')),
+        );
+        expect(available(result).from, from);
+        expect((manager.quotes.last.from, manager.quotes.last.to), (from, to));
+      }
+    });
+
     test('the cheapest route is asked at KDF\'s default slippage', () async {
       final [result] = await source().quote(request());
 
@@ -279,6 +324,18 @@ void main() {
 
       clock = clock.add(const Duration(seconds: 1));
       await routed.quote(request());
+      await routed.quote(request(amount: '2'));
+      expect(manager.quotes, hasLength(3));
+    });
+
+    test('a preview may take a firm reply, but never the reverse', () async {
+      manager.respond = (call) => offerOf(quotedAt: clock);
+      final routed = source();
+      await routed.quote(request());
+      await routed.quote(request(indicative: true));
+      expect(manager.quotes, hasLength(1));
+
+      await routed.quote(request(amount: '2', indicative: true));
       await routed.quote(request(amount: '2'));
       expect(manager.quotes, hasLength(3));
     });
