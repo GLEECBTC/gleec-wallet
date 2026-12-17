@@ -122,6 +122,8 @@ import 'views/common/wallet_access/password_autofill_test.dart'
 
 import 'services/file_loader/diagnostic_artifacts_test.dart'
     as diagnostic_artifacts_test;
+import 'services/file_loader/document_picker_only_test.dart'
+    as document_picker_only_test;
 import 'services/file_loader/guarded_file_saver_test.dart'
     as guarded_file_saver_test;
 import 'services/file_loader/legacy_export_residue_test.dart'
@@ -786,6 +788,7 @@ void main() {
   solana_trading_test.main();
   solana_atomic_lifecycle_test.main();
   diagnostic_artifacts_test.main();
+  document_picker_only_test.main();
   guarded_file_saver_test.main();
   legacy_export_residue_test.main();
   safe_log_exporter_test.main();
