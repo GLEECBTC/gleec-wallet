@@ -212,6 +212,9 @@ dependencies:
     #   ref: dev
     # ^0.1.0 # Option 3: Pub.dev dependency
 
+  komodo_device_vault:
+    path: sdk/packages/komodo_device_vault # Local path via sdk submodule (pinned). See docs/SDK_SUBMODULE_MANAGEMENT.md
+
   feedback: ^3.2.0
   ntp: ^2.0.0
   matomo_tracker: ^6.1.0

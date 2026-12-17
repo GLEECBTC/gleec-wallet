@@ -795,6 +795,13 @@ packages:
       relative: true
     source: path
     version: "0.7.0"
+  komodo_device_vault:
+    dependency: "direct main"
+    description:
+      path: "sdk/packages/komodo_device_vault"
+      relative: true
+    source: path
+    version: "0.1.0"
   komodo_legacy_wallet_migration:
     dependency: "direct main"
     description:
