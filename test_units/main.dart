@@ -216,6 +216,8 @@ import 'tests/fiat/fiat_default_preference_test.dart'
 import 'tests/fiat/tron_fiat_mapping_test.dart' as tron_fiat_mapping_test;
 import 'tests/fiat/fiat_provider_failure_test.dart'
     as fiat_provider_failure_test;
+import 'tests/fiat/fiat_provider_credentials_test.dart'
+    as fiat_provider_credentials_test;
 import 'tests/mm2/lifi_proxy_url_test.dart' as lifi_proxy_url_test;
 import 'tests/mm2/prefetch_native_kdf_test.dart' as prefetch_native_kdf_test;
 import 'tests/mm2/sdk_build_manifest_test.dart' as sdk_build_manifest_test;
@@ -980,6 +982,7 @@ void main() {
   fiat_default_preference_test.main();
   tron_fiat_mapping_test.main();
   fiat_provider_failure_test.main();
+  fiat_provider_credentials_test.main();
   group(
     'withdraw_solana_unknown_status_test',
     withdraw_solana_unknown_status_test.main,

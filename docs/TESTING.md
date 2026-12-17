@@ -37,6 +37,7 @@ cd sdk/packages/komodo_defi_sdk && KDF_HARNESS="" flutter test
 | KDF harness — replay | `sdk/packages/komodo_defi_harness` | `flutter test --exclude-tags bench` | `kdf-harness-on-pr.yml` | Yes |
 | KDF harness — bench | same | `flutter test --tags bench` + `compare_bench.dart` | `kdf-harness-on-pr.yml` | Yes, at 30% regression |
 | KDF harness — process | same | `KDF_HARNESS=1 … --tags process -j 1` | `kdf-harness-nightly.yml` | Never |
+| Fiat providers — live | `test_live/` | `flutter test test_live/fiat_provider_health_test.dart` | `fiat-provider-health.yml` (daily, and PRs to `main`) | Release PRs only; never `test_units/main.dart`, because it calls the production proxy |
 | SDK — `komodo_defi_sdk` | `sdk/packages/komodo_defi_sdk` | `KDF_HARNESS="" flutter test` | `sdk-unit-tests-on-pr.yml` | Yes |
 | SDK — other packages | `sdk/packages/*` | `flutter test` per package | — | No |
 | Browser-only unit | `test/` | `flutter test --platform chrome test/…` | — | No |
@@ -497,6 +498,11 @@ Current as of the last audit. Each is a real defect, not a caveat.
    workflow runs it: `flutter test --platform chrome test/…`.
 9. **No integration coverage of the GasFree rail** — §3.
 10. **Skyvern is not in CI** — §6.
+11. **Buy has no working provider.** The fiat-ramps proxy's Banxa key is refused
+    (provider code 40104) and its Ramp host key too
+    (`AUTH.ACCESS.INVALID_HOST_API_KEY`), so `test_live/fiat_provider_health_test.dart`
+    fails and the Banxa case in `fiat_onramp_tests.dart` is deferred until a fixed
+    date ([#3559](https://github.com/GLEECBTC/gleec-wallet/issues/3559)). Only new keys on the proxy fix this.
 
 ## 10. See also
 
