@@ -201,8 +201,10 @@ void main() {
         (
           SwapFailureReason.reverted,
           'Transaction reverted',
-          "The network rejected this transaction. Your ETH didn't leave; the "
-              'network fee was spent.',
+          'The price most likely moved past your slippage limit before the '
+              "swap confirmed. Your ETH didn't leave; the network fee was "
+              'spent. If the price is still moving, raise slippage before you '
+              'try again.',
           Icons.error_outline_rounded,
           SwapTone.danger,
         ),
