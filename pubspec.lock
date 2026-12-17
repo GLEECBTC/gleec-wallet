@@ -306,10 +306,11 @@ packages:
   file_picker:
     dependency: "direct main"
     description:
-      name: file_picker
-      sha256: "57d9a1dd5063f85fa3107fb42d1faffda52fdc948cefd5fe5ea85267a5fc7343"
-      url: "https://pub.dev"
-    source: hosted
+      path: "."
+      ref: "8b2d9b336bf18b9233fc8b81eb545ec95df64f0e"
+      resolved-ref: "8b2d9b336bf18b9233fc8b81eb545ec95df64f0e"
+      url: "https://github.com/GLEECBTC/flutter_file_picker.git"
+    source: git
     version: "10.3.10"
   firebase_analytics:
     dependency: "direct main"
