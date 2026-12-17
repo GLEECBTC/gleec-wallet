@@ -278,10 +278,24 @@ class _SecuritySettingsPageState extends State<SecuritySettingsPage>
     }
   }
 
+  /// Set while a press is handled, so a second press opens no second dialog.
+  bool _openingSeed = false;
+
   /// Handles seed phrase export - uses existing legacy approach.
   ///
   /// Private-key export has a separate, screen-scoped BLoC.
   Future<void> onViewSeedPressed(BuildContext context) async {
+    if (_openingSeed) return;
+    _openingSeed = true;
+    try {
+      await _openSeed(context);
+    } finally {
+      _openingSeed = false;
+    }
+  }
+
+  /// Asks for the password, then loads the phrase if nothing interrupted.
+  Future<void> _openSeed(BuildContext context) async {
     final securitySettingsBloc = context.read<SecuritySettingsBloc>();
     final coinsBloc = context.read<CoinsBloc>();
     final mm2Api = RepositoryProvider.of<Mm2Api>(context);
@@ -296,10 +310,15 @@ class _SecuritySettingsPageState extends State<SecuritySettingsPage>
     // Starting again answers the notice about the last attempt.
     if (_seedHiddenNotice != null) setState(() => _seedHiddenNotice = null);
 
-    final String? pass = await walletPasswordDialog(context);
+    // Taken when the password is accepted, so leaving the app after that,
+    // even before the dialog has closed, still keeps the phrase hidden.
+    int? revealRevision;
+    final String? pass = await walletPasswordDialog(
+      context,
+      onAuthorized: () => revealRevision = _seedRevision,
+    );
     if (pass == null || !mounted || !context.mounted) return;
     if (!kdfSdk.auth.isSessionContextCurrent(session)) return;
-    final revealRevision = _seedRevision;
     try {
       final ensureAccess =
           context.read<WalletAccessService?>()?.captureSensitiveOperation(
