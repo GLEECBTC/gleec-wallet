@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:logging/logging.dart';
@@ -175,6 +177,10 @@ class NativeCredentialBackend extends CredentialBackend {
       available: result['available'] == true,
       protection: CredentialProtection.parse(result['protection']),
       deviceAuthentication: result['deviceAuthentication'] == true,
+      // The macOS and Windows runners answer every save with unavailable.
+      passwordSave:
+          defaultTargetPlatform == TargetPlatform.iOS ||
+          defaultTargetPlatform == TargetPlatform.android,
     );
   }
 

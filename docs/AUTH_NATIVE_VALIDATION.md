@@ -34,6 +34,12 @@ Unknown methods return not-implemented. A protected record cannot become
 unprotected merely because a subsequent caller supplies
 `requireAuthentication: false`.
 
+Only the iOS and Android runners can save a password, and Dart knows the
+platform, so it adds `passwordSave` to the capabilities itself; the channel
+result does not carry it. Where it is false (macOS, Windows, Linux), the
+service neither reads the credential for a save nor calls `savePassword`, and
+records `unavailable` as before, with no error for the user.
+
 `metadata` does not prompt or return a credential. Apple reads Keychain
 attributes; Android inspects the actual Keystore key policy; Windows verifies
 the envelope's metadata against its DPAPI-protected payload and wipes the
@@ -107,7 +113,8 @@ still obscure content on inactivity and evaluate its grace timer on return.
 
 On iOS 26.2+ with a supporting build SDK, password saving uses
 `ASCredentialDataManager.save`. Older iOS builds use the shared-web-credential
-compatibility API. macOS returns `unavailable` for the application's autofill
+compatibility API. macOS returns `unavailable` and is no longer asked (see the
+channel contract); a changed password still goes to the application's autofill
 fallback. Both iOS save paths require the verified associated domain
 `webcredentials:dex.gleec.com`. The production website must serve an AASA file
 whose `webcredentials.apps` includes `B52ZCS7TMQ.com.GleecDEX.wallet` and the
@@ -188,9 +195,9 @@ The classification is always `osAccountProtected`: Hello is an application
 gate, not a key-release policy cryptographically enforced by DPAPI. Available
 Windows 11 desktop interop is required for advertising device authentication;
 older systems retain DPAPI storage without that claim. Password-manager saving
-returns `unavailable`; Credential Locker is not silently substituted for the
-user's selected password manager. Session lock is observed through Windows
-Terminal Services notifications.
+returns `unavailable`, so Dart no longer asks for it; Credential Locker is not
+silently substituted for the user's selected password manager. Session lock is
+observed through Windows Terminal Services notifications.
 
 ## Validation performed
 

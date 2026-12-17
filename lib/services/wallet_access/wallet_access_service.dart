@@ -161,6 +161,7 @@ class WalletAccessService {
       existingPasskeyCandidate:
           _existingPasskeyEnrollment && actual.existingPasskeyCandidate,
       unattendedReturn: actual.unattendedReturn,
+      passwordSave: actual.passwordSave,
     );
   }
 
@@ -1627,20 +1628,29 @@ class WalletAccessService {
     try {
       return await _runAccessOperation((revision) async {
         final user = await _resolve(walletId);
-        final secret = await _authorize(
-          walletId,
-          password: password,
-          reason: 'Save wallet password',
-          revision: revision,
+        // A vault that cannot save would answer unavailable only after the
+        // read had asked for the device owner. One that cannot say is tried.
+        final canSave = await _backend.capabilities().then(
+          (actual) => actual.passwordSave,
+          onError: (Object _) => true,
         );
-        _ensureRevision(revision);
-        final outcome = await unlockCoordinator.runSystemPrompt(
-          () => _backend.savePassword(
-            username: 'gleec-${entryId(user)}',
-            password: secret,
-            title: user.wallet.displayName,
-          ),
-        );
+        var outcome = PasswordManagerOutcome.unavailable;
+        if (canSave) {
+          final secret = await _authorize(
+            walletId,
+            password: password,
+            reason: 'Save wallet password',
+            revision: revision,
+          );
+          _ensureRevision(revision);
+          outcome = await unlockCoordinator.runSystemPrompt(
+            () => _backend.savePassword(
+              username: 'gleec-${entryId(user)}',
+              password: secret,
+              title: user.wallet.displayName,
+            ),
+          );
+        }
         _ensureRevision(revision);
         final record = (await _records())[entryId(user)];
         _ensureRevision(revision);

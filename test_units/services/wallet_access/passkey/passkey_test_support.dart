@@ -146,6 +146,9 @@ class FakeDeviceVault extends CredentialBackend {
   /// False for a vault with no protected tier at all, as on Linux.
   bool protectedTier = true;
 
+  /// True where the vault can offer a password to a password manager.
+  bool passwordSave = false;
+
   String? value(String key) => items[key]?.value;
   bool holds(String key) => items.containsKey(key);
 
@@ -166,6 +169,7 @@ class FakeDeviceVault extends CredentialBackend {
         : CredentialProtection.osAccountProtected,
     deviceAuthentication: protectedTier && deviceAuthentication,
     unattendedReturn: !protectedTier,
+    passwordSave: passwordSave,
   );
 
   @override

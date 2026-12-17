@@ -26,6 +26,7 @@ import 'passkey/passkey_test_support.dart';
 
 part 'wallet_access_managed_import_cases.dart';
 part 'wallet_access_passkey_reuse_cases.dart';
+part 'wallet_access_password_save_cases.dart';
 part 'wallet_access_review_cases.dart';
 part 'wallet_access_rotation_cases.dart';
 part 'wallet_access_session_cases.dart';
@@ -109,6 +110,7 @@ class _Backend extends CredentialBackend {
   int reads = 0;
   final readReasons = <String>[];
   bool? lastReadAutomatic;
+  bool? lastReadProtected;
   String? lastReadPurpose;
   int passkeyReplacements = 0;
   int passwordDeletionGrants = 0;
@@ -119,6 +121,9 @@ class _Backend extends CredentialBackend {
   WalletAccessFailure? readbackFailure;
   bool promptedDelete = false;
   bool deviceAuthentication = false;
+  bool passwordSave = true;
+  bool failCapabilities = false;
+  final savedPasswords = <String>[];
   int repairs = 0;
   int deletes = 0;
   @override
@@ -126,11 +131,18 @@ class _Backend extends CredentialBackend {
   @override
   Stream<String?> get protectionChanged => protectionEvents.stream;
   @override
-  Future<CredentialCapabilities> capabilities() async => CredentialCapabilities(
-    available: true,
-    protection: CredentialProtection.appLocal,
-    deviceAuthentication: deviceAuthentication,
-  );
+  Future<CredentialCapabilities> capabilities() async {
+    if (failCapabilities) {
+      throw const WalletAccessException(WalletAccessFailure.unavailable);
+    }
+    return CredentialCapabilities(
+      available: true,
+      protection: CredentialProtection.appLocal,
+      deviceAuthentication: deviceAuthentication,
+      passwordSave: passwordSave,
+    );
+  }
+
   int metadataReads = 0;
   @override
   Future<CredentialRecordInfo?> metadata(String key) async {
@@ -186,6 +198,7 @@ class _Backend extends CredentialBackend {
     }
     readReasons.add(reason);
     lastReadAutomatic = automatic;
+    lastReadProtected = requireAuthentication;
     lastReadPurpose = purpose;
     if (purpose == 'verifyWrite' && readbackFailure != null) {
       throw WalletAccessException(readbackFailure!);
@@ -301,7 +314,10 @@ class _Backend extends CredentialBackend {
     required String username,
     required String password,
     required String title,
-  }) async => await onSave?.call() ?? PasswordManagerOutcome.unknown;
+  }) async {
+    savedPasswords.add(password);
+    return await onSave?.call() ?? PasswordManagerOutcome.unknown;
+  }
 }
 
 class _Auth extends Fake implements KomodoDefiLocalAuth {
@@ -612,6 +628,7 @@ void main() {
   _sessionCases();
   _reviewCases();
   _signInStatusCases();
+  _passwordSaveCases();
   group('WalletAccessService authority and recovery', () {
     late _Storage storage;
     late _Backend backend;
