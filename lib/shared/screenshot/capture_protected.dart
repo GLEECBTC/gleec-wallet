@@ -6,6 +6,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:web_dex/generated/codegen_loader.g.dart';
 import 'package:web_dex/services/device/device_controls.dart';
+import 'package:web_dex/services/device/windows_device_controls.dart';
 
 /// Keeps the app out of captures while any recovery phrase or private key is
 /// on screen, as far as the platform allows: see
@@ -106,8 +107,7 @@ class _CaptureProtectedState extends State<CaptureProtected> {
     _protection =
         context.read<CaptureProtection?>() ??
         (_owned = CaptureProtection(
-          context.read<DeviceControls?>() ??
-              const MethodChannelDeviceControls(),
+          context.read<DeviceControls?>() ?? platformDeviceControls(),
         ));
     // Only screenshots taken from now on concern this screen.
     _protection.claimScreenshotWarning();

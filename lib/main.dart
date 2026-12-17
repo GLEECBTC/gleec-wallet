@@ -46,6 +46,7 @@ import 'package:web_dex/services/initializer/startup_failure.dart';
 import 'package:web_dex/services/storage/get_storage.dart';
 import 'package:web_dex/services/wallet_access/wallet_access_service.dart';
 import 'package:web_dex/services/device/device_controls.dart';
+import 'package:web_dex/services/device/windows_device_controls.dart';
 import 'package:web_dex/shared/screenshot/capture_protected.dart';
 import 'package:web_dex/services/wallet_backup/passkey_backup_types.dart';
 import 'package:web_dex/services/wallet_move/wallet_move_types.dart';
@@ -156,6 +157,7 @@ Future<void> runWalletApp({LegalDocumentsRepository? legalDocuments}) async {
       legacyNativeWalletMigration: legacyNativeWalletMigration,
       walletAccess: walletAccess,
     );
+    final deviceControls = platformDeviceControls();
 
     // Start FD monitoring on iOS (works in both Debug and Release).
     // A diagnostic, so it is bounded and never awaited: a method channel that
@@ -180,15 +182,12 @@ Future<void> runWalletApp({LegalDocumentsRepository? legalDocuments}) async {
           RepositoryProvider<WalletTransferConfig>.value(value: transferConfig),
           if (transfer.move case final move?) ...[
             RepositoryProvider<WalletMoveProtocol>.value(value: move),
-            RepositoryProvider<DeviceControls>.value(
-              value: const MethodChannelDeviceControls(),
-            ),
+            RepositoryProvider<DeviceControls>.value(value: deviceControls),
           ],
           if (transfer.backup case final backup?)
             RepositoryProvider<PasskeyBackupController>.value(value: backup),
           RepositoryProvider<CaptureProtection>(
-            create: (_) =>
-                CaptureProtection(const MethodChannelDeviceControls()),
+            create: (_) => CaptureProtection(deviceControls),
             dispose: (protection) => protection.dispose(),
           ),
           RepositoryProvider.value(value: sparklineRepository),
