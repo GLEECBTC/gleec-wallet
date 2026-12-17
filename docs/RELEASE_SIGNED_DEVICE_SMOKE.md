@@ -53,10 +53,12 @@ commit.
    - Mac: no offer to save the password and no second Touch ID sheet.
 3. Leave the app for longer than the lock delay, then return: one Face ID or
    Touch ID prompt unlocks it.
-4. Cancel that prompt, choose "Use password" and fill it from the keyboard's
-   "password for this app" suggestion: the wallet unlocks.
-5. Open the recovery phrase from Settings. Fill "Confirm wallet access" from the
-   keyboard suggestion, then again from the Passwords picker: both continue.
+4. iPhone, with the password saved in item 2: cancel that prompt, choose
+   "Use password" and fill it from the keyboard's "password for this app"
+   suggestion: the wallet unlocks.
+5. iPhone: open the recovery phrase from Settings. Fill "Confirm wallet access"
+   from the keyboard suggestion, then again from the Passwords picker: both
+   continue.
 6. The phrase screen keeps its Copy button. A copied phrase is gone from the
    clipboard about a minute later, and doesn't reach your other Apple devices.
 7. iPhone: start a screen recording on the phrase screen (the phrase hides),
