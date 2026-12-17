@@ -221,6 +221,7 @@ class RoutedSwapQuoteSource implements SwapQuoteSource {
         request.maxOrder,
         request.slippage ?? _defaultSlippage,
         automatic: request.automatic,
+        indicative: request.indicative,
         max: true,
       );
       if (result is SwapQuoteRejected) return [result];
@@ -238,6 +239,7 @@ class RoutedSwapQuoteSource implements SwapQuoteSource {
               order,
               request.slippage ?? _defaultSlippage,
               automatic: request.automatic,
+              indicative: request.indicative,
             ),
       ]),
     );
@@ -295,6 +297,7 @@ class RoutedSwapQuoteSource implements SwapQuoteSource {
     double slippage, {
     bool automatic = false,
     bool max = false,
+    bool indicative = false,
   }) async {
     // Max and cached/requoted routes share this boundary too.
     if (_refusal(from, to) case final refusal?) return refusal;
@@ -312,6 +315,8 @@ class RoutedSwapQuoteSource implements SwapQuoteSource {
       order: order,
       slippage: slippage,
       max: max,
+      // An indicative reply never answers a firm request.
+      indicative: indicative,
     );
     final recent = _budget.recent(key);
     if (recent != null) return SwapQuoteAvailable(recent);

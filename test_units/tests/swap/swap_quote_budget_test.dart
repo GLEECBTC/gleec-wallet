@@ -182,6 +182,41 @@ void main() {
     expect(calls, 1, reason: 'no refresh, and no re-price on coming back');
   });
 
+  test('a TRC-20 sale with no TRX is priced once, then once with TRX', () {
+    // Before: 1, made once TRX had arrived.
+    final balances = {_tether: d('100'), _trx: Decimal.zero, eth: d('2')};
+    final calls = _run(
+      pay: _tether,
+      receive: eth,
+      balances: balances,
+      amount: '50',
+      (bloc, async) {
+        async.elapse(const Duration(minutes: 2));
+        // The app is left while TRX is sent to the wallet, then opened again.
+        bloc.add(const UnifiedSwapForegroundChanged(foreground: false));
+        async.elapse(const Duration(minutes: 1));
+        balances[_trx] = d('10');
+        bloc.add(const UnifiedSwapForegroundChanged(foreground: true));
+        async.elapse(const Duration(seconds: 2));
+      },
+    );
+    expect(calls, 2, reason: 'a preview, not kept fresh, then a firm price');
+  });
+
+  test('Max with no TRX prices its preview from its one Max request', () {
+    final calls = _run(
+      pay: _tether,
+      receive: eth,
+      balances: {_tether: d('100'), _trx: Decimal.zero, eth: d('2')},
+      amount: '',
+      (bloc, async) {
+        bloc.add(const UnifiedSwapMaxRequested());
+        async.elapse(const Duration(seconds: 3));
+      },
+    );
+    expect(calls, 1);
+  });
+
   test('a rate limit is never asked into again on its own', () {
     // Before: asked at 0 s, then after pauses of 30 s, 60 s, 120 s and on,
     // for as long as the form stayed open.
@@ -219,9 +254,18 @@ void main() {
   });
 }
 
-/// Opens the form on ETH -> USDC, runs [script], and returns the provider
-/// calls it cost. With [skipOpening], calls made while opening are not
-/// counted.
+final _trx = assetOf('TRX', subClass: CoinSubClass.trx, decimals: 6);
+final _tether = assetOf(
+  'USDT-TRC20',
+  parent: _trx,
+  subClass: CoinSubClass.trc20,
+  decimals: 6,
+);
+
+/// Opens the form on [pay] -> [receive], ETH -> USDC unless named, runs
+/// [script], and returns the provider calls it cost. With [skipOpening],
+/// calls made while opening are not counted. [balances], when given, is read
+/// at every balance check, so [script] can change it.
 int _run(
   void Function(UnifiedSwapBloc bloc, FakeAsync async) script, {
   String amount = '1',
@@ -229,12 +273,18 @@ int _run(
   bool rateLimited = false,
   bool atomicPriced = false,
   RoutedSwapRateLimit? rateLimit,
+  AssetId? pay,
+  AssetId? receive,
+  Map<AssetId, Decimal>? balances,
 }) {
+  final from = pay ?? eth;
+  final to = receive ?? usdc;
+  final assets = {eth, usdc, from, to, ?from.parentId};
   late int count;
   fakeAsync((async) {
     final start = DateTime(2026, 9, 24, 12);
     DateTime now() => start.add(async.elapsed);
-    final manager = _CountingManager(now)..rateLimited = rateLimited;
+    final manager = _CountingManager(now, assets)..rateLimited = rateLimited;
     final storage = MemoryStorage();
     final registry = testSwapRegistry(
       executors: [FakeExecutor(SwapLiquiditySource.routed)],
@@ -246,7 +296,7 @@ int _run(
               sources: [
                 RoutedSwapQuoteSource(
                   manager,
-                  networks: () => SwapNetworks([eth, usdc]),
+                  networks: () => SwapNetworks(assets),
                   now: now,
                   rateLimit: rateLimit,
                 ),
@@ -275,7 +325,7 @@ int _run(
               pricing: SwapPricingService(
                 FakePriceSource({eth: d('3000'), usdc: d('1')}),
               ),
-              activatedAssets: () async => {eth, usdc},
+              activatedAssets: () async => assets,
             ),
             registry: registry,
             terms: SwapTermsRepository(
@@ -287,17 +337,21 @@ int _run(
               walletKey: () async => 'w',
               storage: storage,
             ),
-            spendableBalance: (asset) async =>
-                asset == eth ? d('2') : d('5000'),
+            spendableBalance: (asset) async => balances != null
+                ? balances[asset]
+                : asset == eth
+                ? d('2')
+                : d('5000'),
             addressOf: (asset) async => '0xaddress',
-            resolveAsset: (ticker) => {eth.id: eth, usdc.id: usdc}[ticker],
+            resolveAsset: (ticker) =>
+                assets.where((asset) => asset.id == ticker).firstOrNull,
             now: now,
           )
           ..add(const UnifiedSwapStarted())
           ..add(
             UnifiedSwapIntentApplied(
-              pay: 'ETH',
-              receive: 'USDC-ERC20',
+              pay: from.id,
+              receive: to.id,
               amount: amount,
             ),
           );
@@ -315,16 +369,17 @@ int _run(
 /// A routed-swap manager that counts every call that would reach the
 /// provider: each quote, and the probe a native Max makes.
 class _CountingManager implements RoutedSwapManager {
-  _CountingManager(this._now);
+  _CountingManager(this._now, this._assets);
 
   final DateTime Function() _now;
+  final Set<AssetId> _assets;
   int calls = 0;
 
   /// Answers every quote with the provider's rate limit.
   bool rateLimited = false;
 
   @override
-  Future<Set<AssetId>> eligibleAssets({String? provider}) async => {eth, usdc};
+  Future<Set<AssetId>> eligibleAssets({String? provider}) async => _assets;
 
   @override
   Future<RoutedSwapOffer> quote({

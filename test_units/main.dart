@@ -119,9 +119,13 @@ import 'views/common/wallet_access/wallet_authorization_form_test.dart'
     as wallet_authorization_form_test;
 import 'views/common/wallet_access/password_autofill_test.dart'
     as password_autofill_test;
+import 'views/common/wallet_password_dialog/wallet_password_dialog_test.dart'
+    as wallet_password_dialog_test;
 
 import 'services/file_loader/diagnostic_artifacts_test.dart'
     as diagnostic_artifacts_test;
+import 'services/file_loader/document_picker_only_test.dart'
+    as document_picker_only_test;
 import 'services/file_loader/guarded_file_saver_test.dart'
     as guarded_file_saver_test;
 import 'services/file_loader/legacy_export_residue_test.dart'
@@ -151,6 +155,13 @@ import 'theme/theme_color_roles_test.dart' as theme_color_roles_test;
 import 'shared/widgets/auto_scroll_text_test.dart' as auto_scroll_text_test;
 import 'shared/widgets/scale_down_or_scroll_test.dart'
     as scale_down_or_scroll_test;
+import 'shared/screenshot/capture_protected_test.dart'
+    as capture_protected_test;
+import 'services/device/windows_device_controls_test.dart'
+    as windows_device_controls_test;
+import 'services/clipboard/secret_clipboard_platform_test.dart'
+    as secret_clipboard_platform_test;
+import 'services/clipboard/secret_clipboard_test.dart' as secret_clipboard_test;
 import 'shared/widgets/notice_banner_test.dart' as notice_banner_test;
 import 'shared/widgets/reduced_motion_scope_test.dart'
     as reduced_motion_scope_test;
@@ -161,6 +172,9 @@ import 'views/wallets_manager/widgets/inline_legal_acceptance_test.dart'
 
 import 'services/initializer/app_error_handling_test.dart'
     as app_error_handling_test;
+import 'services/initializer/startup_failure_test.dart' as startup_failure_test;
+import 'views/startup_failure/startup_failure_page_test.dart'
+    as startup_failure_page_test;
 import 'services/storage/app_storage_test.dart' as app_storage_test;
 import 'tests/fiat/fiat_provider_availability_test.dart'
     as fiat_provider_availability_test;
@@ -211,6 +225,8 @@ import 'tests/fiat/fiat_default_preference_test.dart'
 import 'tests/fiat/tron_fiat_mapping_test.dart' as tron_fiat_mapping_test;
 import 'tests/fiat/fiat_provider_failure_test.dart'
     as fiat_provider_failure_test;
+import 'tests/fiat/fiat_provider_credentials_test.dart'
+    as fiat_provider_credentials_test;
 import 'tests/mm2/lifi_proxy_url_test.dart' as lifi_proxy_url_test;
 import 'tests/mm2/prefetch_native_kdf_test.dart' as prefetch_native_kdf_test;
 import 'tests/mm2/sdk_build_manifest_test.dart' as sdk_build_manifest_test;
@@ -736,6 +752,7 @@ void main() {
   group('wallet_lock_screen_test', wallet_lock_screen_test.main);
   group('wallet_authorization_form_test', wallet_authorization_form_test.main);
   group('password_autofill_test', password_autofill_test.main);
+  group('wallet_password_dialog_test', wallet_password_dialog_test.main);
   auth_setup_flow_test.main();
   wallet_protection_bloc_test.main();
   swap_submission_lock_test.main();
@@ -776,6 +793,7 @@ void main() {
   solana_trading_test.main();
   solana_atomic_lifecycle_test.main();
   diagnostic_artifacts_test.main();
+  document_picker_only_test.main();
   guarded_file_saver_test.main();
   legacy_export_residue_test.main();
   safe_log_exporter_test.main();
@@ -783,6 +801,10 @@ void main() {
   app_feedback_wrapper_test.main();
   feedback_diagnostics_test.main();
   feedback_screenshot_privacy_test.main();
+  group('capture_protected_test', capture_protected_test.main);
+  group('windows_device_controls_test', windows_device_controls_test.main);
+  secret_clipboard_test.main();
+  secret_clipboard_platform_test.main();
   private_key_export_bloc_test.main();
   private_key_export_delivery_test.main();
   private_key_export_service_test.main();
@@ -796,6 +818,8 @@ void main() {
   auto_scroll_text_test.main();
   scale_down_or_scroll_test.main();
   app_error_handling_test.main();
+  startup_failure_test.main();
+  startup_failure_page_test.main();
   app_storage_test.main();
   fiat_provider_availability_test.main();
   legacy_migration_cleanup_plate_test.main();
@@ -972,6 +996,7 @@ void main() {
   fiat_default_preference_test.main();
   tron_fiat_mapping_test.main();
   fiat_provider_failure_test.main();
+  fiat_provider_credentials_test.main();
   group(
     'withdraw_solana_unknown_status_test',
     withdraw_solana_unknown_status_test.main,

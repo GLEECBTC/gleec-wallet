@@ -24,6 +24,7 @@ environment:
 workspace:
   - packages/komodo_ui_kit
   - packages/komodo_persistence_layer
+  - packages/flutter_inappwebview_linux_stub
   - app_theme
 
 dependencies:
@@ -142,7 +143,10 @@ dependencies:
 
   # Embedded web view
   # Approved via https://github.com/GLEECBTC/gleec-wallet/pull/3
-  flutter_inappwebview: 6.1.5 # Android, iOS, macOS, Web (currently broke, open issue)
+  flutter_inappwebview: 6.2.0-beta.3 # Android, iOS, macOS, Web (currently broke, open issue)
+  # Keeps Linux on the system browser without the plugin's WPE WebKit backend.
+  flutter_inappwebview_linux_stub:
+    path: packages/flutter_inappwebview_linux_stub
 
   # Newly added, not yet reviewed
   formz: 0.8.0
@@ -157,7 +161,15 @@ dependencies:
     # ^0.1.1-dev.3 # Option 3: Pub.dev dependency
 
   bloc_concurrency: 0.3.0
-  file_picker: ^10.3.10
+  # file_picker 10.3.10 without its iOS media picker. Its Swift package always
+  # linked DKImagePickerController, whose camera asks for location, so App
+  # Store Connect wanted a location purpose string (ITMS-90683). The wallet
+  # only picks and saves documents; document_picker_only_test.dart fails if
+  # code asks for a media pick, and CI checks the archive.
+  file_picker:
+    git:
+      url: https://github.com/GLEECBTC/flutter_file_picker.git
+      ref: 8b2d9b336bf18b9233fc8b81eb545ec95df64f0e
 
   # TODO: review required - SDK integration
   path_provider: 2.1.5 # flutter.dev
@@ -199,6 +211,9 @@ dependencies:
     #   path: packages/komodo_legacy_wallet_migration
     #   ref: dev
     # ^0.1.0 # Option 3: Pub.dev dependency
+
+  komodo_device_vault:
+    path: sdk/packages/komodo_device_vault # Local path via sdk submodule (pinned). See docs/SDK_SUBMODULE_MANAGEMENT.md
 
   feedback: ^3.2.0
   ntp: ^2.0.0

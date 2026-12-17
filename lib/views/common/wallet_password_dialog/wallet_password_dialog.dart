@@ -10,33 +10,33 @@ import 'package:web_dex/shared/screenshot/screenshot_sensitivity.dart';
 // small screen.
 const double _authorizationDialogWidth = 320;
 
-// Shows wallet password dialog and
-// returns password value or null (if wrong or cancelled)
+/// Shows the wallet password dialog and returns the password, or null if it
+/// was cancelled or dismissed. It returns as soon as the dialog closes.
+///
+/// [onAuthorized] runs when the password is accepted, while the dialog is
+/// still open, so a caller can tie what follows to that moment rather than
+/// to the dialog closing.
 Future<String?> walletPasswordDialog(
   BuildContext context, {
   Wallet? wallet,
   bool passwordOnly = false,
+  VoidCallback? onAuthorized,
 }) async {
   final currentWallet = context.read<AuthBloc>().state.currentUser?.wallet;
   wallet ??= currentWallet;
-  late PopupDispatcher popupManager;
-  bool isOpen = false;
+  late final PopupDispatcher popupManager;
+  void close() => popupManager.close();
   String? password;
-
-  void close() {
-    popupManager.close();
-    isOpen = false;
-  }
 
   popupManager = PopupDispatcher(
     context: context,
     width: _authorizationDialogWidth,
-    onDismiss: () => isOpen = false,
     popupContent: ScreenshotSensitive(
       child: PasswordDialogContent(
         wallet: wallet,
         passwordOnly: passwordOnly,
         onSuccess: (String pass) {
+          onAuthorized?.call();
           password = pass;
           close();
         },
@@ -45,13 +45,8 @@ Future<String?> walletPasswordDialog(
     ),
   );
 
-  isOpen = true;
-  popupManager.show();
-
-  while (isOpen) {
-    await Future<dynamic>.delayed(const Duration(milliseconds: 100));
-  }
-
+  // Completes when the dialog closes: by its buttons, the barrier or Back.
+  await popupManager.show();
   return password;
 }
 
@@ -60,7 +55,7 @@ Future<String?> walletPasswordDialog(
 /// This dialog stays open during the operation process and shows
 /// a loading indicator. The [onPasswordValidated] callback is called with
 /// the validated password and should return a Future that completes when
-/// the operation is finished.
+/// the operation is finished. Returns as soon as the dialog closes.
 Future<bool> walletPasswordDialogWithLoading(
   BuildContext context, {
   required Future<bool> Function(String password) onPasswordValidated,
@@ -72,19 +67,13 @@ Future<bool> walletPasswordDialogWithLoading(
 }) async {
   final currentWallet = context.read<AuthBloc>().state.currentUser?.wallet;
   wallet ??= currentWallet;
-  late PopupDispatcher popupManager;
-  bool isOpen = false;
+  late final PopupDispatcher popupManager;
+  void close() => popupManager.close();
   bool operationSuccessful = false;
-
-  void close() {
-    popupManager.close();
-    isOpen = false;
-  }
 
   popupManager = PopupDispatcher(
     context: context,
     width: _authorizationDialogWidth,
-    onDismiss: () => isOpen = false,
     popupContent: ScreenshotSensitive(
       child: PasswordDialogContentWithLoading(
         wallet: wallet,
@@ -102,12 +91,6 @@ Future<bool> walletPasswordDialogWithLoading(
     ),
   );
 
-  isOpen = true;
-  popupManager.show();
-
-  while (isOpen) {
-    await Future<dynamic>.delayed(const Duration(milliseconds: 100));
-  }
-
+  await popupManager.show();
   return operationSuccessful;
 }

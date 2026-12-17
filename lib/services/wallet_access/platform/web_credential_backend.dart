@@ -113,6 +113,7 @@ class WebCredentialBackend extends CredentialBackend {
       protection: _protection(result['protection']),
       deviceAuthentication: false,
       passkeyCandidate: result['passkeys'] == true,
+      passwordSave: result['passwordSave'] == true,
     );
   }
 

@@ -9,7 +9,7 @@ import 'package:web_dex/bloc/fiat/models/models.dart';
 import 'package:web_dex/model/coin_type.dart';
 
 class BanxaFiatProvider extends BaseFiatProvider {
-  BanxaFiatProvider({super.client});
+  BanxaFiatProvider({super.client, super.testMode});
   final String providerId = 'Banxa';
   final String apiEndpoint = '/api/v1/banxa';
   static final _log = Logger('BanxaFiatProvider');

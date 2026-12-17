@@ -3,13 +3,16 @@
 import unittest
 
 from verify_packaged_readers import (
-    DART_READERS, NATIVE_READERS, REQUIRED_ABIS, VerificationFailure,
-    inspect_payloads,
+    DART_READERS, MANIFEST_READERS, NATIVE_READERS, REQUIRED_ABIS,
+    VerificationFailure, inspect_payloads,
 )
 
 
 def fixture():
-    result = {"classes.dex": "\0".join(NATIVE_READERS).encode()}
+    result = {
+        "classes.dex": "\0".join(NATIVE_READERS).encode(),
+        "AndroidManifest.xml": "\0".join(MANIFEST_READERS).encode("utf-16-le"),
+    }
     for abi, machine in REQUIRED_ABIS.items():
         result[f"lib/{abi}/libapp.so"] = "\0".join(DART_READERS).encode()
         header = bytearray(20)
@@ -37,6 +40,13 @@ class PackagedReadersTest(unittest.TestCase):
         payloads = fixture()
         payloads["classes.dex"] = payloads["classes.dex"].replace(b"prepareDelete", b"")
         with self.assertRaisesRegex(VerificationFailure, "native_reader_missing"):
+            inspect_payloads(payloads)
+
+    def test_missing_storage_name_fails(self):
+        payloads = fixture()
+        payloads["AndroidManifest.xml"] = payloads["AndroidManifest.xml"].replace(
+            "gleec.wallet.credential.v1.".encode("utf-16-le"), b"")
+        with self.assertRaisesRegex(VerificationFailure, "storage_names_missing"):
             inspect_payloads(payloads)
 
     def test_wrong_engine_architecture_fails(self):

@@ -33,8 +33,8 @@ class SwapQuoteRequest extends Equatable {
   final double? slippage;
 
   /// Whether the answer is a price to look at and never one to start: [amount]
-  /// is more than the wallet holds, or no wallet is signed in. Sources skip
-  /// checks that need the funds.
+  /// is more than the wallet holds, the network coin for its fees is missing,
+  /// or no wallet is signed in. Sources skip checks that need the funds.
   final bool indicative;
 
   /// Whether no wallet is signed in, so only wallet-free sources are asked.

@@ -30,7 +30,6 @@
 		46EE6F490E97E5AFC4DB0001 /* WalletBackupKeychainStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 46EE6F490E97E5AFC4DB0002 /* WalletBackupKeychainStore.swift */; };
 		66C55A35351894218870ED96 /* Pods_Runner.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = CD053C180435D048EF8BEC30 /* Pods_Runner.framework */; };
 		78A318202AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage in Frameworks */ = {isa = PBXBuildFile; productRef = 78A3181F2AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage */; };
-		A918DD713B5D4E1B90930001 /* WalletCredentialVault.swift in Sources */ = {isa = PBXBuildFile; fileRef = A918DD713B5D4E1B90930002 /* WalletCredentialVault.swift */; };
 		B7C3E2A14F5D4E6B80920001 /* WalletPasskeyBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7C3E2A14F5D4E6B80920002 /* WalletPasskeyBridge.swift */; };
 		D60A10D52711A1B300EB58E3 /* CoreFoundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = D60A10D42711A1B300EB58E3 /* CoreFoundation.framework */; platformFilter = maccatalyst; };
 		D60A10D72711A1D000EB58E3 /* SystemConfiguration.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = D60A10D62711A1D000EB58E3 /* SystemConfiguration.framework */; platformFilter = maccatalyst; };
@@ -86,7 +85,6 @@
 		78E0A7A72DC9AD7400C4905E /* FlutterGeneratedPluginSwiftPackage */ = {isa = PBXFileReference; lastKnownFileType = wrapper; name = FlutterGeneratedPluginSwiftPackage; path = ephemeral/Packages/FlutterGeneratedPluginSwiftPackage; sourceTree = "<group>"; };
 		7AFA3C8E1D35360C0083082E /* Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Release.xcconfig; sourceTree = "<group>"; };
 		9740EEB21CF90195004384FC /* Debug.xcconfig */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xcconfig; path = Debug.xcconfig; sourceTree = "<group>"; };
-		A918DD713B5D4E1B90930002 /* WalletCredentialVault.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../ios/Runner/WalletCredentialVault.swift; sourceTree = SOURCE_ROOT; };
 		B22E0FE88244E793644BD65B /* Pods-Runner.debug-production.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Runner.debug-production.xcconfig"; path = "Target Support Files/Pods-Runner/Pods-Runner.debug-production.xcconfig"; sourceTree = "<group>"; };
 		B7C3E2A14F5D4E6B80920002 /* WalletPasskeyBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../ios/Runner/WalletPasskeyBridge.swift; sourceTree = SOURCE_ROOT; };
 		BC509CF635E02824A671F07F /* GoogleService-Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; name = "GoogleService-Info.plist"; path = "Runner/GoogleService-Info.plist"; sourceTree = "<group>"; };
@@ -179,7 +177,6 @@
 			children = (
 				33CC10F02044A3C60003C045 /* AppDelegate.swift */,
 				33CC11122044BFA00003C045 /* MainFlutterWindow.swift */,
-				A918DD713B5D4E1B90930002 /* WalletCredentialVault.swift */,
 				B7C3E2A14F5D4E6B80920002 /* WalletPasskeyBridge.swift */,
 				46EE6F490E97E5AFC4DB0002 /* WalletBackupKeychainStore.swift */,
 				45360ECB33097604D9C40002 /* GoogleDriveAuthBridge.swift */,
@@ -373,14 +370,10 @@
 			);
 			inputPaths = (
 				"${PODS_ROOT}/Target Support Files/Pods-Runner/Pods-Runner-frameworks.sh",
-				"${BUILT_PRODUCTS_DIR}/OrderedSet/OrderedSet.framework",
-				"${BUILT_PRODUCTS_DIR}/flutter_inappwebview_macos/flutter_inappwebview_macos.framework",
 				"${BUILT_PRODUCTS_DIR}/window_size/window_size.framework",
 			);
 			name = "[CP] Embed Pods Frameworks";
 			outputPaths = (
-				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/OrderedSet.framework",
-				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/flutter_inappwebview_macos.framework",
 				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/window_size.framework",
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -396,7 +389,6 @@
 			buildActionMask = 2147483647;
 			files = (
 				33CC11132044BFA00003C045 /* MainFlutterWindow.swift in Sources */,
-				A918DD713B5D4E1B90930001 /* WalletCredentialVault.swift in Sources */,
 				B7C3E2A14F5D4E6B80920001 /* WalletPasskeyBridge.swift in Sources */,
 				46EE6F490E97E5AFC4DB0001 /* WalletBackupKeychainStore.swift in Sources */,
 				45360ECB33097604D9C40001 /* GoogleDriveAuthBridge.swift in Sources */,

@@ -2,15 +2,18 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:logging/logging.dart';
+import 'package:komodo_device_vault/komodo_device_vault.dart'
+    hide DeviceUnlockMethod;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import '../wallet_access_types.dart';
 import 'credential_backend.dart';
-import 'credential_channel_failure.dart';
+import 'credential_vault_failure.dart';
 import 'passkey/passkey_authenticator.dart';
 import 'passkey/passkey_credential_backend.dart';
 import 'passkey/security_key/linux_security_key_authenticator.dart';
@@ -66,81 +69,60 @@ Future<bool> secretServiceOnSessionBus({
 
 enum _LinuxSecretService { present, absent, failed }
 
+/// The words the device's owner check shows. Installs before the SDK vault
+/// showed the same words from the app's own native code.
+const walletVaultPrompts = DeviceVaultPrompts(
+  unlock: 'Unlock your Gleec wallet',
+  protect: 'Protect your Gleec wallet',
+  enableBiometrics: 'Enable fingerprint unlock',
+  screenLockDescription: 'Use your device screen lock to unlock your wallet',
+  usePin: 'Use device PIN',
+);
+
+/// The Windows runner serves its own vault, with the SDK vault's protocol,
+/// on this channel. iOS, macOS and Android use the SDK plugin's channel.
+const windowsVaultChannel = MethodChannel('gleec.wallet/credential_vault');
+
 /// Native protected reads are performed by the OS, not by a Dart Boolean.
+/// iOS, macOS, Android and Windows go through the SDK's [DeviceVault].
 class NativeCredentialBackend extends CredentialBackend {
   /// [isLinux] stands in for the platform, so tests can take the channel
-  /// path on a Linux host.
+  /// path on a Linux host. [channel] replaces the platform vault's channel.
   NativeCredentialBackend({
     MethodChannel? channel,
     FlutterSecureStorage? linuxStorage,
     Future<Directory> Function()? supportDirectory,
     Future<bool> Function()? linuxSecretServicePresent,
     bool? isLinux,
-  }) : _channel =
-           channel ?? const MethodChannel('gleec.wallet/credential_vault'),
+  }) : _vault = DeviceVault(
+         prompts: walletVaultPrompts,
+         channel: channel ?? (Platform.isWindows ? windowsVaultChannel : null),
+       ),
        _isLinux = isLinux ?? Platform.isLinux,
        _linuxStorage = linuxStorage ?? const FlutterSecureStorage(),
        _supportDirectory = supportDirectory ?? getApplicationSupportDirectory,
        _linuxSecretServicePresent =
-           linuxSecretServicePresent ?? secretServiceOnSessionBus {
-    _channel.setMethodCallHandler((call) async {
-      if (call.method == 'deviceLocked') _deviceLocked.add(null);
-    });
-  }
+           linuxSecretServicePresent ?? secretServiceOnSessionBus;
 
-  final MethodChannel _channel;
+  final DeviceVault _vault;
   final bool _isLinux;
   final FlutterSecureStorage _linuxStorage;
   final Future<Directory> Function() _supportDirectory;
   final Future<bool> Function() _linuxSecretServicePresent;
-  final _deviceLocked = StreamController<void>.broadcast();
-  static final _log = Logger('DeviceUnlock');
   _LinuxSecretService? _linuxSecretService;
   @override
-  Stream<void> get deviceLocked => _deviceLocked.stream;
-
-  /// The native vaults serve one call at a time and refuse another as busy.
-  /// Status lookups run outside the access lock: one fired as a prompt
-  /// closes would take the slot the operation's next step needs. Calls wait
-  /// their turn here instead. A cancel goes at once, to reach the prompt it
-  /// cancels, and capabilities takes no slot.
-  Future<void>? _lastInLine;
+  Stream<void> get deviceLocked => _vault.deviceLocked;
 
   /// [enrolling] marks a call that creates or confirms device protection.
-  Future<T?> _invoke<T>(
-    String method, {
-    Map<String, Object?>? arguments,
-    bool enrolling = false,
-  }) {
-    Future<T?> send() =>
-        _call<T>(method, arguments: arguments, enrolling: enrolling);
-    if (method == 'cancel' || method == 'capabilities') return send();
-    final ahead = _lastInLine;
-    // With nothing in flight the call leaves now, before any later cancel.
-    final call = ahead == null ? send() : ahead.then((_) => send());
-    final settled = call.then<void>((_) {}, onError: (Object _) {});
-    _lastInLine = settled;
-    settled.whenComplete(() {
-      if (identical(_lastInLine, settled)) _lastInLine = null;
-    });
-    return call;
-  }
-
-  Future<T?> _call<T>(
-    String method, {
-    Map<String, Object?>? arguments,
+  Future<T> _vaultCall<T>(
+    Future<T> Function() call, {
     bool enrolling = false,
   }) async {
     try {
-      return await _channel.invokeMethod<T>(method, arguments);
-    } on MissingPluginException {
-      throw const WalletAccessException(WalletAccessFailure.unavailable);
-    } on PlatformException catch (error) {
-      _log.warning(
-        credentialChannelDiagnostic(method, error, enrolling: enrolling),
-      );
+      return await call();
+    } on DeviceVaultException catch (error) {
       throw WalletAccessException(
-        credentialChannelFailure(error.code, enrolling: enrolling),
+        credentialVaultFailure(error.failure, enrolling: enrolling),
       );
     }
   }
@@ -167,14 +149,17 @@ class NativeCredentialBackend extends CredentialBackend {
         unattendedReturn: true,
       );
     }
-    final result = await _invoke<Map>('capabilities');
-    if (result == null) {
-      throw const WalletAccessException(WalletAccessFailure.invalidResponse);
-    }
+    final result = await _vaultCall(_vault.capabilities);
     return CredentialCapabilities(
-      available: result['available'] == true,
-      protection: CredentialProtection.parse(result['protection']),
-      deviceAuthentication: result['deviceAuthentication'] == true,
+      available: result.available,
+      protection: CredentialProtection.parse(result.protection.name),
+      deviceAuthentication: result.deviceAuthentication,
+      unlockMethod: DeviceUnlockMethod.values.byName(result.unlockMethod.name),
+      // Only the iOS and Android vaults can save a password; Android
+      // versions before 14 answer unavailable.
+      passwordSave:
+          defaultTargetPlatform == TargetPlatform.iOS ||
+          defaultTargetPlatform == TargetPlatform.android,
     );
   }
 
@@ -188,12 +173,12 @@ class NativeCredentialBackend extends CredentialBackend {
         enrolled: false,
       );
     }
-    final result = await _invoke<Map>('metadata', arguments: {'key': key});
+    final result = await _vaultCall(() => _vault.metadata(key));
     if (result == null) return null;
     return CredentialRecordInfo(
-      protection: CredentialProtection.parse(result['protection']),
-      enrolled: result['enrolled'] == true,
-      revision: (result['revision'] as num?)?.toInt() ?? 0,
+      protection: CredentialProtection.parse(result.protection.name),
+      enrolled: result.enrolled,
+      revision: result.revision,
     );
   }
 
@@ -210,13 +195,12 @@ class NativeCredentialBackend extends CredentialBackend {
       await _linuxStorageOperation(() => _linuxWrite(key, value));
       return;
     }
-    await _invoke<void>(
-      'write',
-      arguments: {
-        'key': key,
-        'value': value,
-        'requireAuthentication': requireAuthentication,
-      },
+    await _vaultCall(
+      () => _vault.write(
+        key,
+        value,
+        requireAuthentication: requireAuthentication,
+      ),
       enrolling: requireAuthentication,
     );
   }
@@ -236,14 +220,13 @@ class NativeCredentialBackend extends CredentialBackend {
       return (await _linuxStorageOperation(() => _linuxRead(key)))?['value']
           as String?;
     }
-    return _invoke<String>(
-      'read',
-      arguments: {
-        'key': key,
-        'reason': reason,
-        'requireAuthentication': requireAuthentication,
-        if (purpose != null) 'purpose': purpose,
-      },
+    return _vaultCall(
+      () => _vault.read(
+        key,
+        reason: reason,
+        requireAuthentication: requireAuthentication,
+        purpose: purpose,
+      ),
       enrolling: purpose == 'verifyWrite',
     );
   }
@@ -251,10 +234,7 @@ class NativeCredentialBackend extends CredentialBackend {
   @override
   Future<String?> prepareDelete(String key, {required String reason}) async {
     if (_isLinux) return null;
-    return _invoke<String>(
-      'prepareDelete',
-      arguments: {'key': key, 'reason': reason},
-    );
+    return _vaultCall(() => _vault.prepareDelete(key, reason: reason));
   }
 
   @override
@@ -283,18 +263,12 @@ class NativeCredentialBackend extends CredentialBackend {
       });
       return;
     }
-    await _invoke<void>(
-      'delete',
-      arguments: {
-        'key': key,
-        if (authorization != null) 'authorization': authorization,
-      },
-    );
+    await _vaultCall(() => _vault.delete(key, authorization: authorization));
   }
 
   @override
   Future<void> cancel() async {
-    if (!_isLinux) await _invoke<void>('cancel');
+    if (!_isLinux) await _vaultCall(_vault.cancel);
   }
 
   @override
@@ -302,9 +276,8 @@ class NativeCredentialBackend extends CredentialBackend {
     if (_isLinux) {
       throw const WalletAccessException(WalletAccessFailure.unavailable);
     }
-    await _invoke<void>(
-      'repairInvalidated',
-      arguments: {'key': key, 'value': value, 'requireAuthentication': true},
+    await _vaultCall(
+      () => _vault.repairInvalidated(key, value),
       enrolling: true,
     );
   }
@@ -316,14 +289,19 @@ class NativeCredentialBackend extends CredentialBackend {
     required String title,
   }) async {
     if (_isLinux) return PasswordManagerOutcome.unavailable;
-    final result = await _invoke<String>(
-      'savePassword',
-      arguments: {'username': username, 'password': password, 'title': title},
+    final result = await _vaultCall(
+      () => _vault.savePassword(
+        username: username,
+        password: password,
+        title: title,
+      ),
     );
-    return PasswordManagerOutcome.values.firstWhere(
-      (item) => item.name == result,
-      orElse: () => PasswordManagerOutcome.unknown,
-    );
+    return switch (result) {
+      PasswordSaveOutcome.accepted => PasswordManagerOutcome.accepted,
+      PasswordSaveOutcome.declined => PasswordManagerOutcome.declined,
+      PasswordSaveOutcome.unknown => PasswordManagerOutcome.unknown,
+      PasswordSaveOutcome.unavailable => PasswordManagerOutcome.unavailable,
+    };
   }
 
   Future<File> _localFile(String key) async {
