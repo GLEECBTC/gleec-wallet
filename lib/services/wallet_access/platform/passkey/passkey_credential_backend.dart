@@ -85,6 +85,7 @@ class PasskeyCredentialBackend extends CredentialBackend {
           actual.available &&
           actual.unattendedReturn &&
           !actual.deviceAuthentication,
+      unlockMethod: actual.unlockMethod,
     );
   }
 
