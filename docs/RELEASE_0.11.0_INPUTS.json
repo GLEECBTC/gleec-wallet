@@ -1,20 +1,20 @@
 {
-  "status": "Review candidate with the published Solana catalog, wallet defaults, SwiftPM Apple builds and the Wallet-owned Windows engine. KDF is the v3.3.0-beta release bbe81f87 on kdf-internal main, and the bundled coins are 43c696e9; the final SDK pin is pending.",
+  "status": "Review candidate with the published Solana catalog, wallet defaults, SwiftPM Apple builds and the Wallet-owned Windows engine. KDF is the v3.3.0-beta release bbe81f87 on kdf-internal main, and the bundled coins are 43c696e9. On 17 December dev was merged in, with SDK release-0.10.0 at c8dc3a10 (SDK dev 41644de2 merged in); the final SDK pin is pending.",
   "prepared_on": "2026-12-02",
-  "updated_on": "2026-12-14",
+  "updated_on": "2026-12-17",
   "app": {
     "version": "0.11.0+0",
     "release_branch": "release-0.11.0",
-    "dev_source": "2f7d6b4a06be7258c70ed23128270cf13c9e9f6f",
+    "dev_source": "20505c3ac6a6344af9e552530459639f3c80564c",
     "previous_published_tag": "0.10.0",
     "previous_main": "74aba090005868240bb90f63446e4223a2d766ad",
-    "lockfile_sha256": "eac565cd3729c15543b666eb72d714d4c38a0f478ce4837643da16545ef1c3d8",
+    "lockfile_sha256": "c57216b0918426cfa01179d90dc39c6747374922aeb7c8ef4002b7d659f43f29",
     "initial_dev_source": "2fc929d27a5c46dce454d12d74dbab5ad2b5b3bd",
     "initial_rc_commit": "4a4f66f52631493f7e30ad5b3234f649686061fc"
   },
   "sdk": {
-    "preview_commit": "09d0294a4b6ab44e35a185b5845383399c9f14ac",
-    "previous_preview_commit": "79c0857be9daee37fa0c13e63d73d3b9c2263e92",
+    "preview_commit": "c8dc3a101ccc0ff798002404cc6208c06daccff6",
+    "previous_preview_commit": "09d0294a4b6ab44e35a185b5845383399c9f14ac",
     "package_version": "0.10.0",
     "final_main_pin": null,
     "initial_preview_commit": "9eddb263168c0e4e5de7d06d96558efc33dc345c"
