@@ -153,6 +153,8 @@ import 'shared/widgets/scale_down_or_scroll_test.dart'
     as scale_down_or_scroll_test;
 import 'shared/screenshot/capture_protected_test.dart'
     as capture_protected_test;
+import 'services/device/windows_device_controls_test.dart'
+    as windows_device_controls_test;
 import 'services/clipboard/secret_clipboard_platform_test.dart'
     as secret_clipboard_platform_test;
 import 'services/clipboard/secret_clipboard_test.dart' as secret_clipboard_test;
@@ -794,6 +796,7 @@ void main() {
   feedback_diagnostics_test.main();
   feedback_screenshot_privacy_test.main();
   group('capture_protected_test', capture_protected_test.main);
+  group('windows_device_controls_test', windows_device_controls_test.main);
   secret_clipboard_test.main();
   secret_clipboard_platform_test.main();
   private_key_export_bloc_test.main();
