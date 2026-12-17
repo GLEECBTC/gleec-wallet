@@ -72,13 +72,25 @@ commit.
     share sheet.
 12. iPhone: the build's upload record in App Store Connect shows no processing
     warnings.
+13. On a device that still has the previous 0.11.0 test build, set up device
+    unlock there, then install this build over it. One Face ID or Touch ID
+    prompt unlocks the wallet, without setting device unlock up again.
+    Cancelling that prompt leaves the wallet locked and still offers
+    "Use password", and removing that wallet completes without an error.
 
 ## Android phone
 
 1. A screenshot or recording of the phrase screen comes out black.
-2. Create a wallet: it opens, and the offer to save the password asks for no
-   extra screen-lock confirmation.
+2. Create a wallet on Android 11 or later: two screen-lock confirmations
+   (protecting the password, then the check that it was stored), none for the
+   offer to save it, and the wallet opens. Android 14 and later also show the
+   save sheet; older versions show nothing more.
 3. With 3-button navigation, the Send sheet's last asset scrolls into view.
+4. On a phone that still has the previous 0.11.0 test build, set up device
+   unlock there, then install this build over it. One screen-lock confirmation
+   unlocks the wallet, without setting device unlock up again. Cancelling it
+   leaves the wallet locked and still offers "Use password", and removing that
+   wallet completes without an error.
 
 ## Windows PC
 
@@ -87,8 +99,9 @@ commit.
    screen, captures show the app again.
 2. Copy the phrase, then open clipboard history (Win+V): the phrase isn't
    there, and it is gone from the clipboard about a minute later.
-3. Create a wallet with Windows Hello: one Hello prompt, and no attempt to save
-   the password.
+3. Create a wallet with Windows Hello: two Hello prompts (protecting the
+   password, then the check that it was stored), and no attempt to save the
+   password.
 
 Linux has no way to keep a window out of screen captures, so it has no capture
 check.
