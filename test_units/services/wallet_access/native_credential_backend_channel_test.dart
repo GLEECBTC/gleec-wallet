@@ -4,12 +4,21 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:komodo_defi_types/komodo_defi_type_utils.dart';
+import 'package:komodo_device_vault/komodo_device_vault.dart'
+    show DeviceVaultFailure, deviceVaultDiagnostic, deviceVaultFailure;
 import 'package:logging/logging.dart';
-import 'package:web_dex/services/wallet_access/platform/credential_channel_failure.dart';
+import 'package:web_dex/services/wallet_access/platform/credential_vault_failure.dart';
 import 'package:web_dex/services/wallet_access/platform/native_credential_backend.dart';
 import 'package:web_dex/services/wallet_access/wallet_access_types.dart';
 
 const _key = 'immutable-entry.credential';
+const _prompts = {
+  'unlock': 'Unlock your Gleec wallet',
+  'protect': 'Protect your Gleec wallet',
+  'enableBiometrics': 'Enable fingerprint unlock',
+  'screenLockDescription': 'Use your device screen lock to unlock your wallet',
+  'usePin': 'Use device PIN',
+};
 
 Matcher _fails(WalletAccessFailure failure) => throwsA(
   isA<WalletAccessException>().having(
@@ -22,97 +31,57 @@ Matcher _fails(WalletAccessFailure failure) => throwsA(
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  group('credential channel error codes', () {
+  group('device vault failures', () {
     test('an interrupted prompt fails enrolment and cancels anything else', () {
       expect(
-        credentialChannelFailure('interrupted', enrolling: true),
+        credentialVaultFailure(DeviceVaultFailure.interrupted, enrolling: true),
         WalletAccessFailure.unavailable,
       );
       expect(
-        credentialChannelFailure('interrupted', enrolling: false),
+        credentialVaultFailure(
+          DeviceVaultFailure.interrupted,
+          enrolling: false,
+        ),
         WalletAccessFailure.canceled,
       );
     });
 
-    test('a user cancellation stays a cancellation in both cases', () {
-      for (final enrolling in [true, false]) {
-        for (final code in ['canceled', 'cancelled']) {
-          expect(
-            credentialChannelFailure(code, enrolling: enrolling),
-            WalletAccessFailure.canceled,
-          );
-        }
-      }
-    });
-
-    test('the remaining codes keep their closed mapping', () {
+    test('the remaining failures keep their closed mapping', () {
       const expected = {
-        'unavailable': WalletAccessFailure.unavailable,
-        'invalidated': WalletAccessFailure.invalidated,
-        'lockedOut': WalletAccessFailure.lockedOut,
-        'busy': WalletAccessFailure.busy,
-        'storageFailed': WalletAccessFailure.storageFailed,
-        'anything-else': WalletAccessFailure.storageFailed,
+        DeviceVaultFailure.canceled: WalletAccessFailure.canceled,
+        DeviceVaultFailure.unavailable: WalletAccessFailure.unavailable,
+        DeviceVaultFailure.invalidated: WalletAccessFailure.invalidated,
+        DeviceVaultFailure.lockedOut: WalletAccessFailure.lockedOut,
+        DeviceVaultFailure.busy: WalletAccessFailure.busy,
+        DeviceVaultFailure.storageFailed: WalletAccessFailure.storageFailed,
+        DeviceVaultFailure.invalidResponse: WalletAccessFailure.invalidResponse,
       };
       for (final enrolling in [true, false]) {
-        for (final MapEntry(key: code, value: failure) in expected.entries) {
-          expect(credentialChannelFailure(code, enrolling: enrolling), failure);
+        for (final MapEntry(key: vault, value: failure) in expected.entries) {
+          expect(credentialVaultFailure(vault, enrolling: enrolling), failure);
         }
       }
     });
   });
 
   group('vault failure diagnostics', () {
-    test('keep only a known step and a numeric status', () {
-      final line = credentialChannelDiagnostic(
+    test('the persisted diagnostics keep the vault line whole', () {
+      final line = deviceVaultDiagnostic(
         'metadata',
-        PlatformException(
-          code: 'unavailable',
-          message: 'free text the vault must never be trusted with',
-          details: {'phase': 'attributes', 'status': -25308, 'key': _key},
+        deviceVaultFailure(
+          PlatformException(
+            code: 'unavailable',
+            message: 'free text the vault must never be trusted with',
+            details: {'phase': 'attributes', 'status': -25308, 'key': _key},
+          ),
         ),
-        enrolling: false,
       );
       expect(
         line,
         'Vault operation=metadata result=unavailable '
         'phase=attributes status=-25308',
       );
-      // The persisted diagnostics keep the line whole.
       expect(DiagnosticSanitizer.sanitizeMessage(line), line);
-    });
-
-    test('drop unknown steps, text statuses and loose details', () {
-      expect(
-        credentialChannelDiagnostic(
-          'read',
-          PlatformException(
-            code: 'storageFailed',
-            details: {'phase': 'mnemonic', 'status': '-1'},
-          ),
-          enrolling: false,
-        ),
-        'Vault operation=read result=storageFailed',
-      );
-      expect(
-        credentialChannelDiagnostic(
-          'read',
-          PlatformException(
-            code: 'interrupted',
-            details: {'phase': 'verifyWrite'},
-          ),
-          enrolling: true,
-        ),
-        'Vault operation=read result=interrupted phase=verifyWrite',
-      );
-      expect(
-        credentialChannelDiagnostic(
-          'write',
-          PlatformException(code: 'canceled', details: 'raw text'),
-          enrolling: true,
-        ),
-        'Vault operation=write result=canceled',
-      );
     });
 
     test('a failed vault call logs that line and nothing else', () async {
@@ -141,7 +110,7 @@ void main() {
 
       final logged = [
         for (final record in records)
-          if (record.loggerName == 'DeviceUnlock') record,
+          if (record.loggerName == 'DeviceVault') record,
       ];
       expect(logged.map((record) => record.message), [
         'Vault operation=metadata result=unavailable '
@@ -190,6 +159,7 @@ void main() {
         'key': _key,
         'value': 'value',
         'requireAuthentication': true,
+        'prompts': _prompts,
       });
     });
 
@@ -201,6 +171,7 @@ void main() {
         'reason': 'Confirm wallet protection',
         'requireAuthentication': true,
         'purpose': 'verifyWrite',
+        'prompts': _prompts,
       });
     });
 
@@ -241,6 +212,127 @@ void main() {
         _fails(WalletAccessFailure.canceled),
       );
       await expectLater(readback(), _fails(WalletAccessFailure.canceled));
+    });
+  });
+
+  group('native credential answers', () {
+    const channel = MethodChannel('test/credential-vault-answers');
+    late Object? Function(MethodCall) reply;
+    late NativeCredentialBackend backend;
+
+    setUp(() {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async => reply(call));
+      backend = NativeCredentialBackend(channel: channel, isLinux: false);
+    });
+    tearDown(() {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, null);
+    });
+
+    test('capabilities carry the device unlock method', () async {
+      reply = (_) => {
+        'available': true,
+        'protection': 'authenticationBound',
+        'deviceAuthentication': true,
+        'unlockMethod': 'faceId',
+      };
+      final capabilities = await backend.capabilities();
+      expect(capabilities.protection, CredentialProtection.authenticationBound);
+      expect(capabilities.deviceAuthentication, isTrue);
+      expect(capabilities.unlockMethod, DeviceUnlockMethod.faceId);
+      // The Windows vault names no method.
+      reply = (_) => {'available': true, 'protection': 'osAccountProtected'};
+      expect(
+        (await backend.capabilities()).unlockMethod,
+        DeviceUnlockMethod.device,
+      );
+    });
+
+    test('a record keeps its protection, enrolment and revision', () async {
+      reply = (_) => {
+        'protection': 'authenticationBound',
+        'enrolled': true,
+        'revision': 4,
+      };
+      final record = (await backend.metadata(_key))!;
+      expect(record.protection, CredentialProtection.authenticationBound);
+      expect(record.enrolled, isTrue);
+      expect(record.revision, 4);
+      reply = (_) => {'protection': 'passkey', 'enrolled': true};
+      await expectLater(
+        backend.metadata(_key),
+        _fails(WalletAccessFailure.invalidResponse),
+      );
+    });
+
+    test('password manager outcomes keep their names', () async {
+      for (final outcome in [
+        'accepted',
+        'declined',
+        'unknown',
+        'unavailable',
+      ]) {
+        reply = (_) => outcome;
+        expect(
+          (await backend.savePassword(
+            username: 'u',
+            password: 'p',
+            title: 't',
+          )).name,
+          outcome,
+        );
+      }
+    });
+  });
+
+  group('vault storage names', () {
+    // Existing records live under the names the app's own vault used. A
+    // missing setting would move the SDK vault to its defaults and hide them.
+    test('iOS and macOS keep the Keychain service', () {
+      for (final path in ['ios/Runner/Info.plist', 'macos/Runner/Info.plist']) {
+        final plist = File(path).readAsStringSync();
+        expect(
+          plist,
+          contains(
+            '<key>DeviceVaultKeychainService</key>\n'
+            '\t<string>com.gleec.wallet.credential-vault.v1</string>',
+          ),
+          reason: path,
+        );
+        expect(plist, isNot(contains('DeviceVaultKeychainGroup')));
+      }
+      expect(
+        File('ios/Runner/Info.plist').readAsStringSync(),
+        contains(
+          '<key>DeviceVaultPasswordDomain</key>\n'
+          '\t<string>dex.gleec.com</string>',
+        ),
+      );
+    });
+
+    test('Android keeps the preferences file and key prefix', () {
+      final manifest = File('android/app/src/main/AndroidManifest.xml')
+          .readAsStringSync()
+          .replaceAll(RegExp(r'\s+'), ' ');
+      expect(
+        manifest,
+        contains(
+          'android:name="com.komodo.devicevault.PREFERENCES" '
+          'android:value="gleec_wallet_credential_vault_v1"',
+        ),
+      );
+      expect(
+        manifest,
+        contains(
+          'android:name="com.komodo.devicevault.KEY_PREFIX" '
+          'android:value="gleec.wallet.credential.v1."',
+        ),
+      );
+    });
+
+    test('the prompts keep the app vault words', () {
+      expect(walletVaultPrompts.toMap(), _prompts);
     });
   });
 

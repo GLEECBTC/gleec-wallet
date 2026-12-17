@@ -161,6 +161,7 @@ class WalletAccessService {
       existingPasskeyCandidate:
           _existingPasskeyEnrollment && actual.existingPasskeyCandidate,
       unattendedReturn: actual.unattendedReturn,
+      unlockMethod: actual.unlockMethod,
     );
   }
 
