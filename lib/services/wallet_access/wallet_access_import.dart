@@ -30,7 +30,11 @@ extension _ManagedImport on WalletAccessService {
     try {
       await unlockCoordinator.runSystemPrompt(
         () => _backend.write(key, password, requireAuthentication: protected),
+        // An owner check can reply while its sheet still covers the app.
+        // Keep the ceremony owned until the app is active again.
+        waitForForeground: protected,
       );
+      _ensureRevision(revision);
       if (await unlockCoordinator.runSystemPrompt(
             () => _backend.read(
               key,
@@ -38,6 +42,7 @@ extension _ManagedImport on WalletAccessService {
               purpose: 'verifyWrite',
               requireAuthentication: protected,
             ),
+            waitForForeground: protected,
           ) !=
           password) {
         throw const WalletAccessException(WalletAccessFailure.storageFailed);

@@ -64,10 +64,14 @@ class DockerBuildTest(unittest.TestCase):
         self.git("-c", "user.name=Test", "-c", "user.email=test@example.invalid",
                  "commit", "-qm", "fixture", cwd=cwd)
 
-    def build(self, target="linux"):
+    def build(self, target="linux", mode="release"):
         return subprocess.run(["bash", str(ROOT / ".docker/build.sh"),
-                               target, "release"], cwd=self.work,
+                               target, mode], cwd=self.work,
                               env=self.env, capture_output=True, text=True)
+
+    def docker_runs(self):
+        calls = [json.loads(line) for line in self.calls.read_text().splitlines()]
+        return [call for call in calls if call[0] == "run"]
 
     def test_preserves_tracked_and_untracked_sdk_work(self):
         tracked = self.work / "sdk/tracked.txt"
@@ -204,6 +208,29 @@ class DockerBuildTest(unittest.TestCase):
         self.assertIn("prepare_wallet_web_assets.py: error:", result.stderr)
         self.assertEqual(helper.read_text(), "<script>unreviewed()</script>")
         self.assertEqual(self.build("linux").returncode, 0)
+
+    def test_linux_bundle_is_checked_in_the_image_that_built_it(self):
+        for mode in ("release", "debug"):
+            self.calls.unlink(missing_ok=True)
+            result = self.build("linux", mode)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            _, check = self.docker_runs()
+            self.assertIn(str(self.work.resolve()) + ":/app:ro", check)
+            self.assertEqual(check[-4:], ["komodo/komodo-wallet:latest", "python3",
+                                          "tool/verify_linux_runtime.py",
+                                          f"build/linux/x64/{mode}/bundle"])
+
+    def test_linux_bundle_without_the_security_key_bridge_fails_the_build(self):
+        self.executable("docker", "#!/usr/bin/env python3\n"
+                        "import sys\n"
+                        "sys.exit(7 if 'tool/verify_linux_runtime.py' in sys.argv else 0)\n")
+        self.assertEqual(self.build("linux").returncode, 7)
+
+    def test_other_targets_skip_the_linux_bundle_check(self):
+        for target in ("web", "apk"):
+            self.calls.unlink(missing_ok=True)
+            self.assertEqual(self.build(target).returncode, 0)
+            self.assertEqual(len(self.docker_runs()), 1)
 
 
 if __name__ == "__main__":

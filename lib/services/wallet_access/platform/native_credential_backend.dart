@@ -4,11 +4,13 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:logging/logging.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import '../wallet_access_types.dart';
 import 'credential_backend.dart';
+import 'credential_channel_failure.dart';
 import 'passkey/passkey_authenticator.dart';
 import 'passkey/passkey_credential_backend.dart';
 import 'passkey/security_key/linux_security_key_authenticator.dart';
@@ -26,23 +28,6 @@ CredentialBackend createCredentialBackend() => PasskeyCredentialBackend(
     defaultValue: PasskeyCredentialBackend.relyingParty,
   ),
 );
-
-/// Maps a native channel error code. `interrupted` means the OS dismissed the
-/// prompt (a call, an app switch, the device locking): the user declined
-/// nothing, so an enrolment must fail rather than read it as "set up later".
-WalletAccessFailure credentialChannelFailure(
-  String code, {
-  required bool enrolling,
-}) => switch (code) {
-  'canceled' || 'cancelled' => WalletAccessFailure.canceled,
-  'interrupted' =>
-    enrolling ? WalletAccessFailure.unavailable : WalletAccessFailure.canceled,
-  'unavailable' => WalletAccessFailure.unavailable,
-  'invalidated' => WalletAccessFailure.invalidated,
-  'lockedOut' => WalletAccessFailure.lockedOut,
-  'busy' => WalletAccessFailure.busy,
-  _ => WalletAccessFailure.storageFailed,
-};
 
 /// Whether a Secret Service provider owns, or can be started for, its name on
 /// the session bus. False when the bus cannot be asked: the unattended tier
@@ -83,13 +68,17 @@ enum _LinuxSecretService { present, absent, failed }
 
 /// Native protected reads are performed by the OS, not by a Dart Boolean.
 class NativeCredentialBackend extends CredentialBackend {
+  /// [isLinux] stands in for the platform, so tests can take the channel
+  /// path on a Linux host.
   NativeCredentialBackend({
     MethodChannel? channel,
     FlutterSecureStorage? linuxStorage,
     Future<Directory> Function()? supportDirectory,
     Future<bool> Function()? linuxSecretServicePresent,
+    bool? isLinux,
   }) : _channel =
            channel ?? const MethodChannel('gleec.wallet/credential_vault'),
+       _isLinux = isLinux ?? Platform.isLinux,
        _linuxStorage = linuxStorage ?? const FlutterSecureStorage(),
        _supportDirectory = supportDirectory ?? getApplicationSupportDirectory,
        _linuxSecretServicePresent =
@@ -100,16 +89,44 @@ class NativeCredentialBackend extends CredentialBackend {
   }
 
   final MethodChannel _channel;
+  final bool _isLinux;
   final FlutterSecureStorage _linuxStorage;
   final Future<Directory> Function() _supportDirectory;
   final Future<bool> Function() _linuxSecretServicePresent;
   final _deviceLocked = StreamController<void>.broadcast();
+  static final _log = Logger('DeviceUnlock');
   _LinuxSecretService? _linuxSecretService;
   @override
   Stream<void> get deviceLocked => _deviceLocked.stream;
 
+  /// The native vaults serve one call at a time and refuse another as busy.
+  /// Status lookups run outside the access lock: one fired as a prompt
+  /// closes would take the slot the operation's next step needs. Calls wait
+  /// their turn here instead. A cancel goes at once, to reach the prompt it
+  /// cancels, and capabilities takes no slot.
+  Future<void>? _lastInLine;
+
   /// [enrolling] marks a call that creates or confirms device protection.
   Future<T?> _invoke<T>(
+    String method, {
+    Map<String, Object?>? arguments,
+    bool enrolling = false,
+  }) {
+    Future<T?> send() =>
+        _call<T>(method, arguments: arguments, enrolling: enrolling);
+    if (method == 'cancel' || method == 'capabilities') return send();
+    final ahead = _lastInLine;
+    // With nothing in flight the call leaves now, before any later cancel.
+    final call = ahead == null ? send() : ahead.then((_) => send());
+    final settled = call.then<void>((_) {}, onError: (Object _) {});
+    _lastInLine = settled;
+    settled.whenComplete(() {
+      if (identical(_lastInLine, settled)) _lastInLine = null;
+    });
+    return call;
+  }
+
+  Future<T?> _call<T>(
     String method, {
     Map<String, Object?>? arguments,
     bool enrolling = false,
@@ -119,6 +136,9 @@ class NativeCredentialBackend extends CredentialBackend {
     } on MissingPluginException {
       throw const WalletAccessException(WalletAccessFailure.unavailable);
     } on PlatformException catch (error) {
+      _log.warning(
+        credentialChannelDiagnostic(method, error, enrolling: enrolling),
+      );
       throw WalletAccessException(
         credentialChannelFailure(error.code, enrolling: enrolling),
       );
@@ -127,7 +147,7 @@ class NativeCredentialBackend extends CredentialBackend {
 
   @override
   Future<CredentialCapabilities> capabilities() async {
-    if (Platform.isLinux) {
+    if (_isLinux) {
       try {
         await _linuxStorage.read(key: 'gleec.credential.capability');
         _linuxSecretService = _LinuxSecretService.present;
@@ -160,7 +180,7 @@ class NativeCredentialBackend extends CredentialBackend {
 
   @override
   Future<CredentialRecordInfo?> metadata(String key) async {
-    if (Platform.isLinux) {
+    if (_isLinux) {
       final record = await _linuxStorageOperation(() => _linuxRead(key));
       if (record == null) return null;
       return CredentialRecordInfo(
@@ -183,7 +203,7 @@ class NativeCredentialBackend extends CredentialBackend {
     String value, {
     required bool requireAuthentication,
   }) async {
-    if (Platform.isLinux) {
+    if (_isLinux) {
       if (requireAuthentication) {
         throw const WalletAccessException(WalletAccessFailure.unavailable);
       }
@@ -209,7 +229,7 @@ class NativeCredentialBackend extends CredentialBackend {
     bool automatic = false,
     String? purpose,
   }) async {
-    if (Platform.isLinux) {
+    if (_isLinux) {
       if (requireAuthentication) {
         throw const WalletAccessException(WalletAccessFailure.unavailable);
       }
@@ -230,7 +250,7 @@ class NativeCredentialBackend extends CredentialBackend {
 
   @override
   Future<String?> prepareDelete(String key, {required String reason}) async {
-    if (Platform.isLinux) return null;
+    if (_isLinux) return null;
     return _invoke<String>(
       'prepareDelete',
       arguments: {'key': key, 'reason': reason},
@@ -239,7 +259,7 @@ class NativeCredentialBackend extends CredentialBackend {
 
   @override
   Future<void> delete(String key, {String? authorization}) async {
-    if (Platform.isLinux) {
+    if (_isLinux) {
       await _linuxStorageOperation(() async {
         // Removal must cover both initial storage tiers, never ignore a failed
         // deletion when upgrading wallet protection. Keep the policy marker
@@ -274,12 +294,12 @@ class NativeCredentialBackend extends CredentialBackend {
 
   @override
   Future<void> cancel() async {
-    if (!Platform.isLinux) await _invoke<void>('cancel');
+    if (!_isLinux) await _invoke<void>('cancel');
   }
 
   @override
   Future<void> repairInvalidated(String key, String value) async {
-    if (Platform.isLinux) {
+    if (_isLinux) {
       throw const WalletAccessException(WalletAccessFailure.unavailable);
     }
     await _invoke<void>(
@@ -295,7 +315,7 @@ class NativeCredentialBackend extends CredentialBackend {
     required String password,
     required String title,
   }) async {
-    if (Platform.isLinux) return PasswordManagerOutcome.unavailable;
+    if (_isLinux) return PasswordManagerOutcome.unavailable;
     final result = await _invoke<String>(
       'savePassword',
       arguments: {'username': username, 'password': password, 'title': title},

@@ -80,7 +80,7 @@ class _WalletAuthorizationFormState extends State<WalletAuthorizationForm>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (lifecycleLeavesApp(state)) _password.clear();
+    if (lifecycleDiscardsTypedPassword(state)) _password.clear();
   }
 
   @override

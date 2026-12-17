@@ -170,8 +170,10 @@ void main() {
         ),
         title: 'Transaction reverted',
         body:
-            "The network rejected this transaction. Your ETH didn't leave; the "
-            'network fee was spent.',
+            'The price most likely moved past your slippage limit before the '
+            "swap confirmed. Your ETH didn't leave; the network fee was spent. "
+            'If the price is still moving, raise slippage before you try '
+            'again.',
         funds: "Your ETH didn't leave. Network fees were spent.",
         actions: ['Try again', 'View on Explorer'],
       ),
@@ -179,8 +181,10 @@ void main() {
         snapshot: failure(SwapFailureReason.reverted, feesOnly),
         title: 'Transaction reverted',
         body:
-            "The network rejected this transaction. Your ETH didn't leave; the "
-            'network fee was spent.',
+            'The price most likely moved past your slippage limit before the '
+            "swap confirmed. Your ETH didn't leave; the network fee was spent. "
+            'If the price is still moving, raise slippage before you try '
+            'again.',
         funds: "Your ETH didn't leave. Network fees were spent.",
         actions: ['Try again'],
       ),

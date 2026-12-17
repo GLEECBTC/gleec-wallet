@@ -9,6 +9,11 @@
   - The first start after the update puts the old folder aside as `.kdf.moved`, copies the data, checks every file, and leaves a `README.txt` in `Documents\.kdf` saying where it went. If the copy can't finish, for example because OneDrive is offline, the old folder goes back, the wallet keeps working from Documents, and the next start tries again.
   - After a successful wallet open from the new folder and a seven-day grace period, cleanup removes unchanged files from `.kdf.moved`. A running wallet engine defers cleanup.
   - If you back up `Documents\.kdf` yourself, back up the new folder or your recovery phrase instead. To use one wallet on several computers that share OneDrive, update each of them within that week.
+- **Copied Recovery Phrases and Private Keys Leave the Clipboard** ([@CharlVS]) — Copying a recovery phrase or private key marks the copy as sensitive and clears it from the clipboard about a minute later, unless something else was copied since. The confirmation asks you to paste within a minute.
+  - Android 13 and later hide the copy in the clipboard preview. On Android the copy is cleared once the wallet is back in front, because Android lets only the app in front check the clipboard.
+  - iPhone and iPad keep the copy off your other Apple devices, and it expires after a minute even if the wallet is closed. Macs also keep it off your other devices and ask clipboard managers not to show or keep it.
+  - Windows clears the copy after a minute, but clipboard history and cloud clipboard, if turned on, can still record it. On the web and Linux, copying works as before.
+  - Copying the phrase still doesn't count as backing it up.
 
 ## 🎨 UI/UX Improvements
 

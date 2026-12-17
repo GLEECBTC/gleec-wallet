@@ -90,6 +90,8 @@ import 'views/settings/password_update_provider_test.dart'
     as password_update_provider_tests;
 import 'views/settings/wallet_removal_section_test.dart'
     as wallet_removal_section_tests;
+import 'views/settings/settings_menu_layout_test.dart'
+    as settings_menu_layout_test;
 import 'tests/integration_test_runner_test.dart'
     as integration_test_runner_test;
 import 'tests/mm2/prefetch_native_kdf_test.dart' as prefetch_native_kdf_test;
@@ -115,6 +117,8 @@ import 'views/common/wallet_access/wallet_lock_screen_test.dart'
     as wallet_lock_screen_test;
 import 'views/common/wallet_access/wallet_authorization_form_test.dart'
     as wallet_authorization_form_test;
+import 'views/common/wallet_access/password_autofill_test.dart'
+    as password_autofill_test;
 
 import 'services/file_loader/diagnostic_artifacts_test.dart'
     as diagnostic_artifacts_test;
@@ -147,6 +151,11 @@ import 'theme/theme_color_roles_test.dart' as theme_color_roles_test;
 import 'shared/widgets/auto_scroll_text_test.dart' as auto_scroll_text_test;
 import 'shared/widgets/scale_down_or_scroll_test.dart'
     as scale_down_or_scroll_test;
+import 'shared/screenshot/capture_protected_test.dart'
+    as capture_protected_test;
+import 'services/clipboard/secret_clipboard_platform_test.dart'
+    as secret_clipboard_platform_test;
+import 'services/clipboard/secret_clipboard_test.dart' as secret_clipboard_test;
 import 'shared/widgets/notice_banner_test.dart' as notice_banner_test;
 import 'shared/widgets/reduced_motion_scope_test.dart'
     as reduced_motion_scope_test;
@@ -157,6 +166,9 @@ import 'views/wallets_manager/widgets/inline_legal_acceptance_test.dart'
 
 import 'services/initializer/app_error_handling_test.dart'
     as app_error_handling_test;
+import 'services/initializer/startup_failure_test.dart' as startup_failure_test;
+import 'views/startup_failure/startup_failure_page_test.dart'
+    as startup_failure_page_test;
 import 'services/storage/app_storage_test.dart' as app_storage_test;
 import 'tests/fiat/fiat_provider_availability_test.dart'
     as fiat_provider_availability_test;
@@ -207,6 +219,8 @@ import 'tests/fiat/fiat_default_preference_test.dart'
 import 'tests/fiat/tron_fiat_mapping_test.dart' as tron_fiat_mapping_test;
 import 'tests/fiat/fiat_provider_failure_test.dart'
     as fiat_provider_failure_test;
+import 'tests/fiat/fiat_provider_credentials_test.dart'
+    as fiat_provider_credentials_test;
 import 'tests/mm2/lifi_proxy_url_test.dart' as lifi_proxy_url_test;
 import 'tests/mm2/prefetch_native_kdf_test.dart' as prefetch_native_kdf_test;
 import 'tests/mm2/sdk_build_manifest_test.dart' as sdk_build_manifest_test;
@@ -647,6 +661,8 @@ import 'tests/wallet/coin_activation_state_bridge_test.dart';
 import 'tests/auth/auth_bloc_test.dart';
 import 'tests/wallet/wallet_operation_identity_test.dart';
 import 'tests/wallet/wallet_data_loader_test.dart' as wallet_data_loader_test;
+import 'tests/wallet/wallet_home/wallet_asset_picker_sheet_test.dart'
+    as wallet_asset_picker_sheet_test;
 import 'tests/wallet/wallet_home/wallet_home_assets_test.dart'
     as wallet_home_assets_test;
 import 'tests/wallet/wallet_home/wallet_home_hero_test.dart'
@@ -729,6 +745,7 @@ void main() {
   group('backup_stores_test', backup_stores_test.main);
   group('wallet_lock_screen_test', wallet_lock_screen_test.main);
   group('wallet_authorization_form_test', wallet_authorization_form_test.main);
+  group('password_autofill_test', password_autofill_test.main);
   auth_setup_flow_test.main();
   wallet_protection_bloc_test.main();
   swap_submission_lock_test.main();
@@ -759,6 +776,7 @@ void main() {
   passkey_replacement_section_tests.main();
   password_update_provider_tests.main();
   wallet_removal_section_tests.main();
+  group('settings_menu_layout_test', settings_menu_layout_test.main);
   solana_build_config_test.main();
   solana_trade_dispatch_test.main();
   mm2_initialization_test.main();
@@ -775,6 +793,9 @@ void main() {
   app_feedback_wrapper_test.main();
   feedback_diagnostics_test.main();
   feedback_screenshot_privacy_test.main();
+  group('capture_protected_test', capture_protected_test.main);
+  secret_clipboard_test.main();
+  secret_clipboard_platform_test.main();
   private_key_export_bloc_test.main();
   private_key_export_delivery_test.main();
   private_key_export_service_test.main();
@@ -788,6 +809,8 @@ void main() {
   auto_scroll_text_test.main();
   scale_down_or_scroll_test.main();
   app_error_handling_test.main();
+  startup_failure_test.main();
+  startup_failure_page_test.main();
   app_storage_test.main();
   fiat_provider_availability_test.main();
   legacy_migration_cleanup_plate_test.main();
@@ -901,6 +924,7 @@ void main() {
   testAuthBloc();
   testWalletOperationIdentity();
   wallet_data_loader_test.main();
+  wallet_asset_picker_sheet_test.main();
   wallet_home_assets_test.main();
   wallet_home_hero_test.main();
   wallet_home_logic_test.main();
@@ -963,6 +987,7 @@ void main() {
   fiat_default_preference_test.main();
   tron_fiat_mapping_test.main();
   fiat_provider_failure_test.main();
+  fiat_provider_credentials_test.main();
   group(
     'withdraw_solana_unknown_status_test',
     withdraw_solana_unknown_status_test.main,
