@@ -11,7 +11,7 @@
  #include <windows.graphics.capture.h>
 
  #include "../in_app_webview/in_app_webview_settings.h"
-@@ -16,10 +19,66 @@
+@@ -17,10 +20,66 @@
 
  namespace flutter_inappwebview_plugin
  {
@@ -78,7 +78,7 @@
      if (!rohelper_) {
        rohelper_ = std::make_unique<rx::RoHelper>(RO_INIT_SINGLETHREADED);
 
-@@ -133,11 +192,16 @@
+@@ -148,11 +207,16 @@
 
      auto initialSettings = std::make_shared<InAppWebViewSettings>(settingsMap);
 
@@ -95,7 +95,7 @@
          if (plugin && webViewEnv && webViewController && webViewCompositionController) {
            std::optional<std::vector<std::shared_ptr<UserScript>>> initialUserScripts = initialUserScriptList.has_value() ?
              functional_map(initialUserScriptList.value(), [](const flutter::EncodableValue& map) { return std::make_shared<UserScript>(std::get<flutter::EncodableMap>(map)); }) :
-@@ -241,7 +305,25 @@
+@@ -256,7 +320,25 @@
      webViews.clear();
      keepAliveWebViews.clear();
      windowWebViews.clear();
@@ -105,7 +105,7 @@
 +    }
      plugin = nullptr;
 +    --managerCount_;
-+  }
+   }
 +
 +  void InAppWebViewManager::ShutdownComposition()
 +  {
@@ -120,7 +120,7 @@
 +      dispatcher_queue_controller_ = nullptr;
 +    }
 +    rohelper_.reset();
-   }
++  }
  }
 --- a/in_app_webview/in_app_webview_manager.h
 +++ b/in_app_webview/in_app_webview_manager.h
@@ -141,11 +141,11 @@
 +    inline static thread_local unsigned managerCount_ = 0;
 +    inline static thread_local std::shared_ptr<rx::RoHelper> rohelper_ = nullptr;
 +    inline static thread_local winrt::com_ptr<ABI::Windows::System::IDispatcherQueueController>
-       dispatcher_queue_controller_ = nullptr;
+       dispatcher_queue_controller_;
 -    inline static std::unique_ptr<GraphicsContext> graphics_context_ = nullptr;
--    inline static winrt::com_ptr<ABI::Windows::UI::Composition::ICompositor> compositor_ = nullptr;
+-    inline static winrt::com_ptr<ABI::Windows::UI::Composition::ICompositor> compositor_;
 +    inline static thread_local std::unique_ptr<GraphicsContext> graphics_context_ = nullptr;
-+    inline static thread_local winrt::com_ptr<ABI::Windows::UI::Composition::ICompositor> compositor_ = nullptr;
++    inline static thread_local winrt::com_ptr<ABI::Windows::UI::Composition::ICompositor> compositor_;
      WNDCLASS windowClass_ = {};
 -    inline static bool valid_ = false;
 +    inline static thread_local bool valid_ = false;
@@ -155,10 +155,10 @@
 \ No newline at end of file
 --- a/flutter_inappwebview_windows_plugin.cpp
 +++ b/flutter_inappwebview_windows_plugin.cpp
-@@ -34,10 +34,12 @@
-
-   FlutterInappwebviewWindowsPlugin::~FlutterInappwebviewWindowsPlugin()
-   {
+@@ -48,12 +48,14 @@
+     if (registrar) {
+       registrar->UnregisterTopLevelWindowProcDelegate(window_proc_id);
+     }
 -    webViewEnvironmentManager = nullptr;
 -    inAppWebViewManager = nullptr;
 +    callbackLifetime_.reset();
@@ -167,21 +167,22 @@
      headlessInAppWebViewManager = nullptr;
 +    inAppWebViewManager = nullptr;
      cookieManager = nullptr;
+     platformUtil = nullptr;
 +    webViewEnvironmentManager = nullptr;
    }
- }
-\ No newline at end of file
+
+
 --- a/flutter_inappwebview_windows_plugin.h
 +++ b/flutter_inappwebview_windows_plugin.h
-@@ -3,6 +3,7 @@
+@@ -2,6 +2,7 @@
+ #define FLUTTER_PLUGIN_FLUTTER_INAPPWEBVIEW_PLUGIN_PLUGIN_H_
 
- #include <flutter/method_channel.h>
  #include <flutter/plugin_registrar_windows.h>
 +#include <memory>
 
  namespace flutter_inappwebview_plugin
  {
-@@ -27,9 +28,14 @@
+@@ -28,10 +29,14 @@
 
      virtual ~FlutterInappwebviewWindowsPlugin();
 
@@ -190,12 +191,12 @@
      // Disallow copy and assign.
      FlutterInappwebviewWindowsPlugin(const FlutterInappwebviewWindowsPlugin&) = delete;
      FlutterInappwebviewWindowsPlugin& operator=(const FlutterInappwebviewWindowsPlugin&) = delete;
-+  private:
+   private:
 +    // WebView2 completions are delivered on the owning STA.
 +    std::shared_ptr<const void> callbackLifetime_ = std::make_shared<const bool>(true);
-   };
- }
- #endif  // FLUTTER_PLUGIN_FLUTTER_INAPPWEBVIEW_PLUGIN_PLUGIN_H_
+     // The ID of the WindowProc delegate registration.
+     int window_proc_id = -1;
+     std::optional<LRESULT> FlutterInappwebviewWindowsPlugin::HandleWindowProc(
 --- a/in_app_browser/in_app_browser.cpp
 +++ b/in_app_browser/in_app_browser.cpp
 @@ -75,8 +75,11 @@
@@ -215,9 +216,9 @@
    InAppBrowser::~InAppBrowser()
    {
      debugLog("dealloc InAppBrowser");
-+    SetWindowLongPtr(m_hWnd, GWLP_USERDATA, 0);
-     webView.reset();
--    SetWindowLongPtr(m_hWnd, GWLP_USERDATA, 0);
+-    webView.reset();
+     SetWindowLongPtr(m_hWnd, GWLP_USERDATA, 0);
++    webView.reset();
      plugin = nullptr;
    }
 
@@ -299,7 +300,7 @@
  #endif
 --- a/webview_environment/webview_environment.cpp
 +++ b/webview_environment/webview_environment.cpp
-@@ -61,14 +61,23 @@
+@@ -90,8 +90,11 @@
        settings && settings->userDataFolder.has_value() ? utf8_to_wide(settings->userDataFolder.value()).c_str() : nullptr,
        options.Get(),
        Callback<ICoreWebView2CreateCoreWebView2EnvironmentCompletedHandler>(
@@ -312,30 +313,30 @@
            if (succeededOrLog(result)) {
              environment_ = std::move(environment);
 
-             auto hr = environment_->CreateCoreWebView2Controller(hwnd, Callback<ICoreWebView2CreateCoreWebView2ControllerCompletedHandler>(
--              [this, completionHandler](HRESULT result, wil::com_ptr<ICoreWebView2Controller> controller) -> HRESULT
-+              [this, completionHandler, lifetime](HRESULT result, wil::com_ptr<ICoreWebView2Controller> controller) -> HRESULT
-               {
-+                if (lifetime.expired()) {
-+                  if (controller) {
-+                    failedLog(controller->Close());
-+                  }
-+                  return S_OK;
-+                }
-                 if (succeededOrLog(result)) {
-                   webViewController_ = std::move(controller);
-                   webViewController_->get_CoreWebView2(&webView_);
-@@ -97,6 +106,10 @@
+@@ -183,8 +186,14 @@
+     }
+
+     auto hr = environment_->CreateCoreWebView2Controller(hwnd, Callback<ICoreWebView2CreateCoreWebView2ControllerCompletedHandler>(
+-      [this, completionHandler](HRESULT result, wil::com_ptr<ICoreWebView2Controller> controller) -> HRESULT
++      [this, completionHandler, lifetime = std::weak_ptr<const bool>(callbackLifetime_)](HRESULT result, wil::com_ptr<ICoreWebView2Controller> controller) -> HRESULT
+       {
++        if (lifetime.expired()) {
++          if (controller) {
++            failedLog(controller->Close());
++          }
++          return S_OK;
++        }
+         if (succeededOrLog(result)) {
+           controller->put_IsVisible(false);
+
+@@ -310,6 +319,7 @@
 
    WebViewEnvironment::~WebViewEnvironment()
    {
 +    callbackLifetime_.reset();
-+    if (webViewController_) {
-+      failedLog(webViewController_->Close());
-+    }
      debugLog("dealloc WebViewEnvironment");
-   }
- }
+     if (environment_) {
+       environment_->remove_NewBrowserVersionAvailable(newBrowserVersionAvailableToken_);
 --- a/webview_environment/webview_environment.h
 +++ b/webview_environment/webview_environment.h
 @@ -2,6 +2,7 @@
@@ -343,12 +344,12 @@
 
  #include <functional>
 +#include <memory>
+ #include <string>
+ #include <vector>
  #include <WebView2.h>
- #include <wil/com.h>
-
-@@ -43,6 +44,7 @@
-     wil::com_ptr<ICoreWebView2Controller> webViewController_;
-     wil::com_ptr<ICoreWebView2> webView_;
+@@ -44,6 +45,7 @@
+     EventRegistrationToken browserProcessExitedToken_ = { 0 };
+     EventRegistrationToken newBrowserVersionAvailableToken_ = { 0 };
      WNDCLASS windowClass_ = {};
 +    std::shared_ptr<const bool> callbackLifetime_ = std::make_shared<const bool>(true);
    };
@@ -357,7 +358,7 @@
 \ No newline at end of file
 --- a/in_app_webview/in_app_webview.h
 +++ b/in_app_webview/in_app_webview.h
-@@ -111,6 +111,7 @@
+@@ -122,6 +122,7 @@
        wil::com_ptr<ICoreWebView2Controller> webViewController,
        wil::com_ptr<ICoreWebView2CompositionController> webViewCompositionController);
      ~InAppWebView();
@@ -365,10 +366,10 @@
 
      static void createInAppWebViewEnv(const HWND parentWindow, const bool& willBeSurface, WebViewEnvironment* webViewEnvironment, const std::shared_ptr<InAppWebViewSettings> initialSettings, std::function<void(wil::com_ptr<ICoreWebView2Environment> webViewEnv,
        wil::com_ptr<ICoreWebView2Controller> webViewController,
-@@ -200,6 +201,7 @@
-
+@@ -271,6 +272,7 @@
      void registerEventHandlers();
      void registerSurfaceEventHandlers();
+     HRESULT onCallJsHandler(const bool& isMainFrame, ICoreWebView2WebMessageReceivedEventArgs* args);
 +    std::shared_ptr<const bool> callbackLifetime_ = std::make_shared<const bool>(true);
    };
  }
@@ -376,7 +377,7 @@
 \ No newline at end of file
 --- a/in_app_webview/in_app_webview.cpp
 +++ b/in_app_webview/in_app_webview.cpp
-@@ -249,8 +249,11 @@
+@@ -315,8 +315,11 @@
      ).Get()));
 
      failedLog(webView->CallDevToolsProtocolMethod(L"Page.getFrameTree", L"{}", Callback<ICoreWebView2CallDevToolsProtocolMethodCompletedHandler>(
@@ -389,7 +390,7 @@
          if (succeededOrLog(errorCode)) {
            auto treeJson = nlohmann::json::parse(wide_to_utf8(returnObjectAsJson));
            pageFrameId_ = treeJson["frameTree"]["frame"]["id"].get<std::string>();
-@@ -1099,9 +1102,9 @@
+@@ -2173,9 +2176,9 @@
    void InAppWebView::goBackOrForward(const int64_t& steps)
    {
      getCopyBackForwardList(
@@ -401,7 +402,7 @@
            auto currentIndex = webHistory->currentIndex.value();
            auto items = &webHistory->list.value();
            auto nextIndex = currentIndex + steps;
-@@ -1225,8 +1228,11 @@
+@@ -2299,8 +2302,11 @@
          }
 
          auto hr = webView->CallDevToolsProtocolMethod(L"Runtime.evaluate", utf8_to_wide(parameters.dump()).c_str(), Callback<ICoreWebView2CallDevToolsProtocolMethodCompletedHandler>(
@@ -414,7 +415,7 @@
              nlohmann::json result;
              if (succeededOrLog(errorCode)) {
                nlohmann::json json = nlohmann::json::parse(wide_to_utf8(returnObjectAsJson));
-@@ -1292,8 +1298,11 @@
+@@ -2366,8 +2372,11 @@
          }
 
          auto hr = webView->CallDevToolsProtocolMethod(L"Runtime.evaluate", utf8_to_wide(parameters.dump()).c_str(), Callback<ICoreWebView2CallDevToolsProtocolMethodCompletedHandler>(
@@ -427,7 +428,7 @@
              nlohmann::json result = {
                {"value", nlohmann::json{}},
                {"error", nlohmann::json{}}
-@@ -1865,6 +1874,7 @@
+@@ -4122,6 +4131,7 @@
 
    InAppWebView::~InAppWebView()
    {
@@ -452,14 +453,13 @@
              addPluginScriptsIfRequired(std::make_shared<ContentWorld>(worldName));
 --- a/cookie_manager.cpp
 +++ b/cookie_manager.cpp
-@@ -296,8 +296,11 @@
+@@ -472,8 +472,11 @@
        return;
      }
 
--    getCookies(webViewEnvironment, url, [this, webViewEnvironment, url, path, domain, completionHandler](const flutter::EncodableList& cookies)
--      {
-+    getCookies(webViewEnvironment, url, [this, webViewEnvironment, url, path, domain, completionHandler, lifetime = plugin->callbackLifetime()](const flutter::EncodableList& cookies)
-+      {
+-    getCookies(webViewEnvironment, inAppWebView, url, [this, webViewEnvironment, inAppWebView, url, path, domain, completionHandler](const flutter::EncodableList& cookies)
++    getCookies(webViewEnvironment, inAppWebView, url, [this, webViewEnvironment, inAppWebView, url, path, domain, completionHandler, lifetime = plugin->callbackLifetime()](const flutter::EncodableList& cookies)
+       {
 +        if (lifetime.expired()) {
 +          return;
 +        }
