@@ -51,10 +51,26 @@ inserting a new protected item or upgrading an unattended item. Cancellation
 therefore leaves the old state intact. For `read(purpose: "verifyWrite")`, Apple
 reuses only that operation's authorized `LAContext`, bound to the exact stored
 record, once and for at most 30 monotonic seconds. The read still goes through
-the Keychain item's access control with interaction disabled; no credential is
-cached for this handoff. Cancellation or device lock revokes the context.
-Cancellation and storage errors never justify a fallback read of an existing
-protected record.
+the Keychain item's access control with interaction disabled; the vault caches
+no credential for this handoff. Cancellation or device lock revokes the
+context. Cancellation and storage errors never justify a fallback read of an
+existing protected record.
+
+One exception sits in Dart: the password a protected creation just generated
+is kept for the password-manager save offer that follows it, so that offer
+does not ask for the device owner a second time. The service holds one
+reference to it in Dart memory, for at most 60 seconds on its monotonic clock,
+bound to the wallet entry, the wallet and the access revision of the creation.
+The offer takes it once. It is cleared when taken, when it expires, on lock or
+sign-out, on any revision change (leaving the app, device lock, a protection
+change) and at the start of any other access operation, which covers every
+write or removal of that credential. When a binding no longer holds, the offer
+reads the vault as before. With or without it, the save still checks the
+access revision, that the app is in the foreground and unlocked, and the
+password with KDF, and the system's save sheet still needs the user's yes. An
+unprotected creation keeps nothing, since its read asks nobody. Dart strings
+cannot be wiped, so clearing drops the reference rather than zeroing the
+memory.
 
 `prepareDelete` authorizes the current record before irreversible engine
 deletion. Its in-memory token expires after 60 monotonic seconds, is bound to

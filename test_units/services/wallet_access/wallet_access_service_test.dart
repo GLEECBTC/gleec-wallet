@@ -26,6 +26,7 @@ import 'passkey/passkey_test_support.dart';
 
 part 'wallet_access_managed_import_cases.dart';
 part 'wallet_access_passkey_reuse_cases.dart';
+part 'wallet_access_password_handoff_cases.dart';
 part 'wallet_access_password_save_cases.dart';
 part 'wallet_access_review_cases.dart';
 part 'wallet_access_rotation_cases.dart';
@@ -629,6 +630,7 @@ void main() {
   _reviewCases();
   _signInStatusCases();
   _passwordSaveCases();
+  _passwordHandoffCases();
   group('WalletAccessService authority and recovery', () {
     late _Storage storage;
     late _Backend backend;
