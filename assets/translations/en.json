@@ -774,6 +774,7 @@
   "captureHiddenWhileRecording": "Hidden while your screen is recorded or shared.",
   "captureScreenshotTitle": "Delete this screenshot",
   "captureScreenshotBody": "It shows a secret that gives full control of your funds. Anyone who can see your photos, and any app or cloud backup that can read them, could use it. Delete it from Photos, then from Recently Deleted.",
+  "copiedSecretClearsSoon": "Copied. Paste it within a minute: after that it may be cleared from the clipboard.",
   "seedConfirmTitle": "Let's double-check your recovery phrase",
   "seedConfirmDescription": "Your recovery phrase is the only way to restore your funds, so let's make sure you saved it correctly. Enter it below.",
   "standardWallet": "Standard wallet",

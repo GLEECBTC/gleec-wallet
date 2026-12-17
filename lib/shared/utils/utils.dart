@@ -36,12 +36,24 @@ Future<bool> copyToClipBoard(
   BuildContext context,
   String payload, [
   String? message,
-]) async {
+]) => copyWithFeedback(context, () async {
+  await Clipboard.setData(ClipboardData(text: payload));
+  return message;
+});
+
+/// Runs [write], which copies something and returns the message that
+/// confirms it (null for the usual one), and tells the user how it went.
+/// Returns whether [write] succeeded.
+Future<bool> copyWithFeedback(
+  BuildContext context,
+  Future<String?> Function() write,
+) async {
   if (!context.mounted) return false;
   final themeData = Theme.of(context);
 
+  final String? message;
   try {
-    await Clipboard.setData(ClipboardData(text: payload));
+    message = await write();
   } catch (e) {
     log('Error copyToClipBoard: $e', isError: true);
     if (context.mounted) {

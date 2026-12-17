@@ -887,6 +887,7 @@ abstract class LocaleKeys {
   static const captureHiddenWhileRecording = 'captureHiddenWhileRecording';
   static const captureScreenshotTitle = 'captureScreenshotTitle';
   static const captureScreenshotBody = 'captureScreenshotBody';
+  static const copiedSecretClearsSoon = 'copiedSecretClearsSoon';
   static const seedConfirmTitle = 'seedConfirmTitle';
   static const seedConfirmDescription = 'seedConfirmDescription';
   static const standardWallet = 'standardWallet';
