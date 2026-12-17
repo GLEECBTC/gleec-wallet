@@ -1495,6 +1495,7 @@ abstract class LocaleKeys {
   static const swapHelperRoutesNoNetwork = 'swapHelperRoutesNoNetwork';
   static const swapHelperRoutesEvmOnly = 'swapHelperRoutesEvmOnly';
   static const swapHelperRoutedUnavailable = 'swapHelperRoutedUnavailable';
+  static const swapRoutedBitcoinEmpty = 'swapRoutedBitcoinEmpty';
   static const swapHelperAtomicUnavailable = 'swapHelperAtomicUnavailable';
   static const swapHelperRoutedPaused = 'swapHelperRoutedPaused';
   static const swapHelperRoutedPausedLine = 'swapHelperRoutedPausedLine';

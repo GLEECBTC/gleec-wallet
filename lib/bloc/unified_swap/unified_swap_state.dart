@@ -3,6 +3,7 @@ import 'package:equatable/equatable.dart';
 import 'package:komodo_defi_types/komodo_defi_types.dart';
 import 'package:web_dex/shared/swap/swap_catalog.dart';
 import 'package:web_dex/shared/swap/swap_execution.dart';
+import 'package:web_dex/shared/swap/swap_networks.dart';
 import 'package:web_dex/shared/swap/swap_order_book_offers.dart';
 import 'package:web_dex/shared/swap/swap_quote.dart';
 import 'package:web_dex/shared/swap/swap_quote_failure.dart';
@@ -306,6 +307,19 @@ class UnifiedSwapState extends Equatable {
   /// the catalog has loaded.
   SwapPairSupport? get pairSupport =>
       hasPair && !loadingAssets ? catalog.support(pay!, receive!) : null;
+
+  /// Whether a cross-network route can price this TRC-20 sale before the
+  /// wallet holds TRX. The missing TRX still blocks review and Start.
+  bool get canEstimateWithoutGas =>
+      pay?.subClass == CoinSubClass.trc20 &&
+      SwapNetworks.nonEvmRoutedChainIdOf(pay!) ==
+          SwapNetworks.tronRoutedChainId &&
+      pairSupport?.sources.contains(SwapLiquiditySource.routed) == true;
+
+  /// Whether the form asks for a price despite [issue], if any.
+  bool get canRequestPrice =>
+      (issue?.stillPriced ?? true) ||
+      (issue == SwapFormIssue.noFeeBalance && canEstimateWithoutGas);
 
   /// The first asset of the pair that is not active yet, pay side first.
   AssetId? get inactiveAsset {

@@ -22,7 +22,7 @@ extension _UnifiedSwapEvaluation on UnifiedSwapBloc {
       !state.checkingMax &&
       !state.preparingAssets &&
       state.tradingEnabled &&
-      (state.issue?.stillPriced ?? true) &&
+      state.canRequestPrice &&
       (amountOf(state) ?? Decimal.zero) > Decimal.zero;
 
   Future<void> _onEvaluationRequested(
@@ -297,7 +297,10 @@ extension _UnifiedSwapEvaluation on UnifiedSwapBloc {
       amount: amount,
       orders: {SwapQuoteOrder.cheapest, if (comparing) SwapQuoteOrder.fastest},
       slippage: state.slippage,
-      indicative: signedOut || (balance != null && amount > balance),
+      indicative:
+          signedOut ||
+          state.issue == SwapFormIssue.noFeeBalance ||
+          (balance != null && amount > balance),
       signedOut: signedOut,
       automatic: automatic,
       maxSource: state.maxRequested ? state.maxApplied?.source : null,

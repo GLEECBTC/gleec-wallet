@@ -46,6 +46,9 @@ extension _SwapEntryMessages on _SwapEntryViewState {
         heldElsewhere: _heldElsewhere(state),
       );
       if (copy != null) {
+        final partial = stale || !state.canRequestPrice
+            ? null
+            : _partialNote(state);
         return (
           alerts: [
             SwapHelperLine(
@@ -56,9 +59,9 @@ extension _SwapEntryMessages on _SwapEntryViewState {
             ),
             if (copy.detail != null) SwapHelperLine(text: copy.detail!),
             // Still priced, so why no price came back matters too.
-            if (issue.stillPriced) ..._failureLines(state),
+            if (state.canRequestPrice) ..._failureLines(state),
           ],
-          hints: const [],
+          hints: [?partial],
         );
       }
     }
@@ -169,6 +172,7 @@ extension _SwapEntryMessages on _SwapEntryViewState {
       return const [];
     }
     final copy = _failureCopy(state, failure);
+    final bitcoinHint = _emptyBitcoinHint(state);
     // Cross-network prices have not answered yet, so an order-book miss is
     // not the final word.
     final paused =
@@ -184,7 +188,16 @@ extension _SwapEntryMessages on _SwapEntryViewState {
     };
     return [
       // A failed check is news whatever its tone.
-      SwapHelperLine(text: copy.message, tone: tone, liveRegion: true),
+      SwapHelperLine(
+        text:
+            failure.source == SwapLiquiditySource.routed && bitcoinHint != null
+            ? bitcoinHint
+            : copy.message,
+        tone: tone,
+        liveRegion: true,
+      ),
+      if (failure.source != SwapLiquiditySource.routed && bitcoinHint != null)
+        SwapHelperLine(text: bitcoinHint),
       if (copy.detail != null)
         if (failure.reasons.isNotEmpty)
           SwapDetails(
@@ -205,8 +218,30 @@ extension _SwapEntryMessages on _SwapEntryViewState {
     ];
   }
 
+  /// Why a cross-network price failed for a Bitcoin sale from an empty
+  /// address: the provider needs spendable inputs to quote one. Read from the
+  /// failure's typed cause and the balance, never from the provider's text.
+  String? _emptyBitcoinHint(UnifiedSwapState state) {
+    final pay = state.pay;
+    if (pay == null ||
+        !state.signedIn ||
+        state.balance != Decimal.zero ||
+        SwapNetworks.nonEvmRoutedChainIdOf(pay) !=
+            SwapNetworks.bitcoinRoutedChainId ||
+        !state.failures.any(
+          (failure) =>
+              failure.source == SwapLiquiditySource.routed &&
+              failure.cause == SwapQuoteFailureCause.provider,
+        )) {
+      return null;
+    }
+    return LocaleKeys.swapRoutedBitcoinEmpty.tr();
+  }
+
   String? _partialNote(UnifiedSwapState state) {
     if (state.evaluation != SwapEvaluationStatus.ready) return null;
+    final bitcoinHint = _emptyBitcoinHint(state);
+    if (bitcoinHint != null) return bitcoinHint;
     final missing = state.failures
         .where((f) => f.isTransient || f.kind == SwapQuoteFailureKind.signedOut)
         .firstOrNull;
