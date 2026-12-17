@@ -54,7 +54,7 @@ extension _UnifiedSwapEnvironment on UnifiedSwapBloc {
     Emitter<UnifiedSwapState> emit, {
     bool immediate = true,
   }) async {
-    final blocked = !(state.issue?.stillPriced ?? true);
+    final blocked = !state.canRequestPrice;
     await _loadBalances(emit);
     if (blocked && state.view == UnifiedSwapView.form) {
       _scheduleEvaluation(immediate: immediate);
@@ -335,9 +335,21 @@ extension _UnifiedSwapEnvironment on UnifiedSwapBloc {
               .where((asset) => held.fundingBalances[asset] == null)
               .firstOrNull;
     final previousFailure = state.preparationFailedAsset;
+    // TRX has arrived for a TRC-20 sale priced without it: drop that
+    // preview, and any reply still on its way, and ask for a firm price.
+    final funded =
+        state.view == UnifiedSwapView.form &&
+        state.issue == SwapFormIssue.noFeeBalance &&
+        state.canEstimateWithoutGas &&
+        (held.feeBalance ?? Decimal.zero) > Decimal.zero;
+    if (funded) _invalidate();
     emit(
       _validated(
         state.copyWith(
+          clearQuotes: funded,
+          clearSelectedId: funded,
+          clearFailure: funded,
+          evaluation: funded ? SwapEvaluationStatus.idle : null,
           preparationFailedAsset: unknownAsset,
           clearPreparationFailure:
               unknownAsset == null &&
@@ -353,6 +365,7 @@ extension _UnifiedSwapEnvironment on UnifiedSwapBloc {
         ),
       ),
     );
+    if (funded) _scheduleEvaluation(immediate: true);
   }
 
   Future<Decimal?> _read(AssetId asset) async {

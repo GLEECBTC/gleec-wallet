@@ -27,10 +27,18 @@ void main() {
     late FakeQuoteSource routed;
     late SwapExecutionRegistry registry;
     late Map<AssetId, Decimal> balances;
+    final trx = assetOf('TRX', subClass: CoinSubClass.trx, decimals: 6);
+    final tether = assetOf(
+      'USDT-TRC20',
+      parent: trx,
+      subClass: CoinSubClass.trc20,
+      decimals: 6,
+    );
 
     setUp(() {
       routed = FakeQuoteSource(
         SwapLiquiditySource.routed,
+        tradable: {eth, usdc, btc, trx, tether},
         respond: (request) => [
           SwapQuoteAvailable(
             quoteOf(
@@ -76,7 +84,9 @@ void main() {
               ),
               spendableBalance: (asset) async => balances[asset],
               addressOf: (asset) async => '0xaddress',
-              resolveAsset: (ticker) => {eth.id: eth, usdc.id: usdc}[ticker],
+              resolveAsset: (ticker) => routed.tradable
+                  .where((asset) => asset.id == ticker)
+                  .firstOrNull,
               // When quoteOf's quotes are made, so none has expired.
               now: () => DateTime(2026, 9, 24, 12),
               debounce: Duration.zero,
@@ -118,7 +128,91 @@ void main() {
       await bloc.close();
     });
 
-    test('a token with none of its network coin is still not priced', () async {
+    test('a TRC-20 sale with no TRX is priced, but never reviewed until TRX '
+        'arrives', () async {
+      balances[trx] = Decimal.zero;
+      balances[tether] = d('100');
+      final bloc = await open(tether.id, btc.id, '50');
+      addTearDown(bloc.close);
+      expect(bloc.state.issue, SwapFormIssue.noFeeBalance);
+      expect(routed.requests, isNotEmpty);
+      expect(routed.requests.last.indicative, isTrue);
+      expect(bloc.state.selectedQuote, isNotNull);
+      expect(bloc.state.canReview, isFalse);
+      bloc.add(const UnifiedSwapReviewOpened());
+      await pumpEventQueue(times: 30);
+      expect(bloc.state.view, UnifiedSwapView.form);
+      final previous = routed.requests.length;
+      balances[trx] = d('100');
+      bloc.add(const UnifiedSwapBalancesRefreshed());
+      await pumpEventQueue(times: 60);
+      expect(routed.requests.length, greaterThan(previous));
+      expect(routed.requests.last.indicative, isFalse);
+      expect(bloc.state.canReview, isTrue);
+    });
+
+    test(
+      'Max with no TRX is priced as a preview, and firmly once TRX arrives',
+      () async {
+        balances[trx] = Decimal.zero;
+        balances[tether] = d('100');
+        routed.max = SwapMaxAmount(
+          amount: d('100'),
+          reservedForFees: Decimal.zero,
+          feeAsset: trx,
+          source: SwapLiquiditySource.routed,
+        );
+        final bloc = await open(tether.id, btc.id, '');
+        addTearDown(bloc.close);
+        expect(routed.requests, isEmpty);
+
+        bloc.add(const UnifiedSwapMaxRequested());
+        await pumpEventQueue(times: 60);
+        expect(routed.maxCalls, 1);
+        expect(bloc.state.inputText, '100');
+        expect(bloc.state.issue, SwapFormIssue.noFeeBalance);
+        expect(routed.requests.last.maxSource, SwapLiquiditySource.routed);
+        expect(routed.requests.last.indicative, isTrue);
+        expect(bloc.state.selectedQuote?.sellAmount, d('100'));
+        expect(bloc.state.canReview, isFalse);
+        bloc.add(const UnifiedSwapReviewOpened());
+        await pumpEventQueue(times: 30);
+        expect(bloc.state.view, UnifiedSwapView.form);
+
+        balances[trx] = d('100');
+        bloc.add(const UnifiedSwapBalancesRefreshed());
+        await pumpEventQueue(times: 60);
+        expect(routed.requests.last.maxSource, SwapLiquiditySource.routed);
+        expect(routed.requests.last.indicative, isFalse);
+        expect(bloc.state.inputText, '100');
+        expect(bloc.state.canReview, isTrue);
+      },
+    );
+
+    test('a TRON preview cannot bypass the token precision check', () async {
+      balances[trx] = Decimal.zero;
+      balances[tether] = d('100');
+      final bloc = await open(tether.id, btc.id, '1.1234567');
+      addTearDown(bloc.close);
+      expect(bloc.state.issue, SwapFormIssue.tooManyDecimals);
+      expect(routed.requests, isEmpty);
+    });
+
+    for (final pair in [(trx, btc), (btc, trx)]) {
+      test('routes ${pair.$1.id} to ${pair.$2.id} when funded', () async {
+        balances[trx] = d('200');
+        balances[btc] = d('2');
+        final bloc = await open(pair.$1.id, pair.$2.id, '1');
+        addTearDown(bloc.close);
+        final request = routed.requests.last;
+        expect((request.from, request.to), pair);
+        expect(request.indicative, isFalse);
+        expect(bloc.state.selectedQuote?.source, SwapLiquiditySource.routed);
+        expect(bloc.state.canReview, isTrue);
+      });
+    }
+
+    test('an ERC-20 token with no network coin is still not priced', () async {
       // The engine cannot price it: the approval estimate needs gas.
       balances[eth] = Decimal.zero;
       final bloc = await open('USDC-ERC20', 'ETH', '5');

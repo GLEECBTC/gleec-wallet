@@ -1320,6 +1320,7 @@
   "swapHelperRoutesNoNetwork": "Cross-network swaps don't reach {} yet.",
   "swapHelperRoutesEvmOnly": "Cross-network swaps cover EVM networks only for now.",
   "swapHelperRoutedUnavailable": "Cross-network prices couldn't be checked, so only order-book prices are shown.",
+  "swapRoutedBitcoinEmpty": "Cross-network prices couldn't be checked: this address has no spendable BTC.",
   "swapHelperAtomicUnavailable": "Order-book prices couldn't be checked, so only cross-network prices are shown.",
   "swapHelperRoutedPaused": "Cross-network prices are paused while the price service limits requests, which can take up to two hours. Order-book swaps still work.",
   "swapHelperRoutedPausedLine": "Cross-network prices are paused while the price service limits requests, which can take up to two hours.",
