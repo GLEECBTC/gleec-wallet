@@ -28,6 +28,14 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- The device vault's storage names. Existing records live under
+             these names; changing either hides them. -->
+        <meta-data
+            android:name="com.komodo.devicevault.PREFERENCES"
+            android:value="gleec_wallet_credential_vault_v1" />
+        <meta-data
+            android:name="com.komodo.devicevault.KEY_PREFIX"
+            android:value="gleec.wallet.credential.v1." />
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

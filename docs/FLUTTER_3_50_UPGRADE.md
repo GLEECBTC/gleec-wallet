@@ -34,10 +34,11 @@ Accessibility headings now provide explicit levels while preserving desktop
 header semantics. `ListTile` surfaces use `Material` instead of an opaque
 decoration between the tile and its Material ancestor.
 
-The latest stable `flutter_inappwebview_android` still requests the old ProGuard
-configuration; its documented AGP compatibility property is retained until the
-plugin migrates. CocoaPods remains supported in this release and is retained for
-plugins that do not yet support Swift Package Manager.
+`flutter_inappwebview_android` 1.1.3 requested the old ProGuard configuration,
+which needed AGP's compatibility property. Version 1.2.0-beta.3 uses the
+optimized defaults, so the property has been removed. CocoaPods remains
+supported in this release and is retained for plugins that do not yet support
+Swift Package Manager.
 
 The Docker image reads `.fvmrc` directly, uses Android API/build-tools 36 and the
 same NDK as the app, and preserves local SDK edits. Both Android artifact paths

@@ -389,7 +389,7 @@ bool swapAwaitingEstimate(UnifiedSwapState state) =>
             state.preparationFailedAsset == null &&
             state.failure == null &&
             state.tradingEnabled &&
-            (state.issue?.stillPriced ?? true)));
+            state.canRequestPrice));
 
 /// The price impact from which the form warns: 5%.
 final swapHighImpact = Decimal.parse('0.05');

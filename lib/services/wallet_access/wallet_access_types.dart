@@ -66,6 +66,9 @@ enum PasswordManagerOutcome {
   unavailable,
 }
 
+/// How the device's owner check asks. `device` when it cannot say.
+enum DeviceUnlockMethod { device, faceId, touchId, fingerprint, screenLock }
+
 class CredentialCapabilities {
   const CredentialCapabilities({
     required this.available,
@@ -75,6 +78,7 @@ class CredentialCapabilities {
     this.existingPasskeyCandidate = false,
     this.unattendedReturn = false,
     this.passwordSave = false,
+    this.unlockMethod = DeviceUnlockMethod.device,
   });
   final bool available;
   final CredentialProtection protection;
@@ -84,6 +88,9 @@ class CredentialCapabilities {
   /// Android, and browsers with the Credential Management password API.
   /// Elsewhere a save can only answer unavailable, so none is attempted.
   final bool passwordSave;
+
+  /// How the device's owner check will ask, for labelling an unlock control.
+  final DeviceUnlockMethod unlockMethod;
 
   /// The vault has no protected tier at all (Linux), so a passkey wallet's
   /// way back is its unattended storage, authorized by the passkey. Not set

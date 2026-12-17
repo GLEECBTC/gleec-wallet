@@ -1,14 +1,33 @@
 # Native credential storage implementation and validation
 
-The `gleec.wallet/credential_vault` channel is implemented in the native
-application runners. It is independent of KDF and stores only the wallet's
-unlock credential, not its recovery phrase. Device unlock is not a backup.
+On iOS, macOS and Android the credential vault is the SDK plugin
+`komodo_device_vault` (`sdk/packages/komodo_device_vault`), on the channel
+`komodo_device_vault`. The Windows runner serves its own vault, with the same
+contract, on `gleec.wallet/credential_vault`. The vault is independent of KDF
+and stores only the wallet's unlock credential, not its recovery phrase.
+Device unlock is not a backup.
+
+The app keeps the storage names its own vault used before the SDK plugin, so
+existing enrolments carry over. They are set in native configuration, which
+Dart cannot change, and `native_credential_backend_channel_test.dart` checks
+them:
+
+| Platform | Setting | Value |
+| --- | --- | --- |
+| iOS, macOS | Info.plist `DeviceVaultKeychainService` | `com.gleec.wallet.credential-vault.v1` |
+| iOS | Info.plist `DeviceVaultPasswordDomain` | `dex.gleec.com` |
+| Android | meta-data `com.komodo.devicevault.PREFERENCES` | `gleec_wallet_credential_vault_v1` |
+| Android | meta-data `com.komodo.devicevault.KEY_PREFIX` | `gleec.wallet.credential.v1.` |
+
+The app sets no `DeviceVaultKeychainGroup` (no install scope) and no
+`DeviceVaultVerifyOwnerOnRead`. The prompt text comes from Dart
+(`walletVaultPrompts`) with every call.
 
 ## Channel contract
 
 | Method | Arguments | Result |
 | --- | --- | --- |
-| `capabilities` | None | `available`, `deviceAuthentication`, `protection` |
+| `capabilities` | None | `available`, `deviceAuthentication`, `protection`, `unlockMethod` (`faceId`, `touchId`, `fingerprint`, `device` or `screenLock`; absent on Windows) |
 | `metadata` | `key` | `null`, or `protection`, `enrolled`, `revision` (positive; `0` for a protected Apple record) |
 | `write` | `key`, `value`, `requireAuthentication`; optional `reason` | `null` |
 | `read` | `key`, `requireAuthentication`; optional `reason`, `purpose: "delete"` or `"verifyWrite"` | Credential string or `null` |
@@ -17,6 +36,10 @@ unlock credential, not its recovery phrase. Device unlock is not a backup.
 | `repairInvalidated` | `key`, `value`, `requireAuthentication: true` | `null`, or `unavailable` where safe repair is unsupported |
 | `cancel` | None | `null` |
 | `savePassword` | `username`, `password`; optional `title` | `accepted`, `unknown`, `declined`, `unavailable` |
+
+Every call with arguments also carries `prompts`, the words the owner check
+shows; the Windows vault ignores them. The SDK plugin also answers
+`installScope`, which is `null` for this app.
 
 Native lock notifications invoke `deviceLocked` on the same channel. Errors
 have a closed code (`canceled`, `interrupted`, `unavailable`, `invalidated`,
@@ -90,7 +113,7 @@ second challenge. Ordinary unlock reads do not authorize later deletion.
 
 ### iOS and macOS
 
-`ios/Runner/WalletCredentialVault.swift` is shared by both Xcode projects.
+The SDK plugin's Swift sources serve both platforms.
 Protected generic-password items use `SecAccessControl.userPresence`, a fresh
 `LAContext` and no Touch ID reuse window. iOS uses
 `WhenPasscodeSetThisDeviceOnly`; macOS uses the data-protection Keychain and
@@ -139,7 +162,7 @@ does not prove that a password manager synchronized it to another device.
 
 ### Android
 
-`WalletCredentialVault.java` uses independent Android Keystore AES-256-GCM keys
+The SDK plugin's `DeviceVault.java` uses independent Android Keystore AES-256-GCM keys
 and authenticated envelopes in private preferences. Key identity, record
 revision, role and protection mode are authenticated as additional data.
 Credentials never appear unencrypted in preferences. Reads never generate a
