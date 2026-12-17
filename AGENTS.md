@@ -39,6 +39,8 @@ Integration/GUI tests (`dart run_integration_tests.dart`), the KDF harness, the 
 
 Live swap tests with real funds are a manual round on the PR's preview: follow "How a round runs" in `docs/SWAP_LIVE_TEST_BRIEF.md`. A person presses every control that commits funds; an agent prepares each swap up to its review, notifies them, and verifies everything else.
 
+Device-only behaviour counts as tested only on a signed build on a real device: Keychain and Keystore access, Face ID and Touch ID, Password AutoFill, capture protection, the clipboard, iOS archive stripping and App Store processing. The Simulator, unsigned builds and test fakes don't count. A PR that changes such behaviour lists its signed-device checks, and a maintainer runs them before the merge. Anything left "not covered on a signed device" blocks a release. Before a release candidate reaches testers, run `docs/RELEASE_SIGNED_DEVICE_SMOKE.md`.
+
 ## Additional Documentation
 
 ### Code Styles/Standards

@@ -141,7 +141,6 @@ void main() {
         tester
             .widget<PasswordDialogContent>(find.byType(PasswordDialogContent))
             .onSuccess('synthetic password');
-        await tester.pump(const Duration(milliseconds: 100));
         await tester.pumpAndSettle();
 
         final seedView = tester.widget<SeedShow>(find.byType(SeedShow));
@@ -434,7 +433,6 @@ Future<void> _authorizeSeed(WidgetTester tester) async {
   tester
       .widget<PasswordDialogContent>(find.byType(PasswordDialogContent))
       .onSuccess('synthetic password');
-  await tester.pump(const Duration(milliseconds: 100));
   await tester.pumpAndSettle();
 }
 

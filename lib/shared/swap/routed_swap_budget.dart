@@ -7,6 +7,7 @@ typedef _QuoteKey = ({
   SwapQuoteOrder order,
   double slippage,
   bool max,
+  bool indicative,
 });
 
 /// The aggregator's rate limit, as the app has met it.
@@ -69,7 +70,24 @@ class _QuoteBudget {
 
   final Map<_QuoteKey, (DateTime, SwapQuote)> _recent = {};
 
-  SwapQuote? recent(_QuoteKey key) {
+  /// The fresh reply to [key], if any. An indicative request may take the
+  /// reply to the same firm request; a firm request never takes an
+  /// indicative one, which was asked for without the funds it needs.
+  SwapQuote? recent(_QuoteKey key) =>
+      _fresh(key) ??
+      (key.indicative
+          ? _fresh((
+              from: key.from,
+              to: key.to,
+              amount: key.amount,
+              order: key.order,
+              slippage: key.slippage,
+              max: key.max,
+              indicative: false,
+            ))
+          : null);
+
+  SwapQuote? _fresh(_QuoteKey key) {
     final hit = _recent[key];
     if (hit == null) return null;
     if (_now().difference(hit.$1) > reuseFor) return null;

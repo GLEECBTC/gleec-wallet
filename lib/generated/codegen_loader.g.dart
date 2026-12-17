@@ -884,6 +884,10 @@ abstract class LocaleKeys {
       'privateKeyExportSuccessDescription';
   static const iHaveSavedMyPrivateKeys = 'iHaveSavedMyPrivateKeys';
   static const copyWarning = 'copyWarning';
+  static const captureHiddenWhileRecording = 'captureHiddenWhileRecording';
+  static const captureScreenshotTitle = 'captureScreenshotTitle';
+  static const captureScreenshotBody = 'captureScreenshotBody';
+  static const copiedSecretClearsSoon = 'copiedSecretClearsSoon';
   static const seedConfirmTitle = 'seedConfirmTitle';
   static const seedConfirmDescription = 'seedConfirmDescription';
   static const standardWallet = 'standardWallet';
@@ -1491,6 +1495,7 @@ abstract class LocaleKeys {
   static const swapHelperRoutesNoNetwork = 'swapHelperRoutesNoNetwork';
   static const swapHelperRoutesEvmOnly = 'swapHelperRoutesEvmOnly';
   static const swapHelperRoutedUnavailable = 'swapHelperRoutedUnavailable';
+  static const swapRoutedBitcoinEmpty = 'swapRoutedBitcoinEmpty';
   static const swapHelperAtomicUnavailable = 'swapHelperAtomicUnavailable';
   static const swapHelperRoutedPaused = 'swapHelperRoutedPaused';
   static const swapHelperRoutedPausedLine = 'swapHelperRoutedPausedLine';
@@ -2509,4 +2514,19 @@ abstract class LocaleKeys {
   static const passkeyBackupSaveFileNamed = 'passkeyBackupSaveFileNamed';
   static const passkeyBackupRemoveNamed = 'passkeyBackupRemoveNamed';
   static const passkeyBackupRemoveFileNote = 'passkeyBackupRemoveFileNote';
+  static const startupFailureTitle = 'startupFailureTitle';
+  static const startupFailureEngineMessage = 'startupFailureEngineMessage';
+  static const startupFailureEngineMessageWeb =
+      'startupFailureEngineMessageWeb';
+  static const startupFailureAppMessage = 'startupFailureAppMessage';
+  static const startupFailureRetryNextStep = 'startupFailureRetryNextStep';
+  static const startupFailureEngineNextStep = 'startupFailureEngineNextStep';
+  static const startupFailureAppNextStep = 'startupFailureAppNextStep';
+  static const startupFailureKeepWallets = 'startupFailureKeepWallets';
+  static const startupFailureKeepWalletsWeb = 'startupFailureKeepWalletsWeb';
+  static const startupFailureContactSupport = 'startupFailureContactSupport';
+  static const startupFailureSupportAddress = 'startupFailureSupportAddress';
+  static const startupFailureSupportUnavailable =
+      'startupFailureSupportUnavailable';
+  static const startupFailureSupportVersion = 'startupFailureSupportVersion';
 }

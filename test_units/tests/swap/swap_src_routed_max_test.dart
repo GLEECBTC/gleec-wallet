@@ -127,6 +127,35 @@ void main() {
       },
     );
 
+    test('a Max preview takes the Max reply, but a firm Max never takes a '
+        'preview', () async {
+      manager.maximum = offerOf(sell: '1.9');
+      final routed = source();
+      final max = (await routed.maxAmount(
+        from: eth,
+        to: usdc,
+        balance: d('2'),
+      ))!;
+      SwapQuoteRequest maxRequest({required bool indicative}) =>
+          SwapQuoteRequest(
+            from: eth,
+            to: usdc,
+            amount: max.amount,
+            maxSource: SwapLiquiditySource.routed,
+            indicative: indicative,
+          );
+
+      // As for a token whose network coin is missing.
+      await routed.quote(maxRequest(indicative: true));
+      expect(manager.maxCalls, 1);
+
+      clock = clock.add(const Duration(seconds: 20));
+      await routed.quote(maxRequest(indicative: true));
+      expect(manager.maxCalls, 2);
+      await routed.quote(maxRequest(indicative: false));
+      expect(manager.maxCalls, 3);
+    });
+
     test(
       'a refresh asks Max again and alternatives use its concrete amount',
       () async {

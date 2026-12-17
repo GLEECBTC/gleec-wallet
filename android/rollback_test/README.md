@@ -1,8 +1,9 @@
 # Android rollback packaging check
 
 This check binds reader-retention evidence to the actual normal and rollback
-APKs. It checks every packaged application ABI, the native credential bridge,
-the bundled KDF library, private-fixture/legacy-executable/temporary-diagnostic
+APKs. It checks every packaged application ABI, the native credential bridge
+(the SDK's `komodo_device_vault` plugin) and the storage names the manifest
+gives it, the bundled KDF library, private-fixture/legacy-executable/temporary-diagnostic
 exclusions, identical native bridge and KDF bytes across profiles, and the
 same application ID, version code and signing certificate across the pair.
 It never reads wallet data or signing credentials.

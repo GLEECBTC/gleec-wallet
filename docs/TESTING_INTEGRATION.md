@@ -99,15 +99,41 @@ currencies/fiat amount and selection of the requested provider. Placeholder,
 zero and stale quotes fail. Profile/release modes use production provider APIs;
 debug uses their test mode.
 
-Ramp appears as an explicitly skipped, deferred case in that target. The user
-accepted its current unavailability for this release on 27 October 2026. When
-Ramp authorization is restored, run its independent target:
+Banxa refuses the fiat-ramps proxy's key ([#3559](https://github.com/GLEECBTC/gleec-wallet/issues/3559)),
+so its case is deferred until the date in `fiat_onramp_tests.dart` and runs
+again on its own once that date passes. A deferral never takes a bare
+`skip: true`: the one written for the 0.10.0 release exception was never
+lifted and hid the outage from every check from November until a tester found
+it on 16 December 2026. Re-date a deferral only in a reviewed change, and only
+while the live provider check below still fails.
+
+Ramp's case runs as soon as `shippedFiatProviders()` in
+`lib/bloc/fiat/fiat_providers.dart` offers Ramp again; today it does not,
+because the proxy's Ramp host key is refused. Before re-enabling it, run its
+independent target:
 
 ```bash
 dart run_integration_tests.dart \
   -t fiat_onramp_tests/ramp_onramp_tests.dart \
   -d headless -n chrome -m profile --dart-define GEO_BLOCK=disabled
 ```
+
+### Live provider check
+
+`test_live/fiat_provider_health_test.dart` calls fiat-ramps.gleec.com with the
+app's own provider classes in production mode and fails unless every shipped
+provider lists currencies and quotes positive amounts for the purchases above.
+It reads response bodies on purpose: the proxy relays provider errors, including
+refused credentials, inside HTTP 200 replies. It runs in about five seconds,
+needs no browser or wallet and creates no order:
+
+```bash
+flutter test test_live/fiat_provider_health_test.dart
+```
+
+`.github/workflows/fiat-provider-health.yml` runs it every day and on pull
+requests to `main`. A failure that says a provider "refused the fiat-ramps
+proxy credentials" needs new keys on the proxy; no app change can fix it.
 
 The default on-ramp gate is read-only: it does not submit a provider order.
 The former checkout-launch check is retained separately for a supervised run:

@@ -44,7 +44,9 @@ SDK proof for destructive changes; it does not turn a JavaScript Boolean into an
 authorization boundary for secret reads.
 
 Password Credential API fulfillment is reported as `unknown`, not proof of a
-provider save or synchronization. Persistent browser storage is requested best
+provider save or synchronization. A browser without that API reports
+`passwordSave: false`, and the app then neither reads the credential for a
+save nor tries one. Persistent browser storage is requested best
 effort after initial durable creation, with dialogs serialized; denial does not
 claim backup or remove access.
 

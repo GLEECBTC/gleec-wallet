@@ -220,8 +220,6 @@ void main() {
       tester
           .widget<PasswordDialogContent>(find.byType(PasswordDialogContent))
           .onSuccess('synthetic password');
-      // The dialog helper polls for its close every 100 ms.
-      await tester.pump(const Duration(milliseconds: 100));
       await tester.pumpAndSettle();
     }
 
@@ -268,7 +266,6 @@ void main() {
       tester
           .widget<PasswordDialogContent>(find.byType(PasswordDialogContent))
           .onCancel();
-      await tester.pump(const Duration(milliseconds: 100));
       await tester.pumpAndSettle();
       expect(reading.auth.mnemonicCalls, 0);
       expect(

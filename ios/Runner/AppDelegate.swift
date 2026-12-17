@@ -4,7 +4,6 @@ import UIKit
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
   private var fdMonitorChannel: FlutterMethodChannel?
-  private var credentialVault: WalletCredentialVault?
   private var passkeyBridge: WalletPasskeyBridge?
   private var backupKeychainStore: WalletBackupKeychainStore?
   private var googleDriveAuth: GoogleDriveAuthBridge?
@@ -31,7 +30,6 @@ import UIKit
 
     NSLog("AppDelegate: Setting up FD Monitor channel...")
     setupFdMonitorChannel(binaryMessenger: engineBridge.applicationRegistrar.messenger())
-    credentialVault = WalletCredentialVault(messenger: engineBridge.applicationRegistrar.messenger())
     passkeyBridge = WalletPasskeyBridge(messenger: engineBridge.applicationRegistrar.messenger())
     backupKeychainStore = WalletBackupKeychainStore(messenger: engineBridge.applicationRegistrar.messenger())
     googleDriveAuth = GoogleDriveAuthBridge(messenger: engineBridge.applicationRegistrar.messenger())

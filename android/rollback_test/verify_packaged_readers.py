@@ -25,17 +25,23 @@ DART_READERS = (
     "wallet_access_cleanup_v1",
     "wallet_access_grace_seconds_v1",
     "gleec.password-rotation.v1",
-    "gleec.wallet/credential_vault",
+    "komodo_device_vault",
 )
 NATIVE_READERS = (
-    "gleec_wallet_credential_vault_v1",
-    "gleec.wallet.credential.v1.",
-    "gleec.wallet/credential_vault",
+    "komodo_device_vault",
+    "com.komodo.devicevault.PREFERENCES",
+    "com.komodo.devicevault.KEY_PREFIX",
     "AndroidKeyStore",
     "AES/GCM/NoPadding",
     "prepareDelete",
     "repairInvalidated",
     "perUse",
+)
+# The vault plugin reads its storage names from the manifest. Existing records
+# live under these; a build without them would not find them.
+MANIFEST_READERS = (
+    "gleec_wallet_credential_vault_v1",
+    "gleec.wallet.credential.v1.",
 )
 REQUIRED_ABIS = {"arm64-v8a": 183, "armeabi-v7a": 40}
 LEGACY_MARKERS = (b"KdfOperationsLocalExecutable", b"--passphrase")
@@ -58,6 +64,13 @@ def inspect_payloads(payloads: dict[str, bytes]) -> dict:
     dex = b"".join(payloads[name] for name in sorted(payloads) if name.endswith(".dex"))
     if not dex or any(marker.encode() not in dex for marker in NATIVE_READERS):
         raise VerificationFailure("native_reader_missing")
+    # Binary XML keeps its strings as UTF-8 or UTF-16.
+    manifest = payloads.get("AndroidManifest.xml", b"")
+    if any(
+        marker.encode() not in manifest and marker.encode("utf-16-le") not in manifest
+        for marker in MANIFEST_READERS
+    ):
+        raise VerificationFailure("storage_names_missing")
     abis = {}
     for abi, machine in REQUIRED_ABIS.items():
         app = payloads.get(f"lib/{abi}/libapp.so", b"")
@@ -89,6 +102,7 @@ def inspect_payloads(payloads: dict[str, bytes]) -> dict:
         }
     return {
         "nativeReaderMarkersPresent": True,
+        "storageNamesPresent": True,
         "nativeBytecodeSha256": hashlib.sha256(dex).hexdigest(),
         "abis": abis,
     }
