@@ -70,13 +70,16 @@ class _Auth extends Fake
     implements KomodoDefiLocalAuth {
   _Auth(this.user);
   final KdfUser user;
+  int mnemonicCalls = 0;
   @override
   Stream<int> get authGenerationChanges => const Stream.empty();
   @override
   Future<KdfUser?> get currentUser async => user;
   @override
-  Future<Mnemonic> getMnemonicPlainText(String password) async =>
-      Mnemonic.plaintext(_seed);
+  Future<Mnemonic> getMnemonicPlainText(String password) async {
+    mnemonicCalls++;
+    return Mnemonic.plaintext(_seed);
+  }
 }
 
 class _Sdk extends Fake implements KomodoDefiSdk {
@@ -108,8 +111,9 @@ KdfUser _user() => KdfUser(
 );
 
 /// The Security page on a desktop-sized screen, or [body] in its place.
-Future<void> _pump(WidgetTester tester, {Widget? body}) async {
+Future<_Auth> _pump(WidgetTester tester, {Widget? body}) async {
   final user = _user();
+  final auth = _Auth(user);
   final authBloc = _AuthBloc(AuthBlocState.loggedIn(user));
   final coins = _CoinsBloc();
   final oldSize = Size(screenWidth, screenHeight);
@@ -148,7 +152,7 @@ Future<void> _pump(WidgetTester tester, {Widget? body}) async {
       child: Builder(
         builder: (context) => MultiRepositoryProvider(
           providers: [
-            RepositoryProvider<KomodoDefiSdk>.value(value: _Sdk(_Auth(user))),
+            RepositoryProvider<KomodoDefiSdk>.value(value: _Sdk(auth)),
             RepositoryProvider<Mm2Api>.value(value: _Api()),
           ],
           child: MultiBlocProvider(
@@ -177,6 +181,7 @@ Future<void> _pump(WidgetTester tester, {Widget? body}) async {
     ),
   );
   await tester.pumpAndSettle();
+  return auth;
 }
 
 /// Answers the authorization prompt, which leads to the words.
@@ -184,15 +189,19 @@ Future<void> _authorize(WidgetTester tester) async {
   tester
       .widget<PasswordDialogContent>(find.byType(PasswordDialogContent))
       .onSuccess('synthetic password');
-  await tester.pump(const Duration(milliseconds: 150));
   await tester.pumpAndSettle();
 }
 
-Future<void> _openWords(WidgetTester tester, {bool reveal = true}) async {
+/// Presses "View" on the recovery phrase, as a tap on the list does.
+void _pressView(WidgetTester tester) {
   final main = find.byType(SecuritySettingsMainPage);
   tester
       .widget<SecuritySettingsMainPage>(main)
       .onViewSeedPressed(tester.element(main));
+}
+
+Future<void> _openWords(WidgetTester tester, {bool reveal = true}) async {
+  _pressView(tester);
   await tester.pumpAndSettle();
   await _authorize(tester);
   expect(find.byType(SeedShow), findsOneWidget);
@@ -290,23 +299,67 @@ void main() {
         );
 
         // Starting again answers the notice, before any authorization.
-        final main = find.byType(SecuritySettingsMainPage);
-        tester
-            .widget<SecuritySettingsMainPage>(main)
-            .onViewSeedPressed(tester.element(main));
+        _pressView(tester);
         await tester.pumpAndSettle();
         expect(find.byType(PasswordDialogContent), findsOneWidget);
         expect(find.byKey(_hiddenNotice), findsNothing);
         tester
             .widget<PasswordDialogContent>(find.byType(PasswordDialogContent))
             .onCancel();
-        await tester.pump(const Duration(milliseconds: 150));
         await tester.pumpAndSettle();
       },
       variant: const TargetPlatformVariant(<TargetPlatform>{
         TargetPlatform.android,
         TargetPlatform.macOS,
       }),
+    );
+
+    testWidgets('a double press opens one password prompt', (tester) async {
+      await _pump(tester);
+      _pressView(tester);
+      _pressView(tester);
+      await tester.pumpAndSettle();
+      expect(find.byType(PasswordDialogContent), findsOneWidget);
+      tester
+          .widget<PasswordDialogContent>(find.byType(PasswordDialogContent))
+          .onCancel();
+      await tester.pumpAndSettle();
+      expect(find.byType(PasswordDialogContent), findsNothing);
+
+      // Once the prompt has closed, the next press opens it again.
+      _pressView(tester);
+      await tester.pumpAndSettle();
+      expect(find.byType(PasswordDialogContent), findsOneWidget);
+      await _authorize(tester);
+      expect(find.byType(SeedShow), findsOneWidget);
+    });
+
+    testWidgets(
+      'leaving the app after the password is accepted keeps the phrase '
+      'hidden, even if the app is back before the prompt has closed',
+      (tester) async {
+        final auth = await _pump(tester);
+        _pressView(tester);
+        await tester.pumpAndSettle();
+        tester
+            .widget<PasswordDialogContent>(find.byType(PasswordDialogContent))
+            .onSuccess('synthetic password');
+        // Out and back in, before the prompt has returned the password.
+        for (final state in const [
+          AppLifecycleState.inactive,
+          AppLifecycleState.hidden,
+          AppLifecycleState.paused,
+          AppLifecycleState.hidden,
+          AppLifecycleState.inactive,
+          AppLifecycleState.resumed,
+        ]) {
+          tester.binding.handleAppLifecycleStateChanged(state);
+        }
+        await tester.pumpAndSettle();
+        expect(auth.mnemonicCalls, 0);
+        expect(find.byType(SeedShow), findsNothing);
+        expect(find.byKey(_hiddenNotice), findsOneWidget);
+      },
     );
   });
 
