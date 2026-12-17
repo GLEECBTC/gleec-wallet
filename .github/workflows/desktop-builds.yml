@@ -24,6 +24,13 @@ jobs:
       matrix:
         include:
           - platform: macos
+            # Xcode 26 cannot build flutter_inappwebview_macos 1.2.0-beta.3:
+            # its Swift package declares macOS 10.14, but a protocol method it
+            # implements is available only from macOS 10.15
+            # (flutter_inappwebview #2813). Xcode 27 builds packages for
+            # macOS 12 or later. Revert to macos-latest once that image's
+            # Xcode is 27 or later, or the plugin is fixed. The setup step
+            # below pins the Xcode version.
             runner: xcode-27
             build_command: flutter build macos --no-pub --release
             artifact_path: build/macos/Build/Products/Release/*.app
@@ -72,6 +79,9 @@ jobs:
         if: ${{ matrix.platform == 'macos' }}
         uses: ./.github/actions/releases/setup-macos
         with:
+          # A released Xcode: the image's default is 27.1, and latest-stable
+          # can select a release candidate.
+          xcode-version: "27.2"
           p12-file-base64: ${{ secrets.MACOS_P12_BASE64 }}
           p12-password: ${{ secrets.MACOS_P12_PASSWORD }}
           bundle-id: "com.GleecDEX.wallet"
