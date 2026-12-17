@@ -24,7 +24,7 @@ jobs:
       matrix:
         include:
           - platform: macos
-            runner: macos-latest
+            runner: xcode-27
             build_command: flutter build macos --no-pub --release
             artifact_path: build/macos/Build/Products/Release/*.app
             artifact_name: komodo-wallet-macos
