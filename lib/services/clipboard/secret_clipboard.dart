@@ -4,6 +4,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:logging/logging.dart';
 import 'package:web_dex/services/clipboard/secret_clipboard_platform.dart';
+import 'package:web_dex/services/device/win32_window.dart';
+
+import 'package:web_dex/services/device/win32_window_api_stub.dart'
+    if (dart.library.ffi) 'package:web_dex/services/device/win32_window_api.dart';
 
 import 'win32_clipboard_api_stub.dart'
     if (dart.library.ffi) 'win32_clipboard_api.dart';
@@ -102,6 +106,7 @@ SecretClipboardPlatform secretClipboardPlatform({
   bool isWeb = kIsWeb,
   TargetPlatform? platform,
   WindowsClipboardApi? Function() windowsApi = win32ClipboardApi,
+  Win32WindowApi? Function() windowApi = win32WindowApi,
 }) {
   if (isWeb) return const PlainSecretClipboard();
   return switch (platform ?? defaultTargetPlatform) {
@@ -109,7 +114,7 @@ SecretClipboardPlatform secretClipboardPlatform({
     TargetPlatform.iOS ||
     TargetPlatform.macOS => const MethodChannelSecretClipboard(),
     TargetPlatform.windows => switch (windowsApi()) {
-      final api? => WindowsSecretClipboard(api),
+      final api? => WindowsSecretClipboard(api, windows: windowApi()),
       null => const PlainSecretClipboard(),
     },
     TargetPlatform.linux ||

@@ -1,4 +1,6 @@
 import 'package:flutter/services.dart';
+import 'package:logging/logging.dart';
+import 'package:web_dex/services/device/win32_window.dart';
 
 /// What happened when the wallet tried to clear a secret it had copied.
 enum SecretClipboardClear {
@@ -94,36 +96,100 @@ abstract interface class WindowsClipboardApi {
   /// Changes whenever the clipboard's contents change; zero when unreadable.
   int sequenceNumber();
 
-  /// False while another app holds the clipboard open.
-  bool open();
+  /// False while another app holds the clipboard open. What is set before
+  /// [close] belongs to [owner]. Without one, emptying leaves the clipboard
+  /// unowned and nothing can be set.
+  bool open([int owner = 0]);
 
   bool empty();
 
   void close();
+
+  /// The id of the clipboard format [name]; 0 when it couldn't be registered.
+  int registerFormat(String name);
+
+  /// False when Windows refused it.
+  bool setText(String text);
+
+  /// Sets [format] to the DWORD [value]; false when Windows refused it.
+  bool setDword(int format, int value);
 }
 
-/// Windows: copies through Flutter, which can't mark the copy, so clipboard
-/// history and cloud clipboard, when turned on, still keep it.
+/// Windows: writes the copy itself, with the formats that keep it out of
+/// clipboard history and cloud clipboard. Where it can't, it copies through
+/// Flutter, which can't add them, so history and cloud clipboard, when
+/// turned on, still keep that copy.
 final class WindowsSecretClipboard implements SecretClipboardPlatform {
   const WindowsSecretClipboard(
     this._api, {
+    this._windows,
     this._plainCopy = _copyPlainText,
     this.busyRetries = 4,
     this.busyDelay = const Duration(milliseconds: 50),
   });
 
   final WindowsClipboardApi _api;
+
+  /// Finds the app's window, which must own the copy.
+  final Win32WindowApi? _windows;
   final Future<void> Function(String text) _plainCopy;
 
   /// How many times to try again while another app holds the clipboard open.
   final int busyRetries;
   final Duration busyDelay;
 
+  /// Formats Windows reads to keep a copy out of clipboard history and cloud
+  /// clipboard, each set to a DWORD 0. The first works by being there.
+  static const unrecordedFormats = [
+    'ExcludeClipboardContentFromMonitorProcessing',
+    'CanIncludeInClipboardHistory',
+    'CanUploadToCloudClipboard',
+  ];
+
+  static final _log = Logger('WindowsSecretClipboard');
+
   @override
   Future<Object?> write(String secret, {required Duration expiresAfter}) async {
-    await _plainCopy(secret);
+    final failure = await _writeUnrecorded(secret);
+    if (failure != null) {
+      _log.warning(
+        'Could not keep a secret out of clipboard history: $failure',
+      );
+      await _plainCopy(secret);
+    }
     final sequence = _api.sequenceNumber();
     return sequence == 0 ? null : sequence;
+  }
+
+  /// Writes [secret] and the [unrecordedFormats] in one open, so nothing that
+  /// watches the clipboard sees the text without them. Returns why it
+  /// couldn't, or null once written.
+  Future<String?> _writeUnrecorded(String secret) async {
+    // After OpenClipboard(NULL), EmptyClipboard leaves no owner and
+    // SetClipboardData fails.
+    final owner = switch (_windows) {
+      final windows? => findRunnerWindow(windows),
+      null => null,
+    };
+    if (owner == null) return 'no app window';
+    final formats = [
+      for (final name in unrecordedFormats) _api.registerFormat(name),
+    ];
+    if (formats.contains(0)) return 'a format was not registered';
+    for (var attempt = 0; !_api.open(owner); attempt++) {
+      if (attempt >= busyRetries) return 'the clipboard stayed busy';
+      await Future<void>.delayed(busyDelay);
+    }
+    try {
+      if (!_api.empty()) return 'the clipboard was not emptied';
+      // The formats go first, so a failure never leaves the text without them.
+      for (final format in formats) {
+        if (!_api.setDword(format, 0)) return 'a format was refused';
+      }
+      return _api.setText(secret) ? null : 'the text was refused';
+    } finally {
+      _api.close();
+    }
   }
 
   @override
