@@ -4,11 +4,12 @@ This is for the release owner who builds, signs and publishes 0.11.0 on a
 private machine with every new feature open that the release can support. No
 workflow in this repository publishes or signs: CI builds unsigned validation
 artifacts, because the repository holds none of the signing secrets its
-workflows read. Every value below was checked against `release-0.11.0` at
-`b55abea6` on 7 December 2026. KDF's `v3.3.0-beta` release `bbe81f87` and
-the bundled coins `43c696e9` were pinned on 14 December. The final SDK pin is still pending, so the
+workflows read. Every value below was checked against `release-0.11.0` on
+17 December 2026, after `dev` at `20505c3a` was merged into it. That merge
+pins SDK `c8dc3a10`, which keeps KDF's `v3.3.0-beta` release `bbe81f87` and
+the bundled coins `43c696e9` from 14 December. The
 [official input freeze](RELEASE_0.11.0_CHECKLIST.md#official-input-freeze)
-comes first.
+comes first, because the final SDK pin is still pending.
 
 ## Feature gates
 
@@ -39,9 +40,9 @@ only stops new bindings; existing ones keep working.
    fingerprint is already committed.
 3. **Gate changes.** Done: the [site association](#1-site-association)
    changes ([#3678](https://github.com/GLEECBTC/gleec-wallet/pull/3678)) went
-   into `dev` as `5379373e` and into `release-0.11.0` as a fresh commit. Carry
-   any later gate change the same way, and never merge `dev` into the release
-   branch.
+   into `dev` as `5379373e` and into `release-0.11.0` as a fresh commit. A
+   later gate change lands on `dev` first and reaches the release branch in a
+   carry or in a merge of `dev`, as on 17 December.
 4. **Promote.** Merge [#3659](https://github.com/GLEECBTC/gleec-wallet/pull/3659)
    into `main` with a merge commit after an independent approval, and tag the
    verified `main` commit.
@@ -129,19 +130,25 @@ Production still runs the 0.10.0 deploy, whose generated files name no app: on
 
 - **Flutter 3.50.0** (Dart 3.14.0), as `.fvmrc` pins.
   `flutter pub get --enforce-lockfile` must leave `pubspec.lock` unchanged.
-- **Android:** JDK 21. The project brings AGP 9.3.1, Gradle 9.5.0 and Kotlin
+- **Android:** JDK 21. The project brings AGP 9.3.2, Gradle 9.5.0 and Kotlin
   2.4.20, and gives Gradle 4 GB (`android/gradle.properties`).
 - **Apple:** Xcode with Swift Package Manager, which `pubspec.yaml` turns on.
-  Keep CocoaPods installed: Flutter still runs it for plugins that need it, so
-  don't run `pod install` yourself. Deployment targets are iOS 15.6 and
-  macOS 13.5.
+  Building the macOS app needs Xcode 27: Xcode 26.6 rejects the macOS sources
+  of flutter_inappwebview 6.2.0-beta.3
+  ([#3715](https://github.com/GLEECBTC/gleec-wallet/pull/3715)). CI builds
+  macOS with Xcode 27.2, and iOS on `macos-latest`. Keep CocoaPods installed:
+  Flutter still runs it for plugins that need it, so don't run `pod install`
+  yourself. Deployment targets are iOS 15.6 and macOS 13.5.
 - **Windows:** Visual Studio 2022, as CI's `windows-2022` image. The VS 2026
   toolchain breaks the build. Git must be on `PATH` for the WebView shutdown
   step.
 - **Linux:** build on Ubuntu 22.04, so the bundle runs on glibc 2.35. Install
   the packages in `.github/scripts/setup_linux_dependencies.sh`, which include
   `libfido2-dev`. Without it CMake only warns and builds a stub, and the
-  release check refuses the bundle.
+  release check refuses the bundle. Docker builds with `.docker/build.sh`
+  install `libfido2-dev` in their image and run `tool/verify_linux_runtime.py`
+  on the bundle
+  ([#3677](https://github.com/GLEECBTC/gleec-wallet/pull/3677)).
 - **GitHub token:** `export GITHUB_API_PUBLIC_READONLY_TOKEN=<any GitHub token>`,
   so the SDK build transformer isn't held to 60 unauthenticated requests an
   hour.
@@ -265,8 +272,17 @@ changes:
    - **macOS:** `xcrun lipo -archs` on `Contents/Frameworks/libkdflib.dylib`
      lists `arm64` and `x86_64`. For each, `xcrun nm -arch <arch> -gjU` lists
      `_mm2_main`, `_mm2_main_status` and `_mm2_stop`.
-   - **iOS:** `xcrun nm -gjU Runner.app/Runner` lists those three and
-     `_mm2_test`.
+   - **iOS:** before upload, run the script of the "Verify iOS KDF exports"
+     step in `.github/workflows/mobile-builds.yml`
+     ([#3705](https://github.com/GLEECBTC/gleec-wallet/pull/3705)) with bash,
+     from the repository root. It reads the archived app,
+     `build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app`,
+     and requires every function the SDK's bindings name to be exported by the
+     app or an embedded framework. Then run
+     `python3 tool/verify_ios_purpose_strings.py` on the same app
+     ([#3723](https://github.com/GLEECBTC/gleec-wallet/pull/3723)). It fails
+     when code in the app can ask for location without the matching
+     `Info.plist` key, which App Store Connect reports as ITMS-90683.
    - **Android:** `python3 android/verify_apk.py <apk>`. It reads an APK, so
      run it on a universal APK made from the bundle with bundletool.
    - **Linux:** `python3 tool/verify_linux_runtime.py build/linux/x64/release/bundle`.
@@ -335,8 +351,9 @@ Backups stay off without a backup domain. To turn them on:
 1. Register a domain outside `gleec.com`. The app refuses `gleec.com`, its
    subdomains, and any parent or child of `dex.gleec.com`.
 2. In `hosting/passkey-backup/`, replace `BACKUP_DOMAIN` in
-   `.well-known/passkey-endpoints`, and `PLAY_APP_SIGNING_SHA256_FINGERPRINT` in
-   `.well-known/assetlinks.json` with the fingerprint in
+   `public/.well-known/passkey-endpoints`, and
+   `PLAY_APP_SIGNING_SHA256_FINGERPRINT` in
+   `public/.well-known/assetlinks.json` with the fingerprint in
    `web/.well-known/assetlinks.json`. Deploy the folder to a Hosting site of its
    own (`firebase target:apply hosting passkey-backup <site>` maps its target),
    and connect the domain.
@@ -369,11 +386,14 @@ Backups stay off without a backup domain. To turn them on:
   it from a checksum-verified XCFramework through Swift Package Manager, and CI
   no longer runs `pod install`.
 - macOS has no KDF helper to sign. Release builds use `Release.entitlements`,
-  which drops the JIT exception 0.10.0 release builds carried.
+  which drops the JIT exception 0.10.0 release builds carried. Building the
+  macOS app needs Xcode 27.
 - Windows needs `GLEEC_WINDOWS_EXECUTABLE_KDF=true` and ships `kdf.exe`.
 - Linux needs `libfido2-dev`, and the bundle must pass
   `tool/verify_linux_runtime.py`.
-- iOS needs an App Store profile with Associated Domains.
+- iOS needs an App Store profile with Associated Domains, and the archive
+  must pass the export and purpose-string checks in
+  [step 7](#7-verify-every-output) before upload.
 - The web deploy serves the association files, so verify them after every
   deploy.
 

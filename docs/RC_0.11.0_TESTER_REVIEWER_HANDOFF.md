@@ -1,6 +1,6 @@
 # Gleec Wallet 0.11.0 RC: tester and reviewer handoff
 
-Updated 14 December 2026. The candidate is ready for code review. Promotion to
+Updated 17 December 2026. The candidate is ready for code review. Promotion to
 `main` waits for review and for the gates under "Before promotion". The release
 owner requests reviews; this document doesn't.
 
@@ -11,7 +11,7 @@ owner requests reviews; this document doesn't.
 | App 0.11.0+0 | [Release PR #3659][#3659], `main...release-0.11.0` |
 | Exact head | The latest RC record on #3659 gives the head, GitHub's test merge and their tree. Review that head. |
 | SDK 0.10.0 | [SDK RC #464][SDK #464], `main...release-0.10.0` |
-| SDK gitlink | `09d0294a4b6ab44e35a185b5845383399c9f14ac`, the head of SDK `release-0.10.0`: the KDF v3.3.0-beta and coins carry from [SDK #481] merged onto `79c0857b`, which carried the KDF release build from [SDK #478] onto `de4e006d`, which carried the KDF preview from [SDK #476] onto `71f6a3b7`, the merge of the SDK RC `595f96a6` from [SDK #470] with the Windows executable engine from [SDK #472] |
+| SDK gitlink | `c8dc3a101ccc0ff798002404cc6208c06daccff6`, the head of SDK `release-0.10.0`: SDK `dev` `41644de2` merged in by [SDK #492] onto `226017a4`, which carried the device vault from [SDK #486] and flutter-action v2.24.0 from [SDK #484] onto `09d0294a`, the KDF v3.3.0-beta and coins carry from [SDK #481] merged onto `79c0857b`, which carried the KDF release build from [SDK #478] onto `de4e006d`, which carried the KDF preview from [SDK #476] onto `71f6a3b7`, the merge of the SDK RC `595f96a6` from [SDK #470] with the Windows executable engine from [SDK #472] |
 | KDF | `bbe81f87c09a0ca273c5c2950d0df1e05d781599`, the KDF team's [`v3.3.0-beta` release][kdf-release] on kdf-internal `main`. KDF PR 49 is merged. Against `e4003149`, the `dev` build this RC carried from 11 December, it changes only the KDF changelog, `Cargo.lock` and the `mm2_bin_lib` version. Apart from those three files and KDF's two build workflow files, its files are identical to the preview `887a3c24` this RC was tested on. |
 | Bundled coins | `43c696e9bb2626ebdd24c5b0a4e7e14c5dd9c4a7`, coins master on 14 December; runtime updates enabled |
 | Toolchain | Flutter 3.50.0, Dart 3.14.0 |
@@ -57,6 +57,10 @@ The [4 December RC record][rc-record] covers head `6f8d0efd`. Since then:
   assets. The catalog lists MEOWS and PEPEW, removes EMC2, delists FLUX,
   keeps only TRX nodes that serve the TRON HTTP API, and changes many EVM
   and electrum nodes.
+- `dev` was merged in on 17 December, including the fixes from the RC tester
+  round, and the SDK gitlink moved from `09d0294a` to `c8dc3a10`, where
+  [SDK #492] merged SDK `dev` into `release-0.10.0`. The PR-by-PR list is in
+  the description of the release PR, [Wallet #3659][#3659].
 - [Wallet #3670][#3670] shows the commit built into the app as Bundled, and the
   commit in use as Active, in Settings > Coin Assets.
 - `AGENTS.md` now says KDF is read-only for agents, and `CLAUDE.md` imports it
@@ -79,6 +83,10 @@ most risk, so give them the most time:
    device unlock, passkeys, the automatic lock and the cover shown when you
    leave the app ([#3612], [#3636], [#3637], [#3642]). Check what is stored
    where, and that every way back into the wallet asks for the unlock.
+   Since 17 December, device unlock on iOS, macOS and Android runs on the SDK's
+   device vault ([Wallet #3722][#3722], [SDK #485]). It reads the storage names
+   the RC's own vault used, so an RC install set up for device unlock should
+   still unlock after the update. Only signed device runs show this.
 2. **Encrypted wallet files.** The Argon2id and AES-256-GCM export, old-format
    import, and the wallet type stored in the file ([#3625], [#3645]).
 3. **Moving data.** The iOS backup exclusion and the deletion of old export
@@ -230,6 +238,7 @@ keys, wallet databases, private balances and receipts out of public reports.
 [#3683]: https://github.com/GLEECBTC/gleec-wallet/pull/3683
 [#3696]: https://github.com/GLEECBTC/gleec-wallet/pull/3696
 [#3698]: https://github.com/GLEECBTC/gleec-wallet/pull/3698
+[#3722]: https://github.com/GLEECBTC/gleec-wallet/pull/3722
 [kdf-run]: https://github.com/GLEECBTC/kdf-internal/actions/runs/48615219629
 [kdf-release]: https://github.com/GLEECBTC/kdf-internal/releases/tag/v3.3.0-beta
 [SDK #448]: https://github.com/GLEECBTC/komodo-defi-sdk-flutter/pull/448
@@ -244,6 +253,10 @@ keys, wallet databases, private balances and receipts out of public reports.
 [SDK #476]: https://github.com/GLEECBTC/komodo-defi-sdk-flutter/pull/476
 [SDK #478]: https://github.com/GLEECBTC/komodo-defi-sdk-flutter/pull/478
 [SDK #481]: https://github.com/GLEECBTC/komodo-defi-sdk-flutter/pull/481
+[SDK #484]: https://github.com/GLEECBTC/komodo-defi-sdk-flutter/pull/484
+[SDK #485]: https://github.com/GLEECBTC/komodo-defi-sdk-flutter/pull/485
+[SDK #486]: https://github.com/GLEECBTC/komodo-defi-sdk-flutter/pull/486
+[SDK #492]: https://github.com/GLEECBTC/komodo-defi-sdk-flutter/pull/492
 [KDF #49]: https://github.com/GLEECBTC/kdf-internal/pull/49
 [KDF #51]: https://github.com/GLEECBTC/kdf-internal/issues/51
 [KDF #53]: https://github.com/GLEECBTC/kdf-internal/pull/53
