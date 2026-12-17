@@ -1,0 +1,23 @@
+name: flutter_inappwebview_linux_stub
+description: >-
+  Selects no flutter_inappwebview implementation on Linux, where the wallet
+  opens web pages in the system browser.
+version: 0.0.1
+publish_to: none
+
+resolution: workspace
+
+environment:
+  sdk: ">=3.14.0 <4.0.0"
+  flutter: ">=3.50.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+flutter:
+  plugin:
+    implements: flutter_inappwebview
+    platforms:
+      linux:
+        dartPluginClass: FlutterInAppWebViewLinuxStub

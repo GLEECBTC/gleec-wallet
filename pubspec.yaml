@@ -24,6 +24,7 @@ environment:
 workspace:
   - packages/komodo_ui_kit
   - packages/komodo_persistence_layer
+  - packages/flutter_inappwebview_linux_stub
   - app_theme
 
 dependencies:
@@ -142,7 +143,10 @@ dependencies:
 
   # Embedded web view
   # Approved via https://github.com/GLEECBTC/gleec-wallet/pull/3
-  flutter_inappwebview: 6.1.5 # Android, iOS, macOS, Web (currently broke, open issue)
+  flutter_inappwebview: 6.2.0-beta.3 # Android, iOS, macOS, Web (currently broke, open issue)
+  # Keeps Linux on the system browser without the plugin's WPE WebKit backend.
+  flutter_inappwebview_linux_stub:
+    path: packages/flutter_inappwebview_linux_stub
 
   # Newly added, not yet reviewed
   formz: 0.8.0
