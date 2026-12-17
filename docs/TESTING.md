@@ -271,6 +271,15 @@ deployed JavaScript digest. See [passkey migration and Android bridge
 checks](AUTH_PASSKEY_REUSE.md#automated-regression-checks) for the pre-#3641
 migration round and signed-emulator instrumentation.
 
+The PR preview job (`build_and_preview`) runs every browser suite in order with
+`python3 tool/run_auth_browser_acceptance.py`, against a JavaScript build in
+`build/web`: the build above without `--wasm` and `--output`, then
+`python3 tool/prepare_wallet_web_assets.py build/web`. To reproduce a timing
+failure from a slower runner, set `GLEEC_TEST_CPU_THROTTLE` (for example `6`).
+The driver then slows every tab's CPU by that factor through CDP. A failed wait
+in `web_credential_release` prints `STEP_STATUS` with each open tab's lock
+client id and the ids that hold or wait for the vault lock.
+
 The explicit geo-disable branch has a separate compile-time regression. From
 the wallet root, run:
 
