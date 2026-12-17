@@ -201,6 +201,10 @@ ignore both defines while the pinned engine has open withdrawal defects.
 
 ## Distribution qualification
 
+- [ ] Before the next candidate reaches testers, run the [signed-device smoke
+  run](RELEASE_SIGNED_DEVICE_SMOKE.md) on the builds they will get, and again
+  on the final build if anything changed. A failure, or an item left not
+  covered on a signed device, blocks the release.
 - [ ] On the exact final candidate, exercise [the funded swap round](SWAP_LIVE_TEST_BRIEF.md),
   including Bitcoin/TRON sources and destinations, restart recovery, and
   production fee collection. The operator presses each control that commits
