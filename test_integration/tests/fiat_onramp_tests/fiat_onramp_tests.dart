@@ -1,50 +1,21 @@
 // ignore_for_file: avoid_print
 
+import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:web_dex/bloc/fiat/fiat_providers.dart';
+import 'package:web_dex/generated/codegen_loader.g.dart';
 import 'package:web_dex/main.dart' as app;
 
 import '../../common/report_failure.dart';
+import '../../common/widget_tester_action_extensions.dart';
 import '../../helpers/accept_alpha_warning.dart';
 import '../../helpers/restore_wallet.dart';
-import 'form_tests.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
-  final shipped = {
-    for (final provider in shippedFiatProviders()) provider.getProviderId(),
-  };
-  // Banxa refuses the fiat-ramps proxy's key (#3559), so this cannot pass
-  // until the proxy has new credentials. The deferral lapses on its date and
-  // the test runs again. The open-ended `skip: true` written for the 0.10.0
-  // release exception outlived it and kept the outage out of every check
-  // until a tester found it on 16 December 2026. Re-date it only in a
-  // reviewed change, and only while test_live/fiat_provider_health_test.dart
-  // still fails.
-  fiatOnRampWidgetTests(
-    skip:
-        !shipped.contains('Banxa') ||
-        _deferredUntil(DateTime.utc(2026, 12, 23)),
-  );
-  // Ramp runs again as soon as shippedFiatProviders offers it. Its standalone
-  // target, ramp_onramp_tests.dart, checks the provider before that.
-  fiatOnRampWidgetTests(provider: 'Ramp', skip: !shipped.contains('Ramp'));
-}
-
-/// Whether a deferral that lapses at [until] is still in force.
-bool _deferredUntil(DateTime until) => DateTime.now().toUtc().isBefore(until);
-
-void fiatOnRampWidgetTests({
-  String provider = 'Banxa',
-  bool submitOrder = false,
-  bool skip = false,
-  int retryLimit = 0,
-  Duration timeout = const Duration(minutes: 10),
-}) {
-  return testWidgets(
-    '$provider on-ramp ${submitOrder ? 'checkout launch' : 'quotes and selection'}'
-    '${skip ? ' (deferred)' : ''}',
+  testWidgets(
+    'Buy opens the on-ramp, which prices the purchase or says why not',
     (WidgetTester tester) async {
       tester.testTextInput.register();
       await app.main();
@@ -53,19 +24,50 @@ void fiatOnRampWidgetTests({
       await restoreWalletToTest(tester);
       await reportingFailure(
         IntegrationTestWidgetsFlutterBinding.instance,
-        '${provider.toLowerCase()}_onramp',
-        () => testFiatFormInputs(
-          tester,
-          provider: provider,
-          submitOrder: submitOrder,
-        ),
+        'fiat_onramp',
+        () => testBuyPage(tester),
       );
 
-      print('END $provider on-ramp TESTS');
+      print('END fiat on-ramp TESTS');
     },
     semanticsEnabled: false,
-    skip: skip,
-    retry: retryLimit,
-    timeout: Timeout(timeout),
+    timeout: const Timeout(Duration(minutes: 10)),
+  );
+}
+
+/// Opens Buy, waits for the on-ramp to settle, and switches to Sell and
+/// back. While the proxy has no working provider the on-ramp settles on why
+/// it can't sell, which passes too: a stricter check needs a live provider.
+Future<void> testBuyPage(WidgetTester tester) async {
+  final view = find.byKey(const Key('fiat-onramp-view'));
+
+  await tester.tapAndPump(find.byKey(const Key('main-menu-fiat')));
+  expect(view, findsOneWidget, reason: 'Buy shows the on-ramp');
+
+  print('Buy settled on ${await _settled(tester)}');
+
+  await tester.tapAndPump(find.byKey(const Key('fiat-sell-tab')));
+  expect(find.text(LocaleKeys.comingSoon.tr()), findsOneWidget);
+  await tester.tapAndPump(find.byKey(const Key('fiat-buy-tab')));
+  expect(view, findsOneWidget, reason: 'Buy shows the on-ramp again');
+}
+
+/// What the on-ramp settled on, once it stopped loading.
+Future<String> _settled(WidgetTester tester) async {
+  final outcomes = {
+    'an offer': find.textContaining(
+      LocaleKeys.fiatOnrampContinueWith.tr(args: ['']).trim(),
+    ),
+    'a failure, with a retry': find.text(LocaleKeys.tryAgain.tr()),
+  };
+  final deadline = DateTime.now().add(const Duration(seconds: 60));
+  while (DateTime.now().isBefore(deadline)) {
+    await tester.pump(const Duration(milliseconds: 250));
+    for (final MapEntry(key: outcome, value: finder) in outcomes.entries) {
+      if (tester.any(finder)) return outcome;
+    }
+  }
+  throw TestFailure(
+    'Buy neither priced the purchase nor said why not within 60 s.',
   );
 }

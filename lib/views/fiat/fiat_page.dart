@@ -1,103 +1,73 @@
+import 'dart:async';
+
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:komodo_defi_sdk/komodo_defi_sdk.dart';
+import 'package:komodo_fiat_onramp/komodo_fiat_onramp.dart';
+import 'package:komodo_ui/komodo_ui.dart' show FiatOnrampView;
 import 'package:komodo_ui_kit/komodo_ui_kit.dart';
 import 'package:web_dex/bloc/auth_bloc/auth_bloc.dart';
 import 'package:web_dex/bloc/coins_bloc/coins_repo.dart';
-import 'package:web_dex/bloc/fiat/fiat_onramp_form/fiat_form_bloc.dart';
-import 'package:web_dex/bloc/fiat/fiat_order_status.dart';
-import 'package:web_dex/bloc/fiat/fiat_providers.dart';
-import 'package:web_dex/bloc/fiat/fiat_repository.dart';
+import 'package:web_dex/bloc/fiat/fiat_default_preference.dart';
+import 'package:web_dex/bloc/fiat/fiat_onramp_config.dart';
+import 'package:web_dex/bloc/fiat/wallet_fiat_onramp_wallet.dart';
+import 'package:web_dex/bloc/trading_status/trading_status_service.dart';
 import 'package:web_dex/common/screen.dart';
-import 'package:web_dex/model/authorize_mode.dart';
-import 'package:web_dex/model/swap.dart';
+import 'package:web_dex/generated/codegen_loader.g.dart';
 import 'package:web_dex/router/state/fiat_state.dart';
 import 'package:web_dex/router/state/routing_state.dart';
-import 'package:web_dex/shared/utils/utils.dart';
+import 'package:web_dex/services/storage/get_storage.dart';
+import 'package:web_dex/shared/widgets/connect_wallet/connect_wallet_wrapper.dart';
 import 'package:web_dex/views/common/pages/page_layout.dart';
-import 'package:web_dex/views/dex/entities_list/history/history_list.dart';
-import 'package:web_dex/views/dex/entities_list/in_progress/in_progress_list.dart';
 import 'package:web_dex/views/dex/entity_details/trading_details.dart';
-import 'package:web_dex/views/fiat/fiat_form.dart';
+import 'package:web_dex/views/fiat/fiat_action_tab.dart';
+import 'package:web_dex/views/fiat/fiat_icon.dart';
+import 'package:web_dex/views/fiat/wallet_fiat_onramp_strings.dart';
+import 'package:web_dex/views/wallets_manager/wallets_manager_events_factory.dart';
 
+/// Buy crypto with fiat: the SDK's on-ramp, with the wallet's tabs, texts,
+/// currency icons and sign-in.
 class FiatPage extends StatefulWidget {
   const FiatPage() : super(key: const Key('fiat-page'));
 
   @override
-  State<StatefulWidget> createState() => _FiatPageState();
+  State<FiatPage> createState() => _FiatPageState();
 }
 
-class _FiatPageState extends State<FiatPage> with TickerProviderStateMixin {
-  int _activeTabIndex = 0;
+class _FiatPageState extends State<FiatPage> {
+  late final FiatOnrampBloc _onramp;
   bool _showSwap = false;
 
   @override
   void initState() {
-    routingState.fiatState.addListener(_onRouteChange);
     super.initState();
+    final sdk = context.read<KomodoDefiSdk>();
+    _onramp =
+        FiatOnrampBloc(
+          repository: createFiatOnrampRepository(),
+          wallet: WalletFiatOnrampWallet(
+            sdk: sdk,
+            coinsRepo: context.read<CoinsRepo>(),
+            tradingStatus: context.read<TradingStatusService>(),
+          ),
+          preferences: StoredFiatPreference(getStorage()),
+          initialAmount: '100',
+        )..add(
+          FiatOnrampStarted(
+            signedIn: context.read<AuthBloc>().state.isSignedIn,
+            initialAsset: fiatDefaultAsset(sdk),
+          ),
+        );
+    routingState.fiatState.addListener(_onRouteChange);
   }
 
   @override
   void dispose() {
     routingState.fiatState.removeListener(_onRouteChange);
+    unawaited(_onramp.close());
     super.dispose();
   }
-
-  @override
-  Widget build(BuildContext context) {
-    final coinsRepository = RepositoryProvider.of<CoinsRepo>(context);
-    final fiatRepository = FiatRepository(
-      shippedFiatProviders(),
-      coinsRepository,
-    );
-    final sdk = RepositoryProvider.of<KomodoDefiSdk>(context);
-    return AppPaletteScope(
-      child: BlocProvider(
-        create: (_) => FiatFormBloc(
-          repository: fiatRepository,
-          coinsRepo: coinsRepository,
-          sdk: sdk,
-        ),
-        child: MultiBlocListener(
-          listeners: [
-            BlocListener<AuthBloc, AuthBlocState>(
-              listener: _handleAuthStateChange,
-            ),
-            BlocListener<FiatFormBloc, FiatFormState>(
-              listenWhen: (previous, current) =>
-                  previous.fiatOrderStatus != current.fiatOrderStatus,
-              listener: _handleOrderStatusChange,
-            ),
-          ],
-          child: _showSwap
-              ? TradingDetails(uuid: routingState.fiatState.uuid)
-              : FiatPageLayout(activeTabIndex: _activeTabIndex),
-        ),
-      ),
-    );
-  }
-
-  void _handleOrderStatusChange(BuildContext context, FiatFormState state) {
-    if (state.fiatOrderStatus == FiatOrderStatus.success) {
-      _onCheckoutComplete(isSuccess: true);
-    }
-  }
-
-  void _handleAuthStateChange(BuildContext context, AuthBlocState state) {
-    if (state.mode == AuthorizeMode.noLogin) {
-      setState(() {
-        _activeTabIndex = 0;
-      });
-    }
-  }
-
-  // Will be used in the future for switching between tabs when we implement
-  // the purchase history tab.
-  // void _setActiveTab(int i) {
-  //   setState(() {
-  //     _activeTabIndex = i;
-  //   });
-  // }
 
   void _onRouteChange() {
     setState(() {
@@ -105,22 +75,45 @@ class _FiatPageState extends State<FiatPage> with TickerProviderStateMixin {
     });
   }
 
-  void _onCheckoutComplete({required bool isSuccess}) {
-    if (isSuccess) {
-      // In the future, we will navigate to the purchase history tab when the
-      // purchase is complete.
-      // _setActiveTab(1);
-    }
+  @override
+  Widget build(BuildContext context) {
+    return AppPaletteScope(
+      child: BlocListener<AuthBloc, AuthBlocState>(
+        // Each wallet has its own addresses: report every switch.
+        listenWhen: (previous, current) =>
+            previous.currentUser?.walletId != current.currentUser?.walletId,
+        listener: (context, state) =>
+            _onramp.add(FiatOnrampSignInChanged(signedIn: state.isSignedIn)),
+        child: _showSwap
+            ? TradingDetails(uuid: routingState.fiatState.uuid)
+            : FiatPageLayout(onramp: _onramp),
+      ),
+    );
   }
 }
 
-class FiatPageLayout extends StatelessWidget {
-  const FiatPageLayout({
-    required this.activeTabIndex,
-    super.key,
-  });
+/// The Buy and Sell tabs, over the purchase.
+class FiatPageLayout extends StatefulWidget {
+  const FiatPageLayout({required this.onramp, super.key});
 
-  final int activeTabIndex;
+  /// The purchase, which the page owns.
+  final FiatOnrampBloc onramp;
+
+  @override
+  State<FiatPageLayout> createState() => _FiatPageLayoutState();
+}
+
+class _FiatPageLayoutState extends State<FiatPageLayout> {
+  static const _buyTab = 0;
+
+  final _scrollController = ScrollController();
+  int _tab = _buyTab;
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -130,26 +123,25 @@ class FiatPageLayout extends StatelessWidget {
           constraints: const BoxConstraints(maxWidth: 650),
           margin: isMobile ? const EdgeInsets.only(top: 14) : null,
           padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Column(
-            children: [
-              // TODO: Future feature to show fiat purchase history. Until then,
-              // we'll hide the tabs since only the first one is used.
-              // ConstrainedBox(
-              //   constraints:
-              //       BoxConstraints(maxWidth: theme.custom.dexFormWidth),
-              //   child: HiddenWithoutWallet(
-              //     child: FiatTabBar(
-              //       currentTabIndex: _activeTabIndex,
-              //       onTabClick: _setActiveTab,
-              //     ),
-              //   ),
-              // ),
-              Flexible(
-                child: _TabContent(
-                  activeTabIndex: activeTabIndex,
+          child: GestureDetector(
+            onTap: () => FocusScope.of(context).unfocus(),
+            child: Column(
+              children: [
+                FiatActionTabBar(
+                  currentTabIndex: _tab,
+                  onTabClick: (tab) => setState(() => _tab = tab),
                 ),
-              ),
-            ],
+                const SizedBox(height: 16),
+                Expanded(
+                  child: _tab == _buyTab
+                      ? _BuyView(
+                          onramp: widget.onramp,
+                          scrollController: _scrollController,
+                        )
+                      : Center(child: Text(LocaleKeys.comingSoon.tr())),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -157,43 +149,30 @@ class FiatPageLayout extends StatelessWidget {
   }
 }
 
-class _TabContent extends StatelessWidget {
-  const _TabContent({
-    required int activeTabIndex,
-    // ignore: unused_element_parameter
-    super.key,
-  }) : _activeTabIndex = activeTabIndex;
+class _BuyView extends StatelessWidget {
+  const _BuyView({required this.onramp, required this.scrollController});
 
-  final int _activeTabIndex;
+  final FiatOnrampBloc onramp;
+  final ScrollController scrollController;
 
   @override
   Widget build(BuildContext context) {
-    final List<Widget> tabContents = [
-      const FiatForm(),
-      Padding(
-        padding: const EdgeInsets.only(top: 20),
-        child: InProgressList(
-          filter: _fiatSwapsFilter,
-          onItemClick: _onSwapItemClick,
+    return DexScrollbar(
+      isMobile: isMobile,
+      scrollController: scrollController,
+      child: FiatOnrampView(
+        key: const Key('fiat-onramp-view'),
+        bloc: onramp,
+        strings: const WalletFiatOnrampStrings(),
+        fiatIconBuilder: (context, code) => FiatIcon(symbol: code),
+        submitWrapper: (context, button) => ConnectWalletWrapper(
+          key: const Key('connect-wallet-fiat-form'),
+          eventType: WalletsManagerEventType.fiat,
+          child: button,
         ),
+        scrollController: scrollController,
+        padding: const EdgeInsets.only(bottom: 24),
       ),
-      Padding(
-        padding: const EdgeInsets.only(top: 20),
-        child: HistoryList(
-          filter: _fiatSwapsFilter,
-          onItemClick: _onSwapItemClick,
-        ),
-      ),
-    ];
-
-    return tabContents[_activeTabIndex];
-  }
-
-  void _onSwapItemClick(Swap swap) {
-    routingState.fiatState.setDetailsAction(swap.uuid);
-  }
-
-  bool _fiatSwapsFilter(Swap swap) {
-    return abbr2Ticker(swap.sellCoin) == abbr2Ticker(swap.buyCoin);
+    );
   }
 }

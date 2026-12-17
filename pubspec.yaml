@@ -204,6 +204,13 @@ dependencies:
     #   ref: dev
     # ^0.3.0+3 # Option 3: Pub.dev dependency
 
+  komodo_fiat_onramp:
+    path: sdk/packages/komodo_fiat_onramp # Option 1: Local path via sdk submodule (pinned). See docs/SDK_SUBMODULE_MANAGEMENT.md
+    # git: # Option 2: Git dependency
+    #   url: https://github.com/GLEECBTC/komodo-defi-sdk-flutter.git
+    #   path: packages/komodo_fiat_onramp
+    #   ref: dev
+
   komodo_legacy_wallet_migration:
     path: sdk/packages/komodo_legacy_wallet_migration # Option 1: Local path via sdk submodule (pinned). See docs/SDK_SUBMODULE_MANAGEMENT.md
     # git: # Option 2: Git dependency
@@ -268,7 +275,6 @@ flutter:
     - assets/custom_icons/
     - assets/web_pages/
     - assets/fiat/fiat_icons_square/
-    - assets/fiat/providers/
     - assets/packages/flutter_inappwebview_web/assets/web/
 
   # An image asset can refer to one or more resolution-specific "variants", see

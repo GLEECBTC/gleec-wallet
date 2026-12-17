@@ -1,5 +1,12 @@
 # Unreleased
 
+## 🚀 New Features
+
+- **Buy Crypto with Transak** ([@CharlVS]) — Buy now sells crypto through Transak. Enter an amount, pick a currency and what to buy, and compare Transak's ways to pay, with the best price marked. Transak's own page then checks your ID and takes the payment, and the wallet follows the order until the crypto arrives.
+  - Checkout opens in the browser, or in an in-app browser on phones, rather than inside the wallet, as Transak requires. The crypto goes straight to this wallet's address.
+  - Banxa and Ramp are no longer offered: both had stopped accepting the wallet's service keys.
+  - The purchase, its offers and its screens come from the SDK's new `komodo_fiat_onramp` package and its widgets, so other apps built on the SDK can offer the same purchase.
+
 ## 🔒 Security
 
 - **Wallet Secrets Stay Out of iOS Backups** ([@CharlVS], [SDK#456](https://github.com/GLEECBTC/komodo-defi-sdk-flutter/pull/456)) — iCloud and computer backups of an iPhone no longer include the wallet's encrypted recovery phrase, as on Android. A new or restored iPhone starts without the wallet; restore it with the recovery phrase.

@@ -8,7 +8,8 @@
 # so CI never said so; a tester found it on 16 December.
 # This job reads the replies with the app's own provider code
 # (test_live/fiat_provider_health_test.dart) and goes red whenever Buy could
-# not load quotes.
+# not load quotes. Buy now offers Transak, through the proxy's
+# /api/v1/transak route, and this job stays red until that route is live.
 #
 # It does not gate dev pull requests: it depends on third parties and on keys
 # held outside this repository, and a check that turns every PR red when
