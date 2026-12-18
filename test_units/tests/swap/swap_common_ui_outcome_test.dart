@@ -170,10 +170,7 @@ void main() {
           ),
         );
         expect(hero.title, 'No match found');
-        expect(
-          hero.body,
-          'No one took this exchange in time. Nothing was sent.',
-        );
+        expect(hero.body, 'No one took this swap in time. Nothing was sent.');
         expect(hero.icon, Icons.person_search_outlined);
         expect(hero.tone, SwapTone.neutral);
       });
@@ -204,8 +201,10 @@ void main() {
         (
           SwapFailureReason.reverted,
           'Transaction reverted',
-          "The network rejected this transaction. Your ETH didn't leave; the "
-              'network fee was spent.',
+          'The price most likely moved past your slippage limit before the '
+              "swap confirmed. Your ETH didn't leave; the network fee was "
+              'spent. If the price is still moving, raise slippage before you '
+              'try again.',
           Icons.error_outline_rounded,
           SwapTone.danger,
         ),

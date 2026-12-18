@@ -1,3 +1,7 @@
 #include "Pods/Target Support Files/Pods-Runner/Pods-Runner.release.xcconfig"
 #include "Pods/Target Support Files/Pods-Runner/Pods-Runner.profile.xcconfig"
 #include "Generated.xcconfig"
+
+// Dart FFI resolves the statically linked KDF entry points by name.
+EXPORTED_SYMBOLS_FILE = $(SRCROOT)/Runner/Kdf.exports
+STRIP_STYLE = non-global

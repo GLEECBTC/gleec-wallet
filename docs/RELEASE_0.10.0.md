@@ -6,10 +6,11 @@ It adds durable swap recovery, clearer review/funding evidence and native-Max
 gas headroom, integrates SDK 0.9.0, and includes the macOS startup, market-data
 and phone-balance fixes prepared for the unpublished 0.9.8 release.
 
-This release is prepared as a **GitHub draft**. Signed downloads, install/upgrade
-qualification and the final LI.FI fee-collection check remain pending in the
-[release checklist](https://github.com/GLEECBTC/gleec-wallet/blob/0.10.0/docs/RELEASE_0.10.0_CHECKLIST.md). The latest published app
-release remains **0.9.7-1**.
+Published on 15 November 2026 as tag `0.10.0` (commit `74aba090`), with signed
+macOS, Linux and Windows downloads, their `.asc` signatures and `SHA256SUMS.asc`
+on the [GitHub release](https://github.com/GLEECBTC/gleec-wallet/releases/tag/0.10.0).
+The [release checklist](https://github.com/GLEECBTC/gleec-wallet/blob/0.10.0/docs/RELEASE_0.10.0_CHECKLIST.md) records the
+qualification evidence.
 
 Finalized 13 November 2026 with official KDF main `f9632e0` and SDK main
 `554087ee7401c8ea019494273134d92aea6f767a` ([SDK#446](https://github.com/GLEECBTC/komodo-defi-sdk-flutter/pull/446)).

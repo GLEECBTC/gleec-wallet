@@ -39,6 +39,7 @@ void main() {
     Set<SwapQuoteOrder> orders = const {SwapQuoteOrder.cheapest},
     double? slippage,
     bool automatic = false,
+    bool indicative = false,
   }) => SwapQuoteRequest(
     from: eth,
     to: usdc,
@@ -46,6 +47,7 @@ void main() {
     orders: orders,
     slippage: slippage,
     automatic: automatic,
+    indicative: indicative,
   );
 
   SwapQuote available(SwapQuoteResult result) =>
@@ -55,6 +57,49 @@ void main() {
       (result as SwapQuoteRejected).failure;
 
   group('asking the aggregator', () {
+    test('prices TRON against SegWit, and never answers a firm request with a '
+        'preview', () async {
+      final tron = assetOf('TRX', subClass: CoinSubClass.trx, decimals: 6);
+      final tether = assetOf(
+        'USDT-TRC20',
+        parent: tron,
+        subClass: CoinSubClass.trc20,
+        decimals: 6,
+      );
+      final segwit = btc.copyWith(id: 'BTC-segwit', name: 'Bitcoin');
+      manager.eligible = {tether, tron, segwit};
+      final routed = RoutedSwapQuoteSource(
+        manager,
+        networks: () => SwapNetworks(manager.eligible),
+        now: () => clock,
+      );
+      final catalog = await routed.assets(
+        known: manager.eligible,
+        activated: manager.eligible,
+      );
+      expect((await catalog.update!).quotable, containsAll(manager.eligible));
+      for (final indicative in [true, true, false, false]) {
+        final [result] = await routed.quote(
+          SwapQuoteRequest(
+            from: tether,
+            to: segwit,
+            amount: d('200'),
+            indicative: indicative,
+          ),
+        );
+        expect(available(result).to, segwit);
+      }
+      // One SDK call per mode, even inside the same 15-second cache window.
+      expect(manager.quotes, hasLength(2));
+      for (final (from, to) in [(tron, segwit), (segwit, tron)]) {
+        final [result] = await routed.quote(
+          SwapQuoteRequest(from: from, to: to, amount: d('1')),
+        );
+        expect(available(result).from, from);
+        expect((manager.quotes.last.from, manager.quotes.last.to), (from, to));
+      }
+    });
+
     test('the cheapest route is asked at KDF\'s default slippage', () async {
       final [result] = await source().quote(request());
 
@@ -91,9 +136,8 @@ void main() {
     });
 
     test('a trading restriction answers without asking', () async {
-      final [result] = await source(
-        tradingAllowed: (from, to) => false,
-      ).quote(request());
+      final [result] = await source(tradingAllowed: (from, to) => false)
+          .quote(request());
 
       expect(failure(result).kind, SwapQuoteFailureKind.tradingBlocked);
       expect(failure(result).source, SwapLiquiditySource.routed);
@@ -104,6 +148,30 @@ void main() {
       await source(tradingAllowed: (from, to) => true).quote(request());
 
       expect(manager.quotes, hasLength(1));
+    });
+
+    test('a Solana asset is a pair it does not route, never a restriction of '
+        'the location', () async {
+      final sol = assetOf('SOL', subClass: CoinSubClass.solana, decimals: 9);
+      final routed = source(tradingAllowed: (from, to) => true);
+      final quote = SwapQuoteRequest(from: sol, to: usdc, amount: d('1'));
+
+      final [asked] = await routed.quote(quote);
+      final again = await routed.requote(quoteOf(from: eth, to: sol));
+
+      expect(failure(asked).kind, SwapQuoteFailureKind.pairUnsupported);
+      expect(failure(again).kind, SwapQuoteFailureKind.pairUnsupported);
+      await expectLater(
+        routed.maxAmount(from: sol, to: usdc, balance: d('1')),
+        throwsA(
+          isA<SwapMaxUnavailableException>().having(
+            (error) => error.failure.kind,
+            'kind',
+            SwapQuoteFailureKind.pairUnsupported,
+          ),
+        ),
+      );
+      expect(manager.quotes, isEmpty);
     });
   });
 
@@ -165,6 +233,51 @@ void main() {
   });
 
   group('errors', () {
+    test(
+      'service faults retain their cause without claiming a funding shortfall',
+      () async {
+        final cases = <(RoutedSwapRpcException, SwapQuoteFailureCause)>[
+          (
+            const RoutedSwapInternalException(
+              detail: 'fee calculation',
+              message: 'engine failed',
+            ),
+            SwapQuoteFailureCause.engine,
+          ),
+          (
+            const RoutedSwapTransportException(
+              detail: 'offline',
+              message: 'transport failed',
+            ),
+            SwapQuoteFailureCause.transport,
+          ),
+          (
+            const RoutedSwapProviderException(
+              detail: 'unavailable',
+              message: 'provider failed',
+            ),
+            SwapQuoteFailureCause.provider,
+          ),
+          (
+            const RoutedSwapGasEstimationFailedException(
+              coin: 'ETH',
+              detail: 'estimate failed',
+              message: 'estimate failed',
+            ),
+            SwapQuoteFailureCause.feeEstimation,
+          ),
+        ];
+        for (final (error, cause) in cases) {
+          manager.quoteError = error;
+          final [result] = await source().quote(request());
+          expect(failure(result).kind, SwapQuoteFailureKind.serviceError);
+          expect(failure(result).cause, cause);
+          expect(failure(result).minimum, isNull);
+          expect(failure(result).detail, contains(error.errorType));
+        }
+      },
+    );
+
     test('a typed contract error becomes its entry state', () async {
       manager.quoteError = const RoutedSwapPairNotSupportedException(
         from: 'ETH',
@@ -211,6 +324,18 @@ void main() {
 
       clock = clock.add(const Duration(seconds: 1));
       await routed.quote(request());
+      await routed.quote(request(amount: '2'));
+      expect(manager.quotes, hasLength(3));
+    });
+
+    test('a preview may take a firm reply, but never the reverse', () async {
+      manager.respond = (call) => offerOf(quotedAt: clock);
+      final routed = source();
+      await routed.quote(request());
+      await routed.quote(request(indicative: true));
+      expect(manager.quotes, hasLength(1));
+
+      await routed.quote(request(amount: '2', indicative: true));
       await routed.quote(request(amount: '2'));
       expect(manager.quotes, hasLength(3));
     });
@@ -334,9 +459,8 @@ void main() {
     );
 
     test('a trading restriction answers without asking', () async {
-      final result = await source(
-        tradingAllowed: (from, to) => false,
-      ).requote(quoteOf());
+      final result = await source(tradingAllowed: (from, to) => false)
+          .requote(quoteOf());
 
       expect(failure(result).kind, SwapQuoteFailureKind.tradingBlocked);
       expect(failure(result).source, SwapLiquiditySource.routed);

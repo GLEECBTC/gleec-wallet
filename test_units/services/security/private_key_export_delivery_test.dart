@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:komodo_defi_types/komodo_defi_type_utils.dart';
 import 'package:web_dex/services/file_loader/guarded_file_saver.dart';
@@ -36,6 +37,43 @@ void testPrivateKeyExportDelivery() {
         throwsStateError,
       );
       expect(outputCalls, 0);
+    });
+
+    testWidgets('copy goes through the secret clipboard by default', (
+      tester,
+    ) async {
+      const controls = MethodChannel('gleec.wallet/device_controls');
+      final messenger = tester.binding.defaultBinaryMessenger;
+      final calls = <MethodCall>[];
+      messenger.setMockMethodCallHandler(controls, (call) async {
+        calls.add(call);
+        return call.method == 'copySecret' ? 'copy-id' : 'cleared';
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(controls, null));
+      final plainCopies = <Object?>[];
+      messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'Clipboard.setData') plainCopies.add(call.arguments);
+        return null;
+      });
+      addTearDown(
+        () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+      );
+      final delivery = PlatformPrivateKeyExportDelivery(
+        fileSaver: _FileSaver(),
+      );
+
+      await delivery.deliver(
+        action: PrivateKeyExportAction.copy,
+        content: SensitiveString(exportKeySentinel),
+        beforeWrite: () async {},
+        beforeCommit: () {},
+      );
+      expect(plainCopies, isEmpty);
+      expect(calls.single.method, 'copySecret');
+      expect(calls.single.arguments, containsPair('sensitive', true));
+
+      await tester.pump(const Duration(minutes: 1));
+      expect(calls.last.method, 'clearSecret');
     });
 
     test(
@@ -102,6 +140,7 @@ class _FileSaver implements GuardedFileSaver {
     required String data,
     required Future<void> Function() beforeWrite,
     required void Function() beforeCommit,
+    GuardedDestinationSelector? selectDestination,
   }) async {
     await beforeWrite();
     beforeCommit();

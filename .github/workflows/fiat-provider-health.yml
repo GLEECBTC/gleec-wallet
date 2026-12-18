@@ -1,0 +1,83 @@
+# Live check of the Buy page's fiat providers through the production proxy.
+#
+# fiat-ramps.gleec.com relays provider errors inside HTTP 200 replies, so a
+# status-code check stays green while the providers refuse every request:
+# Ramp has refused the proxy's host key since September 2026; Banxa blocked
+# the proxy from 28 October and was refusing its key by late November. The
+# browser on-ramp test had been skipped since the 0.10.0 release exception,
+# so CI never said so; a tester found it on 16 December.
+# This job reads the replies with the app's own provider code
+# (test_live/fiat_provider_health_test.dart) and goes red whenever Buy could
+# not load quotes.
+#
+# It does not gate dev pull requests: it depends on third parties and on keys
+# held outside this repository, and a check that turns every PR red when
+# someone else's service fails trains people to ignore it. It runs daily
+# (scheduled runs only start once this file is on the default branch, main),
+# on demand, and on pull requests to main, where a release owner has to see a
+# red result before promoting a release.
+name: Fiat provider health (live)
+run-name: Live fiat provider check 💳
+
+on:
+  schedule:
+    # 05:40 UTC. Off the hour, like the other scheduled jobs.
+    - cron: "40 5 * * *"
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  fiat_provider_health:
+    name: Fiat provider health
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Setup GH Actions
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          submodules: recursive
+
+      - name: Install Flutter and dependencies
+        uses: ./.github/actions/flutter-deps
+
+      - name: Fetch packages and generate assets
+        uses: ./.github/actions/generate-assets
+        with:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Probe the shipped providers in production
+        id: probe
+        timeout-minutes: 10
+        env:
+          # `flutter test` re-runs the asset build transformer, which reads the
+          # coins repo over the GitHub API and is rate limited without a token.
+          GITHUB_API_PUBLIC_READONLY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: flutter test --no-pub test_live/fiat_provider_health_test.dart
+
+      - name: Report
+        if: always()
+        env:
+          OUTCOME: ${{ steps.probe.outcome }}
+        run: |
+          {
+            echo "## Fiat providers in production"
+            echo
+            if [ "$OUTCOME" = "success" ]; then
+              echo ":white_check_mark: Every provider the Buy page offers listed"
+              echo "currencies and quoted real amounts."
+            else
+              echo ":x: **Buy cannot load quotes** (outcome: \`$OUTCOME\`)."
+              echo
+              echo "The step log names the provider and the reason. \"Refused the"
+              echo "fiat-ramps proxy credentials\" means the proxy at"
+              echo "fiat-ramps.gleec.com needs new provider keys; no app change"
+              echo "can supply them. Users see \"Buying crypto is temporarily"
+              echo "unavailable\" until then."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

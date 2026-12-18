@@ -3,8 +3,8 @@
 // ignore_for_file: invalid_use_of_visible_for_testing_member
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:komodo_defi_sdk/komodo_defi_sdk.dart';
 import 'package:komodo_defi_local_auth/komodo_defi_local_auth.dart';
+import 'package:komodo_defi_sdk/komodo_defi_sdk.dart';
 import 'package:komodo_defi_types/komodo_defi_type_utils.dart';
 import 'package:komodo_defi_types/komodo_defi_types.dart';
 import 'package:web_dex/shared/swap/atomic_swap_source.dart';
@@ -17,6 +17,8 @@ import 'package:web_dex/shared/swap/swap_quote_failure.dart';
 import 'package:web_dex/shared/swap/unified_swap_repository.dart';
 
 import 'swap_test_fixtures.dart';
+
+class _CatalogAuth extends Fake implements KomodoDefiLocalAuth {}
 
 /// Covers who gets asked for a price. The aggregator's request budget is
 /// small and shared, so a source that cannot price a pair is not asked, and
@@ -245,14 +247,13 @@ void main() {
         // Every active asset on a served network, until KDF answers.
         expect(assets.status, SwapCatalogStatus.fresh);
         expect(assets.quotable, {eth, usdc});
-        // An inactive token on a served network may be routed once active;
-        // GLEEC's network is not served and BTC is not EVM.
-        expect(assets.onceActive, {paxg});
+        // Both the inactive EVM token and Bitcoin may route after activation.
+        expect(assets.onceActive, {btc, paxg});
 
         final listed = await assets.update!;
         expect(listed.status, SwapCatalogStatus.fresh);
         expect(listed.quotable, {eth});
-        expect(listed.onceActive, {paxg});
+        expect(listed.onceActive, {btc, paxg});
       },
     );
 
@@ -303,4 +304,3 @@ class _Script implements ApiClient {
 }
 
 // A catalog lookup must not ask for a signed-in wallet.
-class _CatalogAuth extends Fake implements KomodoDefiLocalAuth {}

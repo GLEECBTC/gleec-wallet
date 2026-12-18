@@ -66,9 +66,14 @@ class CoinsCommitInfo extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(LocaleKeys.coinAssets.tr(), style: _textStyle),
-        if (state.currentCoinsCommit != null)
+        if (state.bundledCoinsCommit != null)
           _MetadataRow(
             label: LocaleKeys.bundled.tr(),
+            value: state.bundledCoinsCommit!,
+          ),
+        if (state.currentCoinsCommit != null)
+          _MetadataRow(
+            label: LocaleKeys.active.tr(),
             value: state.currentCoinsCommit!,
           ),
         if (state.latestCoinsCommit != null)

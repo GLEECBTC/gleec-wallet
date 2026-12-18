@@ -4,7 +4,20 @@
 <dict>
 	<key>com.apple.security.app-sandbox</key>
 	<true/>
+	<!-- Lets passkeys made on dex.gleec.com unlock wallets here. Both release
+	     configurations need a provisioning profile with Associated Domains:
+	     macOS will not launch an app whose profile lacks an entitlement it
+	     claims. -->
+	<key>com.apple.developer.associated-domains</key>
+	<array>
+		<string>webcredentials:dex.gleec.com</string>
+	</array>
 	<key>com.apple.security.network.client</key>
+	<true/>
+	<!-- The embedded wallet engine serves its authenticated RPC on loopback. -->
+	<key>com.apple.security.network.server</key>
+	<true/>
+	<key>com.apple.security.device.usb</key>
 	<true/>
 	<key>com.apple.security.files.user-selected.read-write</key>
 	<true/>
