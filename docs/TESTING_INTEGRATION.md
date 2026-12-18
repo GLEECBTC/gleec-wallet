@@ -90,42 +90,30 @@ default test clipboard mock and records success-message visibility separately.
 | `suspended_assets_test/suspended_assets_test.dart` | **no** — hardcoded off | n/a |
 | `perf_tests/perf_tests.dart` | **no** — `-t` only, by design ([frame timing](TESTING.md#7-frame-timing)) | no |
 
-### Independent on-ramp checks
+### On-ramp checks
 
-The default `fiat_onramp_tests/fiat_onramp_tests.dart` target tests **Banxa**
-quotes and selection without requiring Ramp. It checks USD 50 → BTC, EUR 50 →
-BTC and EUR 50 → LTC, including a positive coin amount/price, matching quoted
-currencies/fiat amount and selection of the requested provider. Placeholder,
-zero and stale quotes fail. Profile/release modes use production provider APIs;
-debug uses their test mode.
+The default `fiat_onramp_tests/fiat_onramp_tests.dart` target opens Buy, waits
+up to a minute for the on-ramp to price the default purchase or to say why it
+can't, then switches to Sell and back. It never opens a checkout. While the
+fiat-ramps proxy has no working provider the on-ramp settles on its
+unavailable message, which passes: this target checks that the page works, not
+that a provider is up. Whether a provider is up is the live check's job.
 
-Banxa refuses the fiat-ramps proxy's key ([#3559](https://github.com/GLEECBTC/gleec-wallet/issues/3559)),
-so its case is deferred until the date in `fiat_onramp_tests.dart` and runs
-again on its own once that date passes. A deferral never takes a bare
-`skip: true`: the one written for the 0.10.0 release exception was never
-lifted and hid the outage from every check from November until a tester found
-it on 16 December 2026. Re-date a deferral only in a reviewed change, and only
-while the live provider check below still fails.
-
-Ramp's case runs as soon as `shippedFiatProviders()` in
-`lib/bloc/fiat/fiat_providers.dart` offers Ramp again; today it does not,
-because the proxy's Ramp host key is refused. Before re-enabling it, run its
-independent target:
-
-```bash
-dart run_integration_tests.dart \
-  -t fiat_onramp_tests/ramp_onramp_tests.dart \
-  -d headless -n chrome -m profile --dart-define GEO_BLOCK=disabled
-```
+The on-ramp's providers live in the SDK's `komodo_fiat_onramp` package, with
+its own tests; `shippedFiatProviders()` in `lib/bloc/fiat/fiat_onramp_config.dart`
+lists the ones Buy offers. Debug builds use the providers' test environments;
+profile and release builds use production.
 
 ### Live provider check
 
 `test_live/fiat_provider_health_test.dart` calls fiat-ramps.gleec.com with the
-app's own provider classes in production mode and fails unless every shipped
-provider lists currencies and quotes positive amounts for the purchases above.
-It reads response bodies on purpose: the proxy relays provider errors, including
-refused credentials, inside HTTP 200 replies. It runs in about five seconds,
-needs no browser or wallet and creates no order:
+providers Buy ships, in production mode, and fails unless each one lists
+currencies, sells this wallet's Bitcoin and Litecoin, and prices 100 USD → BTC,
+100 EUR → BTC and 100 EUR → LTC at positive amounts. It reads response bodies
+on purpose: the proxy relays provider errors, including refused credentials,
+inside HTTP 200 replies. It runs in seconds, needs no browser or wallet, and
+sends only GET requests, so it can't open an order. It reads the coins config
+the build generates, so generate the assets first:
 
 ```bash
 flutter test test_live/fiat_provider_health_test.dart
@@ -133,21 +121,12 @@ flutter test test_live/fiat_provider_health_test.dart
 
 `.github/workflows/fiat-provider-health.yml` runs it every day and on pull
 requests to `main`. A failure that says a provider "refused the fiat-ramps
-proxy credentials" needs new keys on the proxy; no app change can fix it.
+proxy credentials" needs new keys on the proxy; no app change can fix it. Until
+the proxy serves Transak's `/api/v1/transak` route, the check fails with
+"unavailable".
 
-The default on-ramp gate is read-only: it does not submit a provider order.
-The former checkout-launch check is retained separately for a supervised run:
-
-```bash
-dart run_integration_tests.dart \
-  -t fiat_onramp_tests/banxa_checkout_tests.dart \
-  -d headless -n chrome -m profile --dart-define GEO_BLOCK=disabled
-```
-
-That explicit target creates a Banxa order and opens the checkout webview; it
-does not enter payment details or complete a purchase. Order creation, checkout
-and payment/delivery sign-off are distinct from a passing quote-only gate.
-No completed purchase is claimed by either automated target.
+No automated target completes a purchase. A person presses Buy and pays in any
+live round.
 
 ### Live KDP browser diagnostic
 

@@ -56,6 +56,16 @@ An empty value (`--dart-define=LIFI_PROXY_URL=`) makes KDF call LI.FI's public A
 - The key stays on the proxy. There is no setting for it: LI.FI says a key must never ship in a client.
 - A partner key's limit covers every user at once, so size it for peak use. Quotes from every open swap form count, and so does KDF's status polling: every 5 seconds (12 requests a minute) for each cross-network swap until it finishes, errors included.
 
+### `FIAT_RAMPS_URL`
+
+Where Buy sends its requests to the on-ramp providers. Builds use `https://fiat-ramps.gleec.com`, the proxy that holds the providers' keys; the app holds none. Debug and profile builds can point at another proxy, such as one running on this machine while developing:
+
+```bash
+flutter run -d chrome --dart-define=FIAT_RAMPS_URL=http://localhost:8787
+```
+
+Release builds ignore it. Debug builds also use the providers' test environments (Transak's staging), so they never move real money. The proxy's routes are specified in the SDK, in `sdk/packages/komodo_fiat_onramp/contract/`.
+
 ### LI.FI commission
 
 The wallet supplies deployment policy to KDF's global `lifi_integrator` startup

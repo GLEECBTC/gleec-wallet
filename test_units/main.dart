@@ -176,8 +176,6 @@ import 'services/initializer/startup_failure_test.dart' as startup_failure_test;
 import 'views/startup_failure/startup_failure_page_test.dart'
     as startup_failure_page_test;
 import 'services/storage/app_storage_test.dart' as app_storage_test;
-import 'tests/fiat/fiat_provider_availability_test.dart'
-    as fiat_provider_availability_test;
 import 'views/settings/widgets/security_settings/legacy_migration_cleanup_plate_test.dart'
     as legacy_migration_cleanup_plate_test;
 import 'views/wallets_manager/widgets/legacy_migration_compatibility_dialog_test.dart'
@@ -222,11 +220,9 @@ import 'tests/custom_token_import/custom_token_import_repository_test.dart'
     as custom_token_import_repository_test;
 import 'tests/fiat/fiat_default_preference_test.dart'
     as fiat_default_preference_test;
-import 'tests/fiat/tron_fiat_mapping_test.dart' as tron_fiat_mapping_test;
-import 'tests/fiat/fiat_provider_failure_test.dart'
-    as fiat_provider_failure_test;
-import 'tests/fiat/fiat_provider_credentials_test.dart'
-    as fiat_provider_credentials_test;
+import 'tests/fiat/fiat_onramp_config_test.dart' as fiat_onramp_config_test;
+import 'tests/fiat/wallet_fiat_onramp_wallet_test.dart'
+    as wallet_fiat_onramp_wallet_test;
 import 'tests/mm2/lifi_proxy_url_test.dart' as lifi_proxy_url_test;
 import 'tests/mm2/prefetch_native_kdf_test.dart' as prefetch_native_kdf_test;
 import 'tests/mm2/sdk_build_manifest_test.dart' as sdk_build_manifest_test;
@@ -821,7 +817,6 @@ void main() {
   startup_failure_test.main();
   startup_failure_page_test.main();
   app_storage_test.main();
-  fiat_provider_availability_test.main();
   legacy_migration_cleanup_plate_test.main();
   legacy_migration_compatibility_dialog_test.main();
   wallet_simple_import_test.main();
@@ -994,9 +989,8 @@ void main() {
   custom_token_import_repository_test.main();
   fiat_checkout_url_allowlist_test.main();
   fiat_default_preference_test.main();
-  tron_fiat_mapping_test.main();
-  fiat_provider_failure_test.main();
-  fiat_provider_credentials_test.main();
+  fiat_onramp_config_test.main();
+  wallet_fiat_onramp_wallet_test.main();
   group(
     'withdraw_solana_unknown_status_test',
     withdraw_solana_unknown_status_test.main,
