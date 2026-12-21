@@ -4,6 +4,8 @@ import 'package:komodo_defi_sdk/komodo_defi_sdk.dart';
 import 'package:komodo_defi_types/komodo_defi_types.dart';
 import 'package:komodo_fiat_onramp/komodo_fiat_onramp.dart';
 import 'package:web_dex/app_config/package_information.dart';
+import 'package:web_dex/bloc/fiat/stored_fiat_orders.dart';
+import 'package:web_dex/services/storage/base_storage.dart';
 
 /// The proxy that holds the on-ramp providers' keys.
 const fiatRampsUrl = 'https://fiat-ramps.gleec.com';
@@ -13,9 +15,20 @@ const fiatRampsUrl = 'https://fiat-ramps.gleec.com';
 /// ignore it.
 const _fiatRampsUrlOverride = String.fromEnvironment('FIAT_RAMPS_URL');
 
-/// Buy's purchases, priced by [shippedFiatProviders].
-FiatOnrampRepository createFiatOnrampRepository() =>
-    FiatOnrampRepository(providers: shippedFiatProviders());
+/// Buy's purchases, priced by [shippedFiatProviders]. The app keeps one for
+/// as long as it runs: it follows the orders of the wallet signed in to
+/// [sdk], kept in [storage], whatever page is open.
+FiatOnrampRepository createFiatOnrampRepository({
+  required KomodoDefiSdk sdk,
+  required BaseStorage storage,
+}) => FiatOnrampRepository(
+  providers: shippedFiatProviders(),
+  orderStore: StoredFiatOrders(storage),
+  // Orders are kept under the wallet's name, which the app keeps unique and
+  // which does not change. Its compound id would not do: it gains the
+  // wallet's pubkey hash only once the SDK can read it.
+  walletKeys: sdk.auth.watchCurrentUser().map((user) => user?.walletId.name),
+);
 
 /// The providers Buy offers, reached through the proxy. [testMode] picks the
 /// providers' test environments, as debug builds do; [httpClient] carries

@@ -45,7 +45,7 @@ class _FiatPageState extends State<FiatPage> {
     final sdk = context.read<KomodoDefiSdk>();
     _onramp =
         FiatOnrampBloc(
-          repository: createFiatOnrampRepository(),
+          repository: context.read<FiatOnrampRepository>(),
           wallet: WalletFiatOnrampWallet(
             sdk: sdk,
             coinsRepo: context.read<CoinsRepo>(),

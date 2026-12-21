@@ -118,6 +118,22 @@ class WalletFiatOnrampStrings extends FiatOnrampStrings {
   String get orderFailed => LocaleKeys.fiatOnrampOrderFailed.tr();
 
   @override
+  String orderReconnecting(String provider) =>
+      LocaleKeys.fiatOnrampOrderReconnecting.tr(args: [provider]);
+
+  @override
+  String orderMayBeOutOfDate(String provider) =>
+      LocaleKeys.fiatOnrampOrderMayBeOutOfDate.tr(args: [provider]);
+
+  @override
+  String orderNotTracked(String provider) =>
+      LocaleKeys.fiatOnrampOrderNotTracked.tr(args: [provider]);
+
+  @override
+  String orderUnconfirmed(String provider) =>
+      LocaleKeys.fiatOnrampOrderUnconfirmed.tr(args: [provider]);
+
+  @override
   String get buyAgain => LocaleKeys.fiatOnrampBuyAgain.tr();
 
   @override

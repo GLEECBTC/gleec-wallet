@@ -221,6 +221,7 @@ import 'tests/custom_token_import/custom_token_import_repository_test.dart'
 import 'tests/fiat/fiat_default_preference_test.dart'
     as fiat_default_preference_test;
 import 'tests/fiat/fiat_onramp_config_test.dart' as fiat_onramp_config_test;
+import 'tests/fiat/stored_fiat_orders_test.dart' as stored_fiat_orders_test;
 import 'tests/fiat/wallet_fiat_onramp_wallet_test.dart'
     as wallet_fiat_onramp_wallet_test;
 import 'tests/mm2/lifi_proxy_url_test.dart' as lifi_proxy_url_test;
@@ -990,6 +991,7 @@ void main() {
   fiat_checkout_url_allowlist_test.main();
   fiat_default_preference_test.main();
   fiat_onramp_config_test.main();
+  stored_fiat_orders_test.main();
   wallet_fiat_onramp_wallet_test.main();
   group(
     'withdraw_solana_unknown_status_test',

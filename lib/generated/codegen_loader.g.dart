@@ -1024,6 +1024,10 @@ abstract class LocaleKeys {
   static const fiatOnrampOrderInProgress = 'fiatOnrampOrderInProgress';
   static const fiatOnrampOrderSucceeded = 'fiatOnrampOrderSucceeded';
   static const fiatOnrampOrderFailed = 'fiatOnrampOrderFailed';
+  static const fiatOnrampOrderReconnecting = 'fiatOnrampOrderReconnecting';
+  static const fiatOnrampOrderMayBeOutOfDate = 'fiatOnrampOrderMayBeOutOfDate';
+  static const fiatOnrampOrderNotTracked = 'fiatOnrampOrderNotTracked';
+  static const fiatOnrampOrderUnconfirmed = 'fiatOnrampOrderUnconfirmed';
   static const fiatOnrampBuyAgain = 'fiatOnrampBuyAgain';
   static const fiatOnrampOpeningCheckout = 'fiatOnrampOpeningCheckout';
   static const bestOffer = 'bestOffer';
