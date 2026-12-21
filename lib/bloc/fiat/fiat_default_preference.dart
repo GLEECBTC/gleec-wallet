@@ -1,10 +1,10 @@
-import 'package:decimal/decimal.dart';
 import 'package:komodo_cex_market_data/komodo_cex_market_data.dart'
     as market_data;
-import 'package:web_dex/bloc/fiat/models/i_currency.dart' as fiat_models;
+import 'package:komodo_fiat_onramp/komodo_fiat_onramp.dart';
 import 'package:web_dex/services/storage/base_storage.dart';
 import 'package:web_dex/shared/constants.dart';
 
+/// [rawValue] as the code of a fiat currency the app knows, or null.
 String? normalizeDefaultFiatPreferenceValue(String? rawValue) {
   if (rawValue == null) {
     return null;
@@ -19,32 +19,23 @@ String? normalizeDefaultFiatPreferenceValue(String? rawValue) {
   return resolved?.symbol;
 }
 
-Future<fiat_models.FiatCurrency?> loadDefaultFiatPreference(
-  BaseStorage storage,
-) async {
-  final rawValue = await storage.read(defaultFiatPreferenceKey);
-  final normalized = rawValue is String
-      ? normalizeDefaultFiatPreferenceValue(rawValue)
-      : null;
-  if (normalized == null) {
-    return null;
+/// The fiat currency the buyer last paid in, kept in the app's storage.
+class StoredFiatPreference implements FiatPreferenceStore {
+  /// Keeps the currency in [storage].
+  const StoredFiatPreference(this._storage);
+
+  final BaseStorage _storage;
+
+  @override
+  Future<String?> fiatCode() async {
+    final stored = await _storage.read(defaultFiatPreferenceKey);
+    if (stored is! String) return null;
+    final code = stored.trim().toUpperCase();
+    return code.isEmpty ? null : code;
   }
 
-  final resolved = market_data.FiatCurrency.fromString(normalized);
-  if (resolved == null) {
-    return null;
+  @override
+  Future<void> saveFiatCode(String code) async {
+    await _storage.write(defaultFiatPreferenceKey, code);
   }
-
-  return fiat_models.FiatCurrency(
-    symbol: resolved.symbol,
-    name: resolved.displayName,
-    minPurchaseAmount: Decimal.zero,
-  );
-}
-
-Future<void> persistDefaultFiatPreference(
-  BaseStorage storage,
-  fiat_models.FiatCurrency fiat,
-) async {
-  await storage.write(defaultFiatPreferenceKey, fiat.getAbbr());
 }

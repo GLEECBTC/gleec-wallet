@@ -7,9 +7,11 @@
 // the deployed copy of this asset is fetched directly from production by
 // desktop and mobile builds that are already in users' hands.
 
-// KEEP IN SYNC with lib/bloc/fiat/fiat_checkout_url_allowlist.dart.
-// test_units/tests/fiat/fiat_checkout_url_allowlist_test.dart fails if
-// these lists and the Dart ones drift apart.
+// Current builds buy through Transak in the browser and never load this
+// page. It stays for the builds already in users' hands, which load it for
+// their Banxa and Ramp checkouts.
+// test_units/tests/fiat/fiat_checkout_url_allowlist_test.dart pins these
+// lists, so they cannot widen unnoticed.
 var KOMODO_ALLOWED_CHECKOUT_HOSTS = [
   'komodo.banxa.com',
   'komodo.banxa-sandbox.com',

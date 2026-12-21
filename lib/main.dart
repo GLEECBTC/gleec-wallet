@@ -10,6 +10,8 @@ import 'package:hive_ce_flutter/hive_flutter.dart';
 import 'package:komodo_cex_market_data/komodo_cex_market_data.dart';
 import 'package:komodo_legacy_wallet_migration/komodo_legacy_wallet_migration.dart';
 import 'package:komodo_defi_sdk/komodo_defi_sdk.dart';
+import 'package:komodo_fiat_onramp/komodo_fiat_onramp.dart'
+    show FiatOnrampRepository;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:web_dex/analytics/frame_timing_recorder.dart';
@@ -24,6 +26,7 @@ import 'package:web_dex/bloc/auth_bloc/auth_bloc.dart';
 import 'package:web_dex/bloc/cex_market_data/cex_market_data.dart';
 import 'package:web_dex/bloc/cex_market_data/mockup/performance_mode.dart';
 import 'package:web_dex/bloc/coins_bloc/coins_repo.dart';
+import 'package:web_dex/bloc/fiat/fiat_onramp_config.dart';
 import 'package:web_dex/bloc/settings/settings_repository.dart';
 import 'package:web_dex/bloc/trading_status/trading_status_repository.dart';
 import 'package:web_dex/bloc/trading_status/trading_status_service.dart';
@@ -196,6 +199,16 @@ Future<void> runWalletApp({LegalDocumentsRepository? legalDocuments}) async {
           RepositoryProvider<LegalDocumentsRepository>(
             create: (_) => legalDocuments ?? LegalDocumentsRepository(),
             dispose: (repository) => repository.dispose(),
+          ),
+          // Created at start, so that the signed-in wallet's open orders are
+          // followed whatever page is open.
+          RepositoryProvider<FiatOnrampRepository>(
+            create: (_) => createFiatOnrampRepository(
+              sdk: komodoDefiSdk,
+              storage: getStorage(),
+            ),
+            lazy: false,
+            dispose: (repository) => unawaited(repository.dispose()),
           ),
         ],
         child: const MyApp(),

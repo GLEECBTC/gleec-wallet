@@ -19,6 +19,8 @@ dependency_overrides:
     path: ./sdk/packages/komodo_defi_sdk
   komodo_defi_types:
     path: ./sdk/packages/komodo_defi_types
+  komodo_fiat_onramp:
+    path: ./sdk/packages/komodo_fiat_onramp
   komodo_ui:
     path: ./sdk/packages/komodo_ui
   komodo_wallet_build_transformer:

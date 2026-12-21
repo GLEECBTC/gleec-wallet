@@ -499,11 +499,10 @@ Current as of the last audit. Each is a real defect, not a caveat.
    workflow runs it: `flutter test --platform chrome test/…`.
 9. **No integration coverage of the GasFree rail** — §3.
 10. **Skyvern is not in CI** — §6.
-11. **Buy has no working provider.** The fiat-ramps proxy's Banxa key is refused
-    (provider code 40104) and its Ramp host key too
-    (`AUTH.ACCESS.INVALID_HOST_API_KEY`), so `test_live/fiat_provider_health_test.dart`
-    fails and the Banxa case in `fiat_onramp_tests.dart` is deferred until a fixed
-    date ([#3559](https://github.com/GLEECBTC/gleec-wallet/issues/3559)). Only new keys on the proxy fix this.
+11. **Buy has no working provider yet.** Buy offers Transak through the
+    fiat-ramps proxy's `/api/v1/transak` route, which the proxy doesn't serve
+    yet, so `test_live/fiat_provider_health_test.dart` fails with "unavailable".
+    The route's contract is in the SDK's `komodo_fiat_onramp` package.
 
 ## 10. See also
 
