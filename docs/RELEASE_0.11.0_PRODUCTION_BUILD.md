@@ -5,7 +5,7 @@ private machine with every new feature open that the release can support. No
 workflow in this repository publishes or signs: CI builds unsigned validation
 artifacts, because the repository holds none of the signing secrets its
 workflows read. Every value below was checked against `release-0.11.0` on
-17 December 2026, after `dev` at `20505c3a` was merged into it. The SDK pin is
+17 December 2026, after `dev` at `42251243` was merged into it. The SDK pin is
 SDK `main` at `ed341545`, tagged `komodo_defi_sdk-v0.10.0`. Its code is the same
 as at `c8dc3a10`, the pin those checks ran on, and it keeps KDF's `v3.3.0-beta`
 release `bbe81f87` and the bundled coins `43c696e9` from 14 December. Finish the
@@ -40,7 +40,7 @@ only stops new bindings; existing ones keep working.
    fingerprint is already committed.
 3. **Gate changes.** Done: the [site association](#1-site-association)
    changes ([#3678](https://github.com/GLEECBTC/gleec-wallet/pull/3678)) went
-   into `dev` as `5379373e` and into `release-0.11.0` as a fresh commit. A
+   into `dev` as `0e0fcae8` and into `release-0.11.0` as a fresh commit. A
    later gate change lands on `dev` first and reaches the release branch in a
    carry or in a merge of `dev`, as on 17 December.
 4. **Promote.** Merge [#3659](https://github.com/GLEECBTC/gleec-wallet/pull/3659)

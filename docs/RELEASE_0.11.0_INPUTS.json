@@ -5,7 +5,7 @@
   "app": {
     "version": "0.11.0+0",
     "release_branch": "release-0.11.0",
-    "dev_source": "20505c3ac6a6344af9e552530459639f3c80564c",
+    "dev_source": "422512432c42469f7bbfc3bf7df2ac52776c16b0",
     "previous_published_tag": "0.10.0",
     "previous_main": "74aba090005868240bb90f63446e4223a2d766ad",
     "lockfile_sha256": "c57216b0918426cfa01179d90dc39c6747374922aeb7c8ef4002b7d659f43f29",

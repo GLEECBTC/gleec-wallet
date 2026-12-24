@@ -60,7 +60,7 @@ handoff](RC_0.11.0_TESTER_REVIEWER_HANDOFF.md) gives the scope, pins and open ga
   with the seven archive digests and the macOS `native-v2` archive.
 - [x] Carry the bundled versus active coins readout from
   [Wallet #3670](https://github.com/GLEECBTC/gleec-wallet/pull/3670) (dev squash
-  `c5cdeb40`) and the agent rule that KDF is read-only
+  `124d8899`) and the agent rule that KDF is read-only
   ([Wallet #3675](https://github.com/GLEECBTC/gleec-wallet/pull/3675)) as fresh commits.
 - [x] Leave KDF #52 out of 0.11.0. Its Windows DLL startup and shutdown changes
   were reverted in KDF `dev` by [KDF #53](https://github.com/GLEECBTC/kdf-internal/pull/53).
@@ -181,7 +181,7 @@ needs the site association first. Passkey backup needs a backup domain.
   on [#3678](https://github.com/GLEECBTC/gleec-wallet/pull/3678). It was read
   on 8 December from GleecDEX 0.10.0 installed from Google Play.
 - [x] Squash #3678 (the Android asset links and the macOS entitlement) into
-  `dev` (`5379373e`) and carry it here as a fresh commit. CI signs no macOS
+  `dev` (`0e0fcae8`) and carry it here as a fresh commit. CI signs no macOS
   build, so this didn't wait for the Apple profiles.
 - [ ] Before any signed build, enable Associated Domains on the
   `com.GleecDEX.wallet` App ID and regenerate the iOS App Store, macOS
