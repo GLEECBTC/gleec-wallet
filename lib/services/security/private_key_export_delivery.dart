@@ -1,5 +1,5 @@
-import 'package:flutter/services.dart';
 import 'package:komodo_defi_types/komodo_defi_type_utils.dart';
+import 'package:web_dex/services/clipboard/secret_clipboard.dart';
 import 'package:web_dex/services/file_loader/guarded_file_saver.dart';
 
 enum PrivateKeyExportAction { copy, download }
@@ -12,6 +12,7 @@ abstract class PrivateKeyExportDelivery {
     required SensitiveString content,
     required Future<void> Function() beforeWrite,
     required void Function() beforeCommit,
+    GuardedDestinationSelector? selectDestination,
   });
 }
 
@@ -20,13 +21,10 @@ class PlatformPrivateKeyExportDelivery implements PrivateKeyExportDelivery {
     GuardedFileSaver? fileSaver,
     Future<void> Function(String)? copy,
   }) : _fileSaver = fileSaver ?? GuardedFileSaver.fromPlatform(),
-       _copy = copy ?? _copyToClipboard;
+       _copy = copy ?? SecretClipboard.standard.copy;
 
   final GuardedFileSaver _fileSaver;
   final Future<void> Function(String) _copy;
-
-  static Future<void> _copyToClipboard(String text) =>
-      Clipboard.setData(ClipboardData(text: text));
 
   @override
   Future<PrivateKeyExportDeliveryOutcome> deliver({
@@ -34,6 +32,7 @@ class PlatformPrivateKeyExportDelivery implements PrivateKeyExportDelivery {
     required SensitiveString content,
     required Future<void> Function() beforeWrite,
     required void Function() beforeCommit,
+    GuardedDestinationSelector? selectDestination,
   }) async {
     switch (action) {
       case PrivateKeyExportAction.copy:
@@ -48,6 +47,7 @@ class PlatformPrivateKeyExportDelivery implements PrivateKeyExportDelivery {
           data: content.value,
           beforeWrite: beforeWrite,
           beforeCommit: beforeCommit,
+          selectDestination: selectDestination,
         );
         return switch (outcome) {
           FileSaveOutcome.completed =>

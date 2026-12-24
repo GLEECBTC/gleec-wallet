@@ -16,15 +16,18 @@ import java.io.OutputStream;
 import java.io.OutputStreamWriter;
 import java.util.Map;
 
-import io.flutter.embedding.android.FlutterActivity;
+import io.flutter.embedding.android.FlutterFragmentActivity;
 import io.flutter.embedding.engine.FlutterEngine;
 import io.flutter.plugin.common.BinaryMessenger;
 import io.flutter.plugin.common.EventChannel;
 import io.flutter.plugin.common.MethodChannel;
 
 
-public class MainActivity extends FlutterActivity {
+public class MainActivity extends FlutterFragmentActivity {
     private SensitiveExportChannel sensitiveExports;
+    private PasskeyAuthenticatorChannel passkeyChannel;
+    private GoogleDriveAuthChannel googleDriveAuth;
+    private DeviceControlsChannel deviceControls;
     private boolean isSafBytes = false;
     private MethodChannel.Result safResult;
     private String safData;
@@ -81,6 +84,9 @@ public class MainActivity extends FlutterActivity {
         if (sensitiveExports != null &&
                 sensitiveExports.onActivityResult(requestCode, resultCode, resultData)) return;
 
+        if (googleDriveAuth != null &&
+                googleDriveAuth.onActivityResult(requestCode, resultCode, resultData)) return;
+
         if (requestCode == CREATE_SAF_FILE
                 && resultCode == Activity.RESULT_OK) {
             Log.i(TAG_CREATE_SAF_FILE, "File picker finished");
@@ -128,11 +134,20 @@ public class MainActivity extends FlutterActivity {
         setupSaf(flutterEngine);
         sensitiveExports = new SensitiveExportChannel(
                 this, flutterEngine.getDartExecutor().getBinaryMessenger());
+        passkeyChannel = new PasskeyAuthenticatorChannel(
+                this, flutterEngine.getDartExecutor().getBinaryMessenger());
+        googleDriveAuth = new GoogleDriveAuthChannel(
+                this, flutterEngine.getDartExecutor().getBinaryMessenger());
+        deviceControls = new DeviceControlsChannel(
+                this, flutterEngine.getDartExecutor().getBinaryMessenger());
     }
 
     @Override
     protected void onDestroy() {
         if (sensitiveExports != null) sensitiveExports.dispose();
+        if (passkeyChannel != null) passkeyChannel.dispose();
+        if (googleDriveAuth != null) googleDriveAuth.dispose();
+        if (deviceControls != null) deviceControls.dispose();
         super.onDestroy();
     }
 }

@@ -24,6 +24,7 @@ class VersionInfoLoaded extends VersionInfoState {
     required this.commitHash,
     this.buildDate,
     this.apiCommitHash,
+    this.bundledCoinsCommit,
     this.currentCoinsCommit,
     this.latestCoinsCommit,
   });
@@ -32,7 +33,15 @@ class VersionInfoLoaded extends VersionInfoState {
   final String? commitHash;
   final String? buildDate;
   final String? apiCommitHash;
+
+  /// The coins commit this build bundled.
+  final String? bundledCoinsCommit;
+
+  /// The commit of the coins catalog in use. After a runtime coins update it
+  /// is the downloaded catalog's commit, not [bundledCoinsCommit].
   final String? currentCoinsCommit;
+
+  /// The newest coins commit the update source reports.
   final String? latestCoinsCommit;
 
   VersionInfoLoaded copyWith({
@@ -40,6 +49,7 @@ class VersionInfoLoaded extends VersionInfoState {
     ValueGetter<String?>? commitHash,
     ValueGetter<String?>? buildDate,
     ValueGetter<String?>? apiCommitHash,
+    ValueGetter<String?>? bundledCoinsCommit,
     ValueGetter<String?>? currentCoinsCommit,
     ValueGetter<String?>? latestCoinsCommit,
   }) {
@@ -48,6 +58,7 @@ class VersionInfoLoaded extends VersionInfoState {
       commitHash: commitHash?.call() ?? this.commitHash,
       buildDate: buildDate?.call() ?? this.buildDate,
       apiCommitHash: apiCommitHash?.call() ?? this.apiCommitHash,
+      bundledCoinsCommit: bundledCoinsCommit?.call() ?? this.bundledCoinsCommit,
       currentCoinsCommit: currentCoinsCommit?.call() ?? this.currentCoinsCommit,
       latestCoinsCommit: latestCoinsCommit?.call() ?? this.latestCoinsCommit,
     );
@@ -59,6 +70,7 @@ class VersionInfoLoaded extends VersionInfoState {
     commitHash,
     buildDate,
     apiCommitHash,
+    bundledCoinsCommit,
     currentCoinsCommit,
     latestCoinsCommit,
   ];

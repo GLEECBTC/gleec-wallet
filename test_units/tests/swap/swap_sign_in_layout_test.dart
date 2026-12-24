@@ -23,7 +23,7 @@ import 'package:web_dex/model/settings_menu_value.dart';
 import 'package:web_dex/router/state/routing_state.dart';
 import 'package:web_dex/shared/swap/swap_execution_registry.dart';
 import 'package:web_dex/shared/swap/swap_services.dart';
-import 'package:web_dex/shared/widgets/quick_login_switch.dart';
+import 'package:web_dex/shared/widgets/remember_wallet_service.dart';
 import 'package:web_dex/views/main_layout/main_layout.dart';
 
 import 'swap_wiring_fakes.dart';
@@ -60,7 +60,7 @@ void main() {
 
     tearDown(() async {
       routingState.selectedMenu = previousMenu;
-      QuickLoginSwitch.resetOnLogout();
+      RememberWalletService.resetOnLogout();
       await registry.dispose();
       Localization.load(const Locale('en'));
     });
@@ -117,7 +117,7 @@ void main() {
       services.signInFromSwap = true;
 
       expect(await signIn(tester), MainMenuValue.settings);
-      expect(QuickLoginSwitch.hasBeenLoggedInThisSession, isTrue);
+      expect(RememberWalletService.hasBeenLoggedInThisSession, isTrue);
     });
 
     testWidgets('any other sign-in moves to Wallet', (tester) async {

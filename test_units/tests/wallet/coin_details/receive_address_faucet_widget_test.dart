@@ -18,6 +18,7 @@ import 'package:komodo_defi_sdk/src/assets/asset_manager.dart'
 import 'package:komodo_defi_sdk/src/pubkeys/pubkey_manager.dart'
     show PubkeyManager;
 import 'package:komodo_defi_types/komodo_defi_types.dart';
+import 'package:komodo_ui/komodo_ui.dart' show formatCompactAddress;
 import 'package:komodo_ui_kit/komodo_ui_kit.dart';
 import 'package:web_dex/bloc/auth_bloc/auth_bloc.dart';
 import 'package:web_dex/bloc/coin_addresses/bloc/coin_addresses_bloc.dart';
@@ -31,6 +32,7 @@ import 'package:web_dex/bloc/settings/settings_bloc.dart';
 import 'package:web_dex/bloc/settings/settings_state.dart';
 import 'package:web_dex/common/screen.dart';
 import 'package:web_dex/model/stored_settings.dart';
+import 'package:web_dex/router/state/wallet_state.dart';
 import 'package:web_dex/shared/constants.dart'
     show
         isTronGaslessConfigured,
@@ -43,6 +45,7 @@ import 'package:web_dex/views/common/seed_backup_gate/seed_backup_gate.dart';
 import 'package:web_dex/views/wallet/coin_details/coin_details_info/coin_addresses.dart';
 import 'package:web_dex/views/wallet/coin_details/coin_details_info/coin_details_common_buttons.dart';
 import 'package:web_dex/views/wallet/coin_details/coin_details_info/gasless_standard_balance_notice.dart';
+import 'package:web_dex/views/wallet/coin_details/coin_quick_action_scope.dart';
 import 'package:web_dex/views/wallet/coin_details/faucet/faucet_button.dart';
 import 'package:web_dex/views/wallet/common/address_copy_button.dart';
 
@@ -358,7 +361,10 @@ KdfUser _softwareUser(
   isBip39Seed: true,
   // Backed up, so these fixtures exercise the receive surfaces themselves
   // rather than the seed-backup gate. The gate has its own coverage.
-  metadata: {'has_backup': hasBackup},
+  metadata: {
+    'has_backup': hasBackup,
+    'recovery_evidence': hasBackup ? 'phraseConfirmed' : 'none',
+  },
 );
 
 GaslessAccountStatusResponse _gaslessAccountStatus(
@@ -456,10 +462,196 @@ Widget _liveGaslessReceiveDialog({
   );
 }
 
+Widget _receiveButtonPage({
+  required CoinAddressesBloc addressesBloc,
+  required bool isMobile,
+  bool hasBackup = true,
+  CoinQuickActionRequest? quickAction,
+}) {
+  final asset = Asset.fromJson({
+    ..._utxoConfig(),
+    'is_testnet': false,
+  }, knownIds: const {});
+  final authBloc = _FakeAuthBloc(
+    AuthBlocState.loggedIn(
+      _softwareUser(
+        'receive-wallet',
+        'receive-wallet-hash',
+        hasBackup: hasBackup,
+      ),
+    ),
+  );
+  addTearDown(authBloc.close);
+  return RepositoryProvider<KomodoDefiSdk>.value(
+    value: _FakeSdk(
+      balances: _FakeBalanceManager(const {}),
+      assetValues: [asset],
+      auth: _ReceiveAuth(authBloc),
+    ),
+    child: BlocProvider<AuthBloc>.value(
+      value: authBloc,
+      child: MaterialApp(
+        home: BlocProvider<CoinAddressesBloc>.value(
+          value: addressesBloc,
+          child: CoinQuickActionScope(
+            request: quickAction,
+            child: Scaffold(
+              body: Builder(
+                builder: (context) => CoinDetailsReceiveButton(
+                  isMobile: isMobile,
+                  coin: asset.toCoin(),
+                  selectWidget: (_) {},
+                  context: context,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
 void testReceiveAddressFaucetWidgets() {
   testCoinAddressesBlocGaslessRevalidation();
 
   group('Receive/address/faucet widgets', () {
+    group('Receive address selection', () {
+      final receiveButton = find.byKey(
+        const Key('coin-details-receive-button'),
+      );
+      final addressSearch = find.text('Search addresses');
+      final qrCode = find.byType(QrCode);
+      final address = _address('RReceiveAddress000000000001');
+
+      for (final (device, size) in [
+        ('phone', const Size(320, 640)),
+        ('desktop', const Size(1024, 768)),
+      ]) {
+        testWidgets('one address opens the QR directly on $device', (
+          tester,
+        ) async {
+          tester.view.physicalSize = size;
+          tester.view.devicePixelRatio = 1;
+          addTearDown(tester.view.reset);
+          final addressesBloc = _FakeCoinAddressesBloc(
+            CoinAddressesState(addresses: [address]),
+          );
+          addTearDown(addressesBloc.close);
+          await tester.pumpWidget(
+            _receiveButtonPage(
+              addressesBloc: addressesBloc,
+              isMobile: device == 'phone',
+            ),
+          );
+
+          await tester.tap(receiveButton);
+          await tester.pumpAndSettle();
+
+          expect(addressSearch, findsNothing);
+          expect(tester.widget<QrCode>(qrCode).address, address.address);
+          expect(find.byIcon(Icons.copy_rounded).hitTestable(), findsOneWidget);
+
+          await tester.tap(find.byTooltip('Close'));
+          await tester.pumpAndSettle();
+
+          expect(receiveButton.hitTestable(), findsOneWidget);
+          expect(qrCode, findsNothing);
+          expect(addressSearch, findsNothing);
+        });
+      }
+
+      testWidgets('pending wallet Receive opens once the address loads', (
+        tester,
+      ) async {
+        final addressesBloc = _FakeCoinAddressesBloc(
+          const CoinAddressesState(),
+        );
+        addTearDown(addressesBloc.close);
+        await tester.pumpWidget(
+          _receiveButtonPage(
+            addressesBloc: addressesBloc,
+            isMobile: true,
+            quickAction: CoinQuickActionRequest(
+              coin: 'DOC',
+              action: CoinQuickAction.receive,
+            ),
+          ),
+        );
+        expect(qrCode, findsNothing);
+        expect(addressSearch, findsNothing);
+
+        addressesBloc.update(CoinAddressesState(addresses: [address]));
+        await tester.pumpAndSettle();
+
+        expect(addressSearch, findsNothing);
+        expect(tester.widget<QrCode>(qrCode).address, address.address);
+      });
+
+      testWidgets('multiple addresses use the address the user picks', (
+        tester,
+      ) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        final secondAddress = _address('RReceiveAddress000000000002');
+        final addressesBloc = _FakeCoinAddressesBloc(
+          CoinAddressesState(addresses: [address, secondAddress]),
+        );
+        addTearDown(addressesBloc.close);
+        await tester.pumpWidget(
+          _receiveButtonPage(addressesBloc: addressesBloc, isMobile: true),
+        );
+
+        await tester.tap(receiveButton);
+        await tester.pumpAndSettle();
+
+        expect(addressSearch, findsOneWidget);
+        expect(qrCode, findsNothing);
+        await tester.tap(
+          find.text(formatCompactAddress(secondAddress.address)),
+        );
+        await tester.pumpAndSettle();
+
+        expect(tester.widget<QrCode>(qrCode).address, secondAddress.address);
+      });
+
+      testWidgets('one address still requires the backup warning', (
+        tester,
+      ) async {
+        // The analyzer only recognizes test/, not this CI test_units/ suite.
+        // ignore: invalid_use_of_visible_for_testing_member
+        addTearDown(resetSeedBackupAcknowledgements);
+        final addressesBloc = _FakeCoinAddressesBloc(
+          CoinAddressesState(addresses: [address]),
+        );
+        addTearDown(addressesBloc.close);
+        await tester.pumpWidget(
+          _receiveButtonPage(
+            addressesBloc: addressesBloc,
+            isMobile: false,
+            hasBackup: false,
+          ),
+        );
+
+        await tester.tap(receiveButton);
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const Key('seed-backup-gate-notice')),
+          findsOneWidget,
+        );
+        expect(qrCode, findsNothing);
+        await tester.tap(
+          find.byKey(const Key('seed-backup-gate-continue-button')),
+        );
+        await tester.pumpAndSettle();
+
+        expect(addressSearch, findsNothing);
+        expect(tester.widget<QrCode>(qrCode).address, address.address);
+      });
+    });
+
     testWidgets('faucet button dispatches request for selected address', (
       tester,
     ) async {

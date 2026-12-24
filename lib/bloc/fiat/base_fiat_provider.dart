@@ -7,11 +7,101 @@ import 'package:web_dex/bloc/fiat/fiat_checkout_url_allowlist.dart';
 import 'package:web_dex/bloc/fiat/fiat_order_status.dart';
 import 'package:web_dex/bloc/fiat/models/models.dart';
 import 'package:web_dex/model/coin_type.dart';
+import 'package:web_dex/shared/utils/utils.dart' show assertInt;
 import 'package:web_dex/shared/utils/window/window.dart';
 
 const String domain = 'https://fiat-ramps.gleec.com';
 
+/// An unusable transport or provider response. Never retains raw HTML or URLs.
+class FiatProviderUnavailable implements Exception {
+  const FiatProviderUnavailable({
+    this.statusCode,
+    this.credentialsRejected = false,
+    this.providerCode,
+  });
+
+  final int? statusCode;
+
+  /// The provider refused the credentials the fiat-ramps proxy sends, so
+  /// every user's request fails until the proxy gets working keys. The
+  /// provider's own wording ("You are not authorized to access this
+  /// resource.") is about that integration, not the user, so it is never
+  /// shown to them.
+  final bool credentialsRejected;
+
+  /// The provider's own code for the refusal, such as Banxa's `40104` or
+  /// Ramp's `AUTH.ACCESS.INVALID_HOST_API_KEY`, for logs and the live check.
+  final String? providerCode;
+
+  @override
+  String toString() => credentialsRejected
+      ? 'Fiat provider is temporarily unavailable: it refused the proxy '
+            'credentials'
+      : 'Fiat provider is temporarily unavailable';
+}
+
+/// The provider's code when [body] refuses the fiat-ramps proxy's
+/// credentials, or null when it is anything else.
+///
+/// The proxy relays provider errors inside HTTP 200 replies, so the refusal
+/// is read from the body. Banxa puts the HTTP status in `code` and a detail
+/// in `status` (`{"errors": {"code": 401, "status": 40104, ...}}`); Ramp
+/// answers `{"code": "AUTH.ACCESS.INVALID_HOST_API_KEY", "statusCode": 403}`.
+/// A Banxa 403 or 422 refuses the user's request, not the proxy, and is not
+/// matched. Only codes made of letters, digits, `.` and `_` are returned,
+/// because Ramp's refusal also echoes the host key it rejected.
+String? fiatCredentialRejectionCode(Map<String, dynamic> body) {
+  bool isUnauthorized(Object? value) {
+    final status = assertInt(value);
+    return status != null && (status == 401 || status ~/ 100 == 401);
+  }
+
+  if (body['errors'] case final Map<String, dynamic> errors) {
+    // Banxa's detail (`40104`) says more than its HTTP status, so it wins.
+    for (final value in [errors['status'], errors['code']]) {
+      if (isUnauthorized(value)) return _safeProviderCode(value) ?? '401';
+    }
+  }
+  final code = body['code'];
+  if (code is String && code.startsWith('AUTH.')) {
+    return _safeProviderCode(code) ?? 'AUTH';
+  }
+  if (isUnauthorized(body['statusCode'])) return '401';
+  return null;
+}
+
+String? _safeProviderCode(Object? value) {
+  final text = value?.toString();
+  if (text == null || !RegExp(r'^[A-Za-z0-9_.]{1,64}$').hasMatch(text)) {
+    return null;
+  }
+  return text;
+}
+
+/// A structured provider rejection, kept separate from availability failures.
+class FiatProviderRejected implements Exception {
+  const FiatProviderRejected(this.error);
+
+  final FiatBuyOrderError error;
+
+  @override
+  String toString() => 'Fiat provider rejected the request';
+}
+
 abstract class BaseFiatProvider {
+  BaseFiatProvider({http.Client? client, bool? testMode})
+    : _client = client,
+      _testMode = testMode ?? kDebugMode;
+
+  // Injected clients belong to the caller. Default top-level HTTP operations
+  // retain their existing per-request client lifecycle.
+  final http.Client? _client;
+
+  /// Whether requests ask the proxy for the providers' sandboxes. Debug
+  /// builds do by default; the live provider check passes `false` to probe
+  /// what release builds use.
+  final bool _testMode;
+
   String getProviderId();
 
   String get providerIconPath;
@@ -47,8 +137,8 @@ abstract class BaseFiatProvider {
 
   static final _log = Logger('BaseFiatProvider');
 
-  /// Makes an API request to the fiat provider. Uses the test mode if the app
-  /// is in debug mode.
+  /// Makes an API request to the fiat provider, in the providers' test mode
+  /// when [_testMode] is set (debug builds, by default).
   @protected
   Future<dynamic> apiRequest(
     String method,
@@ -59,10 +149,9 @@ abstract class BaseFiatProvider {
     final domainUri = Uri.parse(domain);
     Uri url;
 
-    // Add `is_test_mode` query param to all requests if we are in debug mode
     final passedQueryParams = <String, dynamic>{}
       ..addAll(queryParams ?? {})
-      ..addAll({'is_test_mode': kDebugMode ? 'true' : 'false'});
+      ..addAll({'is_test_mode': _testMode ? 'true' : 'false'});
 
     url = Uri(
       scheme: domainUri.scheme,
@@ -74,48 +163,66 @@ abstract class BaseFiatProvider {
 
     final headers = {'Content-Type': 'application/json'};
 
-    http.Response response;
+    final http.Response response;
     try {
       if (method == 'GET') {
-        response = await http.get(url, headers: headers);
+        response =
+            await (_client?.get(url, headers: headers) ??
+                    http.get(url, headers: headers))
+                .timeout(const Duration(seconds: 30));
       } else {
-        response = await http.post(
-          url,
-          headers: headers,
-          body: json.encode(body),
-        );
+        response =
+            await (_client?.post(
+                      url,
+                      headers: headers,
+                      body: json.encode(body),
+                    ) ??
+                    http.post(url, headers: headers, body: json.encode(body)))
+                .timeout(const Duration(seconds: 30));
       }
-
-      if (response.statusCode >= 200 && response.statusCode < 300) {
-        dynamic decoded;
-        try {
-          decoded = json.decode(response.body);
-        } on FormatException {
-          throw const FormatException('Invalid fiat provider response');
-        }
-        // A proxy can return an upstream block page as a JSON string with
-        // HTTP 200. Reject it before provider parsers index it as an object.
-        if (decoded is! Map<String, dynamic>) {
-          throw const FormatException('Invalid fiat provider response');
-        }
-        return decoded;
-      } else {
-        _log.warning('Request failed with status: ${response.statusCode}');
-        dynamic decoded;
-        try {
-          decoded = json.decode(response.body);
-        } catch (_) {
-          decoded = response.body;
-        }
-        return Future.error(decoded as Object);
-      }
-    } on FormatException catch (e, s) {
-      _log.severe('Invalid fiat provider response', e, s);
-      rethrow;
-    } catch (e, s) {
-      _log.severe('Network error', e, s);
-      return Future.error('Network error: $e');
+    } on Exception {
+      _log.warning('Fiat provider transport unavailable');
+      throw const FiatProviderUnavailable();
     }
+
+    final Object? decoded;
+    try {
+      decoded = json.decode(response.body);
+    } on FormatException {
+      throw FiatProviderUnavailable(statusCode: response.statusCode);
+    }
+    if (decoded is! Map<String, dynamic>) {
+      // Some proxies return a JSON string containing an HTML block page with
+      // HTTP 200. Neither that nor raw HTML is a provider API response.
+      throw FiatProviderUnavailable(statusCode: response.statusCode);
+    }
+    final credentialCode = response.statusCode == 401
+        ? fiatCredentialRejectionCode(decoded) ?? '401'
+        : fiatCredentialRejectionCode(decoded);
+    if (credentialCode != null) {
+      _log.severe(
+        '${getProviderId()} refused the fiat proxy credentials '
+        '(HTTP ${response.statusCode}, provider code $credentialCode). '
+        'Buying is down for every user until the proxy has working keys.',
+      );
+      throw FiatProviderUnavailable(
+        statusCode: response.statusCode,
+        credentialsRejected: true,
+        providerCode: credentialCode,
+      );
+    }
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      if (decoded['errors'] case final Map<String, dynamic> errors) {
+        try {
+          final error = FiatBuyOrderError.fromJson(errors);
+          if (!error.isNone) throw FiatProviderRejected(error);
+        } on TypeError {
+          throw FiatProviderUnavailable(statusCode: response.statusCode);
+        }
+      }
+      throw FiatProviderUnavailable(statusCode: response.statusCode);
+    }
+    return decoded;
   }
 
   String? getCoinChainId(CryptoCurrency currency) {

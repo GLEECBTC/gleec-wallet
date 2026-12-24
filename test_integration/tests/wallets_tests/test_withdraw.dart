@@ -1,7 +1,5 @@
 // ignore_for_file: avoid_print
 
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -85,31 +83,30 @@ Future<Finder> _activateMarty(WidgetTester tester) async {
 
   final Finder coinsList = find.byKeyName('wallet-page-scroll-view');
   final Finder martyCoinItem = find.byKeyName('coins-manager-list-item-marty');
-  final Finder martyCoinActive = find.byKeyName('coin-list-item-marty');
+  // The sliver can build a row below the visible browser viewport.
+  final Finder martyCoinActive = find
+      .byKeyName('coin-list-item-marty')
+      .hitTestable();
   final Finder coinBalance = find.byKeyName('coin-details-balance');
 
   await addAsset(tester, asset: martyCoinItem, search: 'marty');
   print('🔍 ACTIVATE MARTY: Asset added');
 
   try {
-    await tester.pumpUntilVisible(
+    await tester.dragUntilVisibleWithin(
       martyCoinActive,
-      timeout: const Duration(seconds: 30),
+      coinsList,
+      const Offset(0, -50),
+      description: 'the activated MARTY row in the wallet',
+      timeout: const Duration(seconds: 60),
     );
-  } on TimeoutException {
+  } on TestFailure {
     await printMartyActivationDiagnostics(tester.element(coinsList));
     rethrow;
   }
-  print('🔍 ACTIVATE MARTY: Waited for coin to become visible');
-
-  await tester.dragUntilVisible(
-    martyCoinActive,
-    coinsList,
-    const Offset(0, -50),
-  );
   print('🔍 ACTIVATE MARTY: Scrolled to coin');
 
-  await tester.tapAndPump(martyCoinActive);
+  await tester.tap(martyCoinActive);
   print('🔍 ACTIVATE MARTY: Tapped on coin');
 
   // Background indicators can keep animating after the details route opens.
@@ -158,14 +155,11 @@ Future<void> _testCopyAddressButton(WidgetTester tester) async {
   await tester.tapAndPump(receiveButton);
   print('🔍 COPY ADDRESS: Tapped receive button');
 
-  // Use the actual address picker and gated receive route. This imported WIF
-  // test wallet uses the ordinary test-coin exemption in the product gate.
-  final addressChoice = find.textContaining('MARTY available');
-  await tester.pumpUntilVisible(addressChoice);
-  expect(addressChoice, findsOneWidget);
-  await tester.tapAndPump(addressChoice);
+  // The imported WIF wallet has one receive address. MARTY uses the test-coin
+  // backup exemption, so Receive opens the QR dialog directly.
   final dialog = find.byType(PubkeyReceiveDialog);
   await tester.pumpUntilVisible(dialog);
+  expect(find.textContaining('MARTY available'), findsNothing);
   expect(
     tester.widget<PubkeyReceiveDialog>(dialog).address.address,
     isNotEmpty,

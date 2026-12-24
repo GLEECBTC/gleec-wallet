@@ -16,6 +16,7 @@ import 'package:web_dex/views/settings/widgets/security_settings/seed_settings/s
 import 'package:web_dex/views/settings/widgets/security_settings/seed_settings/seed_word_button.dart';
 import 'package:komodo_ui_kit/komodo_ui_kit.dart';
 import 'package:web_dex/shared/screenshot/screenshot_sensitivity.dart';
+import 'package:web_dex/shared/screenshot/capture_protected.dart';
 
 class SeedConfirmation extends StatefulWidget {
   const SeedConfirmation({required this.seedPhrase, required this.session});
@@ -66,89 +67,91 @@ class _SeedConfirmationState extends State<SeedConfirmation> {
           ),
         );
       },
-      child: ScreenshotSensitive(
-        child: DexScrollbar(
-          isMobile: isMobile,
-          scrollController: scrollController,
-          child: SingleChildScrollView(
-            controller: scrollController,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.start,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                if (!isMobile)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 16.0),
-                    child: SeedBackButton(() {
-                      context.read<AnalyticsBloc>().add(
-                        AnalyticsBackupSkippedEvent(
-                          stageSkipped: 'seed_confirm',
-                          hdType:
-                              context
-                                  .read<AuthBloc>()
-                                  .state
-                                  .currentUser
-                                  ?.wallet
-                                  .config
-                                  .type
-                                  .name ??
-                              '',
+      child: CaptureProtected(
+        child: ScreenshotSensitive(
+          child: DexScrollbar(
+            isMobile: isMobile,
+            scrollController: scrollController,
+            child: SingleChildScrollView(
+              controller: scrollController,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  if (!isMobile)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 16.0),
+                      child: SeedBackButton(() {
+                        context.read<AnalyticsBloc>().add(
+                          AnalyticsBackupSkippedEvent(
+                            stageSkipped: 'seed_confirm',
+                            hdType:
+                                context
+                                    .read<AuthBloc>()
+                                    .state
+                                    .currentUser
+                                    ?.wallet
+                                    .config
+                                    .type
+                                    .name ??
+                                '',
+                          ),
+                        );
+                        context.read<SecuritySettingsBloc>().add(
+                          const ShowSeedEvent(),
+                        );
+                      }),
+                    ),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 680),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Padding(
+                          padding: EdgeInsets.only(right: 10),
+                          child: _Title(),
                         ),
-                      );
-                      context.read<SecuritySettingsBloc>().add(
-                        const ShowSeedEvent(),
-                      );
-                    }),
-                  ),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 680),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Padding(
-                        padding: EdgeInsets.only(right: 10),
-                        child: _Title(),
-                      ),
-                      const SizedBox(height: 16),
-                      Padding(
-                        padding: const EdgeInsets.only(right: 10),
-                        child: _SelectedWordsField(
-                          selectedWords: _selectedWords,
-                          confirmationError: _confirmationError,
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      _JumbledSeedWords(
-                        words: _jumbledWords,
-                        selectedWords: _selectedWords,
-                        onWordPressed: _onWordPressed,
-                      ),
-                      const SizedBox(height: 24),
-                      if (saveError != null)
-                        Text(
-                          saveError == SeedBackupSaveError.identityUnavailable
-                              ? LocaleKeys.seedBackupIdentityUnavailable.tr()
-                              : LocaleKeys.seedBackupSaveFailed.tr(),
-                          style: TextStyle(
-                            color: Theme.of(context).colorScheme.error,
+                        const SizedBox(height: 16),
+                        Padding(
+                          padding: const EdgeInsets.only(right: 10),
+                          child: _SelectedWordsField(
+                            selectedWords: _selectedWords,
+                            confirmationError: _confirmationError,
                           ),
                         ),
-                      Padding(
-                        padding: const EdgeInsets.only(right: 10),
-                        child: _ControlButtons(
-                          onConfirmPressed: _isReadyForCheck && !saving
-                              ? () => _onConfirmPressed()
-                              : null,
-                          onClearPressed: saving ? null : _clear,
+                        const SizedBox(height: 16),
+                        _JumbledSeedWords(
+                          words: _jumbledWords,
+                          selectedWords: _selectedWords,
+                          onWordPressed: _onWordPressed,
                         ),
-                      ),
-                      const SizedBox(height: 16),
-                    ],
+                        const SizedBox(height: 24),
+                        if (saveError != null)
+                          Text(
+                            saveError == SeedBackupSaveError.identityUnavailable
+                                ? LocaleKeys.seedBackupIdentityUnavailable.tr()
+                                : LocaleKeys.seedBackupSaveFailed.tr(),
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.error,
+                            ),
+                          ),
+                        Padding(
+                          padding: const EdgeInsets.only(right: 10),
+                          child: _ControlButtons(
+                            onConfirmPressed: _isReadyForCheck && !saving
+                                ? () => _onConfirmPressed()
+                                : null,
+                            onClearPressed: saving ? null : _clear,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -331,22 +334,33 @@ class _ControlButtons extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
     return Row(
       mainAxisAlignment: MainAxisAlignment.end,
       children: [
         Expanded(
-          child: UiBorderButton(
-            key: const Key('seed-confirm-clear-button'),
-            height: isMobile ? 52 : 40,
-            onPressed: onClearPressed,
-            text: LocaleKeys.clear.tr(),
+          child: Semantics(
+            button: true,
+            enabled: onClearPressed != null,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
+              child: UiBorderButton(
+                key: const Key('seed-confirm-clear-button'),
+                backgroundColor: palette.surfaceHigh,
+                height: isMobile ? 52 : 40,
+                onPressed: onClearPressed,
+                text: LocaleKeys.clear.tr(),
+                allowMultiline: true,
+              ),
+            ),
           ),
         ),
         const SizedBox(width: 10),
         Expanded(
           child: UiPrimaryButton(
+            expandForText: true,
             key: const Key('seed-confirm-check-button'),
-            height: isMobile ? 52 : 40,
+            height: 52,
             onPressed: onConfirmPressed,
             text: LocaleKeys.confirm.tr(),
           ),
