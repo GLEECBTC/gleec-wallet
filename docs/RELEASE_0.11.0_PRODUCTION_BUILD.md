@@ -5,11 +5,11 @@ private machine with every new feature open that the release can support. No
 workflow in this repository publishes or signs: CI builds unsigned validation
 artifacts, because the repository holds none of the signing secrets its
 workflows read. Every value below was checked against `release-0.11.0` on
-17 December 2026, after `dev` at `20505c3a` was merged into it. That merge
-pins SDK `c8dc3a10`, which keeps KDF's `v3.3.0-beta` release `bbe81f87` and
-the bundled coins `43c696e9` from 14 December. The
-[official input freeze](RELEASE_0.11.0_CHECKLIST.md#official-input-freeze)
-comes first, because the final SDK pin is still pending.
+17 December 2026, after `dev` at `20505c3a` was merged into it. The SDK pin is
+SDK `main` at `ed341545`, tagged `komodo_defi_sdk-v0.10.0`. Its code is the same
+as at `c8dc3a10`, the pin those checks ran on, and it keeps KDF's `v3.3.0-beta`
+release `bbe81f87` and the bundled coins `43c696e9` from 14 December. Finish the
+[official input freeze](RELEASE_0.11.0_CHECKLIST.md#official-input-freeze) first.
 
 ## Feature gates
 

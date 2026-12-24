@@ -97,6 +97,11 @@ handoff](RC_0.11.0_TESTER_REVIEWER_HANDOFF.md) gives the scope, pins and open ga
   flutter_inappwebview 6.2.0-beta.3 from
   [Wallet #3715](https://github.com/GLEECBTC/gleec-wallet/pull/3715) and `komodo_device_vault` from
   [Wallet #3722](https://github.com/GLEECBTC/gleec-wallet/pull/3722).
+- [x] Pin SDK `ed341545ad19fab69ecd072cf84afa7397cda4ae`, SDK `main` after
+  [SDK RC #464](https://github.com/GLEECBTC/komodo-defi-sdk-flutter/pull/464) merged on 24 December, tagged
+  [`komodo_defi_sdk-v0.10.0`](https://github.com/GLEECBTC/komodo-defi-sdk-flutter/releases/tag/komodo_defi_sdk-v0.10.0).
+  Only Markdown files differ from `c8dc3a10`, so the KDF, coins and package
+  versions and the wallet lockfile are unchanged.
 - [ ] Repeat the Windows close and startup checks with the executable engine and
   the release defines, including on the NVIDIA host. The 4 December results
   cover the DLL only. [Windows evidence](AUTH_WINDOWS_VALIDATION.md)
@@ -151,8 +156,11 @@ handoff](RC_0.11.0_TESTER_REVIEWER_HANDOFF.md) gives the scope, pins and open ga
     Repeated on 14 December for `v3.3.0-beta`
     ([SDK #480](https://github.com/GLEECBTC/komodo-defi-sdk-flutter/pull/480),
     [SDK #481](https://github.com/GLEECBTC/komodo-defi-sdk-flutter/pull/481)).
-    Still open: SDK promotion, the repin to SDK `main` and the history
-    disposition.
+    On 24 December the SDK was promoted to `main` (`ed341545`) and tagged, and
+    this branch was repinned to it. The app repin wasn't squashed into `dev`:
+    `dev` pins SDK `dev` `386f4099`, which has
+    [SDK #495](https://github.com/GLEECBTC/komodo-defi-sdk-flutter/pull/495), and SDK `main` doesn't.
+    Still open: the history disposition.
 - [ ] Replace the preview input record with final source, package, archive and
   catalog evidence, and rerun the gates on the repinned head. Verify the
   released SDK pin and KDF guard, sealed app build provenance, and hosted
