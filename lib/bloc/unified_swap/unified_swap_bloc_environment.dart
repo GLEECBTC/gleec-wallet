@@ -255,7 +255,11 @@ extension _UnifiedSwapEnvironment on UnifiedSwapBloc {
   Future<void> _onBalancesRefreshed(
     UnifiedSwapBalancesRefreshed event,
     Emitter<UnifiedSwapState> emit,
-  ) => _loadBalances(emit);
+  ) {
+    // When gas arrives, resume the blocked quote just as on returning to the form.
+    if (state.issue == SwapFormIssue.noFeeBalance) return _reloadBalances(emit);
+    return _loadBalances(emit);
+  }
 
   Future<void> _loadBalances(Emitter<UnifiedSwapState> emit) async {
     final readVersion = ++_balanceReadVersion;

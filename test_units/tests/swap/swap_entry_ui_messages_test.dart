@@ -17,6 +17,7 @@ import 'package:web_dex/views/swap/entry/swap_entry_view.dart';
 import 'package:web_dex/views/swap/entry/swap_quote_strip.dart';
 
 import 'swap_entry_ui_fakes.dart';
+import 'swap_surface_ui_fakes.dart' show recordUrlLaunches;
 import 'swap_test_fixtures.dart';
 
 /// Covers the lines under the cards: one error, else the warnings and notes
@@ -66,6 +67,94 @@ void main() {
         ),
       )
       .tone;
+
+  group('external gas quotes', () {
+    for (final (ticker, tokenId, chainId, kind, network, slug) in [
+      ('ETH', 'USDC-ERC20', 1, CoinSubClass.erc20, 'Ethereum', 'ethereum'),
+      (
+        'ETH-ARB20',
+        'USDC-ARB20',
+        42161,
+        CoinSubClass.arbitrum,
+        'Arbitrum',
+        'arbitrum',
+      ),
+      ('ETH-BASE', 'USDC-BASE', 8453, CoinSubClass.base, 'Base', 'base'),
+    ]) {
+      testWidgets('a separate quote for ETH on $network is opt-in', (
+        tester,
+      ) async {
+        final launcher = recordUrlLaunches();
+        final parent = assetOf(ticker, chainId: chainId, subClass: kind);
+        final token = assetOf(
+          tokenId,
+          parent: parent,
+          chainId: chainId,
+          subClass: kind,
+        );
+        await pump(
+          tester,
+          swapBaseForm(
+            pay: token,
+            receive: parent,
+          ).copyWith(issue: SwapFormIssue.noFeeBalance, feeBalance: d('0')),
+        );
+
+        final details = find.text('Bridge USDC from Solana to ETH on $network');
+        final quote = find.text('Check a quote on Bitpont');
+        expect(quote, findsNothing);
+        await tester.ensureVisible(details);
+        await tester.tap(details);
+        await tester.pumpAndSettle();
+        expect(find.textContaining('Bridge fees apply.'), findsOneWidget);
+        expect(launcher.launched, isEmpty);
+        await tester.ensureVisible(quote);
+        await tester.tap(quote);
+        await tester.pumpAndSettle();
+
+        expect(launcher.launched, [
+          'https://www.bitpont.com/bridge/solana/usdc/$slug/eth/',
+        ]);
+        expect(swap.events, isEmpty);
+        expect(swapPrimaryLabel(tester), 'Not enough ETH');
+
+        final refresh = find.text('Refresh balance after delivery');
+        await tester.ensureVisible(refresh);
+        await tester.tap(refresh);
+        await tester.pumpAndSettle();
+        expect(swap.events, [const UnifiedSwapBalancesRefreshed()]);
+        swap.emit(swap.state.copyWith(clearIssue: true, feeBalance: d('1')));
+        // The form is now waiting for a price, so its spinner never settles.
+        await tester.pump();
+        await tester.pump();
+        expect(details, findsNothing);
+      });
+    }
+
+    testWidgets('no link for a lookalike ETH on another chain', (tester) async {
+      final token = assetOf('TEST', parent: assetOf('ETH', chainId: 11155111));
+      await pump(
+        tester,
+        swapBaseForm(pay: token)
+            .copyWith(issue: SwapFormIssue.noFeeBalance, feeBalance: d('0')),
+      );
+      expect(find.textContaining('Bridge USDC'), findsNothing);
+    });
+
+    testWidgets('no gas offer if the pay amount itself cannot be covered', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        swapBaseForm(
+          pay: usdc,
+          receive: eth,
+          input: '3',
+        ).copyWith(issue: SwapFormIssue.noFeeBalance, feeBalance: d('0')),
+      );
+      expect(find.textContaining('Bridge USDC'), findsNothing);
+    });
+  });
 
   testWidgets(
     'a failed additional funding read explains the required currency and offers retry',
@@ -593,6 +682,10 @@ void main() {
       'You need about 0.0015 ETH for network fees. This address has '
           '0.00012 ETH.',
     ]);
+    expect(
+      find.text('Bridge USDC from Solana to ETH on Ethereum'),
+      findsOneWidget,
+    );
     expect(swapPrimaryLabel(tester), 'Not enough ETH');
   });
 

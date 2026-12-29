@@ -46,6 +46,7 @@ extension _SwapEntryMessages on _SwapEntryViewState {
         heldElsewhere: _heldElsewhere(state),
       );
       if (copy != null) {
+        final gasBridge = stale ? null : _gasBridgeOption(state);
         final partial = stale || !state.canRequestPrice
             ? null
             : _partialNote(state);
@@ -58,6 +59,7 @@ extension _SwapEntryMessages on _SwapEntryViewState {
                   : SwapTone.danger,
             ),
             if (copy.detail != null) SwapHelperLine(text: copy.detail!),
+            ?gasBridge,
             // Still priced, so why no price came back matters too.
             if (state.canRequestPrice) ..._failureLines(state),
           ],
@@ -312,6 +314,61 @@ extension _SwapEntryMessages on _SwapEntryViewState {
       SwapMaxReserve.tradingAndNetworkFees =>
         LocaleKeys.swapAnnounceMaxTradingAndNetworkFees.tr(),
     };
+  }
+
+  /// Only offer a separate top-up when the token amount is covered and
+  /// its own network coin is the shortfall. The URL carries no address or amount.
+  Widget? _gasBridgeOption(UnifiedSwapState state) {
+    if (!state.signedIn ||
+        !state.sessionReady ||
+        !state.tradingEnabled ||
+        state.view != UnifiedSwapView.form ||
+        (state.issue != SwapFormIssue.noFeeBalance &&
+            state.issue != SwapFormIssue.insufficientForFees)) {
+      return null;
+    }
+    final parent = state.pay?.parentId;
+    final amount = _bloc.amountOf(state);
+    final balance = state.balance;
+    if (parent == null ||
+        parent != state.insufficientFeeAsset ||
+        amount == null ||
+        amount <= Decimal.zero ||
+        balance == null ||
+        amount > balance) {
+      return null;
+    }
+    final destination = switch ((
+      parent.id,
+      SwapNetworks.evmChainIdOf(parent),
+    )) {
+      ('ETH', 1) => 'ethereum',
+      ('ETH-ARB20', 42161) => 'arbitrum',
+      ('ETH-BASE', 8453) => 'base',
+      _ => null,
+    };
+    if (destination == null) return null;
+
+    final url = 'https://www.bitpont.com/bridge/solana/usdc/$destination/eth/';
+    return SwapDetails(
+      key: ValueKey(url),
+      title: 'swapGasFromSolana'.tr(
+        args: [_services.networks().networkOf(parent)],
+      ),
+      children: [
+        SwapHelperLine(text: 'swapGasFromSolanaHint'.tr()),
+        SwapLinkButton(
+          label: 'swapGasFromSolanaQuote'.tr(),
+          icon: Icons.open_in_new,
+          onPressed: () => openSwapLink(context, url),
+        ),
+        SwapLinkButton(
+          label: 'swapGasCheckBalance'.tr(),
+          icon: Icons.refresh,
+          onPressed: () => _bloc.add(const UnifiedSwapBalancesRefreshed()),
+        ),
+      ],
+    );
   }
 
   String? _feeNeeded(UnifiedSwapState state) {

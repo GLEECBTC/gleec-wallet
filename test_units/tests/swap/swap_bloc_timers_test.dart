@@ -405,6 +405,10 @@ void main() {
         ],
       ),
       ('on an edit', <UnifiedSwapEvent>[const UnifiedSwapAmountChanged('120')]),
+      (
+        'on a balance refresh',
+        <UnifiedSwapEvent>[const UnifiedSwapBalancesRefreshed()],
+      ),
     ]) {
       swapBlocTest('gas that arrived $name prices the form', (h) {
         h.balances[eth] = d('0');
